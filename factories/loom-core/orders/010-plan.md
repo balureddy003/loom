@@ -111,3 +111,14 @@ All figures are estimates from token use, not measurements. No exact usage was a
 - No console errors. Page scrollWidth equals viewport width (470), so no horizontal overflow.
 - Simulation plays, replay slider jumps to an earlier hour, and the line stops at the cost ceiling ("STOPPED: ceiling") with Resume shown.
 - Not tested: desktop-width layout by eye, other browsers, screen reader. The maintainer should still look at it.
+
+## C5 browser check (run by Claude over localhost, 470 px viewport)
+
+- No console errors. Page scrollWidth equals the viewport width (470), so there is no horizontal overflow.
+- The simulation plays, the replay slider jumps to an earlier hour, and the line stops at the cost ceiling ("STOPPED: ceiling") with Resume shown.
+- Not tested: desktop layout by eye, other browsers, screen reader. The maintainer should still look at the page.
+
+## Close-out (estimate)
+
+- PR #2 merged 2026-11-28. ledger state set to accepted; `actuals` recorded as about 1.8 of 6 units (plan 0.5, build 0.7, inspect 0.6), one loop iteration. This is an estimate and excludes the chat drafting before the order existed, which was not recorded.
+- Open: ADR-019 and D-011 are marked accepted while the ADR calls itself a draft awaiting review; the two research files could be merged (R-017); the page loads Google Fonts from an external host.
