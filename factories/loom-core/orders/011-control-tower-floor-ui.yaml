@@ -1,32 +1,175 @@
 # Conforms to spec/schemas/outcome-order.schema.json. Title, dependencies, loop and actuals are in orders/ledger.yaml.
-# "003b": the interface, built on the API from order 003. Split from the original order 003 on 2026-11-28.
-# Price and ceiling are placeholder budget units until the order is re-planned after order 003.
+# "003b-i" (011a): the static factory floor, built on the API from order 003. Split from the original order 003 on 2026-11-28,
+# then split again on 2026-11-28 into 011a (this order, static floor) and 012 (motion and parity) after planning showed 16 units against a ceiling of 16.
+# Price and ceiling are placeholder budget units (estimates; see the plan below).
 kind: OutcomeOrder
 specVersion: 0.1.0
 id: ord_000011
 factory: loom-core
 catalogItem: implement-runtime-feature
 mode: make-to-order
-outcome: "A local, fully animated web interface renders the factory as a factory floor, drawn from the factory template, with an order detail drawer and lists, matching the approved prototype, usable on a phone and by keyboard, and reading only the local API."
+outcome: "A local web interface, served by the same local process as the API, renders the factory as a factory floor drawn from the factory template, with an order detail drawer and lists, honest about the source of every value, usable on a phone and by keyboard, and reading only the local API. Motion is off by default; animation is order ord_000012."
 acceptanceTest:
   gates:
-    - "One documented command starts the interface locally and renders the loom-core orders by station as a factory floor"
-    - "Stations, workers and limits come from the factory template files and the layout from a view definition; a test swaps in a second fixture factory and the floor changes, with no factory hard-coded"
-    - "A work-in-progress limit breach in a fixture is visibly flagged on the floor"
-    - "Cost against ceiling is shown per order, and the rings and bars match the API data"
-    - "Selecting an order opens a detail drawer with its outcome, acceptance checks, cost, dependencies and what it is waiting for"
-    - "The interface is fully animated per docs/experience/motion.md: orders glide between stations when their state really changes, with Full, Calm and Off motion settings that default from the system reduce-motion preference; tests prove Off and reduced motion stop all animation and that every animated change also has a text description"
-    - "Parity with the approved prototype docs/prototype/control-tower.html is checked in four ways: data parity, a DOM-structure signature, screenshot comparison at 1180 and 390 pixels with animations disabled, and a written list of deviations"
-    - "It works at phone width, fully by keyboard, passes an automated accessibility check, and respects reduced motion"
-    - "It reads only the local API; a test proves there are no writes and no network requests beyond localhost"
+    - "One documented command starts the interface locally and renders the loom-core orders by station as a factory floor, at http://127.0.0.1:4173/ui/"
+    - "Stations, workers and limits come from the factory template files; a test swaps in a second fixture factory and the floor changes, with no factory or station name hard-coded in the interface sources"
+    - "Every number and text shown carries its source label (file, derived, annotation, estimated); unknown values render as unknown, never as zero or blank; a fixture proves it"
+    - "A work-in-progress limit breach in a fixture is flagged on the floor in text, not by colour alone"
+    - "Cost against ceiling is shown per order and labelled as an estimate where the API says so; the rings and bars match the API data, proved by a data-parity test"
+    - "Selecting an order opens a detail drawer with its outcome, acceptance checks, cost, dependencies and what it is waiting for; Escape closes it and restores focus"
+    - "Replay, sample feed and what-if show as not available with the API's reason, never with invented data"
+    - "It works at phone width (390 pixels, no horizontal scroll), fully by keyboard, and passes an automated accessibility check with no serious or critical findings"
+    - "The page has no inline script, inline event handler, eval or external URL and sends a Content-Security-Policy that forbids them; order text is rendered with textContent only, proved with the hostile-title fixture"
+    - "It reads only the local API: a browser-level request log proves only GET requests to 127.0.0.1"
     - "Tests pass, typecheck and lint pass, and the README shows the command"
   buyerSignoff: true
-price: { amount: 20, currency: XXX }
-costCeiling: { amount: 16, currency: XXX }
-sla: { maxCycleHours: 240 }
+price: { amount: 14, currency: XXX }
+costCeiling: { amount: 11, currency: XXX }
+sla: { maxCycleHours: 120 }
 warranty: { days: 30, remedy: rework }
 billOfContext:
   - { pack: product-context, version: 0.1.0 }
   - { pack: engineering-conventions, version: 0.1.0 }
   - { pack: definition-of-done, version: 0.1.0 }
 status: quoted
+
+# SPLIT DECISION (maintainer chose option A, 2026-11-28): this order keeps checks C1 to C7, C12, C13, C15 and C16 of the plan below.
+# Checks C8 to C11 (motion) and C14 (parity) moved to ord_000012, which depends on this order. The plan below is the original combined plan; read it with that split.
+# Estimates: this order about 9 units (range 7 to 12) against ceiling 11. ord_000012 about 7 (range 5 to 10) against ceiling 9. All are estimates.
+# APPROVED by the maintainer (2026-11-28): Playwright and axe-core as dev dependencies (axe-core is MPL-2.0: the builder records the licence in the hand-off). Not approved: any CI change; the builder writes a docs/releases diff for a human to apply.
+# Resolved: the 003a dependencies were approved by merging that PR; ord_000003 is accepted. Earlier list, now historical:
+# Was needed before ready: approve Playwright and axe-core as dev dependencies and a CI browser step; approve the 003a dependencies; apply the CI diffs.
+
+# ---------------------------------------------------------------------------
+# PLAN (planner, 2026-11-28). Comment block: the OutcomeOrder schema has no plan field. All costs are ESTIMATES.
+# Context read: factory.yaml, operations.yaml, ledger.yaml, this order, 003 order and 003-pr-a-handoff.md,
+# factory-floor-twin.md, motion.md, docs/prototype/control-tower.html, runtime/src/api, runtime/schemas/api.
+# Packs in billOfContext (product-context, engineering-conventions, definition-of-done) were not re-read for this plan.
+# docs/ux and the views/floor.yaml file: factories/loom-core/views/ does not exist, so view.source will be "derived".
+#
+# 1. API SHAPE THE UI RELIES ON (from runtime/schemas/api, verified)
+#   GET /api/v1/{floor,orders,orders/:id,cost,wip,needs,context-packs,factory,health}. Every value is a Labeled{String,Number,...}:
+#   {value, source: file|derived|annotation|unknown, asOf, estimated}; unknown => value null. Meta has asOf and warnings[].
+#   Order text is "untrusted data": render with textContent only. floor.view.modes.{now,replay,sample,whatIf} tells the UI what exists.
+#   API sends CSP "default-src 'none'" and no CORS, Host must be localhost. No SSE/WebSocket and no event log (LOOM-015): motion events
+#   can only come from diffing successive polls.
+#
+# 2. ACCEPTANCE TEST RESTATED AS CHECKS (C = check)
+#   Data and honesty
+#   C1  One command (npm run tower, same server) serves the UI at http://127.0.0.1:4173/ and renders loom-core orders by station.
+#   C2  Every number and text shown carries its source label (real=file/annotation, estimated, derived, unknown). Estimated cost is labelled
+#       "estimate" everywhere (ledger actuals are estimated:true today). Unknown renders as "unknown", never 0 or a blank; test with a fixture.
+#   C3  No fake data in the production bundle: no sample orders, no hard-coded station names, no invented history. Test: a scan of the
+#       UI sources for factory ids/station names, plus a second fixture factory (runtime/test/fixtures/factory-b) that changes the floor.
+#   C4  Replay, sample feed and what-if render as "not available" with the API reason unless data exists. If a labelled simulation is built
+#       (see split), it is off by default, shows "Simulated live feed, not your data", dims real orders, and never mixes with real data.
+#   C5  WIP breach fixture (three orders at build, limit 2) is flagged on the floor in text and colour-independent form.
+#   C6  Cost ring/bar values equal the /cost API ratio (data-parity test reads the API and the DOM).
+#   C7  Drawer shows outcome, gates, cost, dependsOn, waitingFor/needsHuman, each with its label.
+#   Motion
+#   C8  Orders glide only when a poll diff shows a real station change; the caption describes each event in words in an aria-live=polite region.
+#   C9  Presence motion (entrance, hover, lamp) implies no throughput; belt flow runs only while a real move animates.
+#   C10 Full/Calm/Off, default Calm when prefers-reduced-motion, persisted; Off and reduced-motion test asserts no running animations/transitions.
+#   C11 Animates transform/opacity only; paused on hidden tab; events queued and replayed fast on return; never more than 3 flashes per second.
+#   Security and CSP
+#   C12 No inline script, inline style attribute for data, inline event handler, eval or external URL (the prototype has all of: inline script,
+#       inline style block, Google Fonts link, embedded data D). UI page gets CSP: default-src 'none'; script-src 'self'; style-src 'self';
+#       connect-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'. Dynamic values
+#       go through CSSOM (el.style.setProperty is allowed under style-src 'self'; setAttribute("style") is not) or class/data attributes.
+#   C13 Only GET requests, only same-origin 127.0.0.1; browser-level request log proves it (this closes the 003a "not proven" item).
+#   Parity, a11y, quality
+#   C14 Parity with the prototype four ways: data parity, DOM-structure signature, screenshots at 1180 and 390 with animations off, written
+#       deviations list (known deviations: no Google Fonts, no embedded data, no sample/replay data unless real).
+#   C15 Phone width 390 with no horizontal scroll, line runs top to bottom; full keyboard operation (tab order, Enter/Space, Escape closes
+#       drawer and restores focus, focus trap); automated axe check has zero serious/critical; contrast in both themes.
+#   C16 Tests, typecheck, lint pass; runtime/README shows the command and the UI path.
+#
+# 3. ROUTE AND LOOP
+#   Route (implement-runtime-feature): plan, build, inspect, package, release. Loop: build-feature (plan, act, critique, improve).
+#   Branch order/ord_000011-<slug>. Build in 3 PRs-worth of steps inside one order PR chain only if the maintainer allows more than one
+#   PR per order; default is one PR. Inspector is read-only and judges against C1-C16.
+#
+# 4. APPROACH (how the UI is served)
+#   - Same Fastify process, same port, new GET-only route group for static UI files under /ui/ (and / redirects to /ui/). A tiny
+#     allowlisted file handler (no new dependency) serves runtime/web/ files with explicit content types and the UI CSP above. The API
+#     keeps default-src 'none'. A Host check and the GET-only rule apply unchanged. Route-list test is updated: allowed routes are
+#     /api/v1/* and /ui/*, all GET.
+#   - Same origin means no CORS and no cross-origin fetch. The UI calls fetch("/api/v1/...") with method GET only (lint rule bans other methods).
+#   - No bundler and no UI framework: plain TypeScript compiled by the existing tsc to ES modules, one CSS file, one HTML shell with no
+#     inline code. Rendering by small pure functions (API JSON to DOM nodes via createElement/textContent). Polling every 5 s (estimate of a
+#     sensible value; configurable) with ETag-free full refetch; a diff module turns old/new snapshots into typed events for the motion layer.
+#   - Fonts: system font stack (deviation from the prototype's Google Fonts, listed in the deviations file). Self-hosting fonts would
+#     add binary files and licence review: defer.
+#   - Dependency flags (all need human approval, CLAUDE.md "add dependencies"): (a) Playwright (dev only, downloads browser binaries) for
+#     screenshots, request log and keyboard/reduced-motion tests; (b) @axe-core/playwright or axe-core (dev, MPL-2.0 licence to check).
+#     Alternative with fewer dependencies: happy-dom or jsdom plus axe-core for DOM, a11y and structure tests, with screenshots done by
+#     hand and recorded; this cannot prove reduced-motion CSS or real screenshots, so Playwright is the recommended default.
+#     (c) CI: a new job (or step) installing the browser edits .github/ and needs human approval. No change to spec/ or policy/ is needed.
+#
+# 5. FILES TO TOUCH (planned)
+#   runtime/src/api/server.ts (mount /ui group, UI CSP), new runtime/src/api/ui.ts (static handler), runtime/src/bin/tower.ts (print UI URL),
+#   new runtime/web/{index.html, app.css, src/*.ts: api, model, render-floor, render-lists, drawer, cost, motion, diff, caption, settings},
+#   runtime/tsconfig*.json (web target, DOM lib), runtime/eslint.config.js (ban non-GET fetch, innerHTML, inline handlers),
+#   runtime/package.json (scripts: tower stays; add test:ui; devDependencies per flags), runtime/test/{ui-*.test.ts, e2e/*, safety.test.ts update},
+#   new fixtures only under runtime/test/fixtures (wip-breach, unknown-values; factory-b exists), runtime/README.md,
+#   new docs/prototype/parity-deviations.md (or docs/experience), screenshot baselines under runtime/test/e2e/__screenshots__.
+#   Not touched: spec/, policy/, factories/loom-core/{factory,operations}.yaml, docs/prototype/control-tower.html (kept as the design target).
+#
+# 6. COST ESTIMATE VS CEILING (estimates, budget units; unit calibration is still TODO in operations.yaml)
+#   Planning and context reading                     1.0
+#   UI shell, API client, floor, lists, cost, needs   3.5
+#   Drawer, keyboard, focus, phone layout             1.5
+#   Motion engine, diff events, settings, caption     3.0
+#   Static serving, CSP, route and safety tests       1.0
+#   Fixtures and unit/data-parity tests               1.5
+#   Playwright: signature, screenshots, a11y, egress  2.5
+#   Inspection (read-only) and rework margin          1.5
+#   Package, README, cost note                        0.5
+#   Expected 16.0 (plausible range 12 to 22) against ceiling 16. The point estimate equals the ceiling with zero margin, and the stop-the-line
+#   rule fires at 1.0x ceiling. For reference 003a had a ceiling of 8 and spent about 4.5 (estimated). VERDICT: the estimate is NOT under the
+#   ceiling in any meaningful sense (about 40% chance of exceeding it, a guess). Do not mark ready as one order.
+#
+# 7. RE-SCOPE OPTIONS
+#   A (recommended) Split into two orders, each with its own ceiling:
+#     011a "Static floor": serving and CSP, floor, lists, drawer, cost, WIP flag, labels, keyboard, phone, a11y, second fixture, request log;
+#          motion Off by default. About 9 expected (range 7 to 12), propose ceiling 11 and price 14.
+#     011b "Motion and parity": diff events, Full/Calm/Off, caption, replay of real history only, screenshot and structure parity, deviations.
+#          About 7 expected (range 5 to 10), propose ceiling 9 and price 11. Depends on 011a.
+#     Combined 16 expected against 20 ceilings, but each stop-the-line fires earlier. Needs two order files and ledger rows (planner can draft).
+#   B Keep one order, raise the ceiling to 20 (maintainer decision; this is the 1.25x of the current figure and still a point estimate).
+#   C Cut scope in the same order: drop the screenshot comparison (keep data parity and structure signature), use jsdom instead of
+#     Playwright, no CI browser job. Saves about 1.5 and loses acceptance gate 7's screenshot leg, which needs buyer approval.
+#
+# 8. WIP CHECK (operations.yaml: total in progress 3, build station 2, open PRs per work center 2)
+#   Ledger in-progress now: ord_000001 only (1 of 3). ord_000003 and ord_000010 are in-inspection (not counted as in progress by the ledger
+#   convention; I assume). Build station occupancy is not recorded in the ledger (no station annotation), so it is unknown, not 0.
+#   Starting 011 would make 2 in progress: within limits. If the split is chosen, build 011a first and hold 011b.
+#
+# 9. DEPENDENCIES AND READINESS
+#   ord_000003: code is merged (git history shows PR #2) but the ledger still says in-inspection, not accepted. Not formally met.
+#   Pending human items from the 003a hand-off that this order inherits: approve fastify/tsx/vitest/eslint/etc., apply
+#   docs/releases/ci-tower-api.diff, decide the stray root package.json test lines, and run npm run tower once (never run live).
+#   LEDGER: state stays draft. Flip to ready after (1) the maintainer picks A, B or C, (2) ord_000003 is accepted in the ledger,
+#   (3) the new dev dependencies and CI browser step are approved, (4) price and ceiling are re-quoted in this file by a human or planner.
+#
+# 10. RISKS
+#   R1 Cost: animation plus four-way parity is the largest driver; range upper end is 22. Mitigation: split A.
+#   R2 Motion that lies: polling diffs can miss intermediate states or show a move that happened earlier. Caption must say "detected at <time>",
+#      not "happened at". Mitigation: label source, asOf on every event.
+#   R3 CSP breakage: copying the prototype wholesale brings inline script/style and Google Fonts. Mitigation: C12 test fetches the page and
+#      asserts the policy and zero CSP violation events in the browser.
+#   R4 Stored XSS/prompt injection through order text (hostile-text fixture exists): textContent only, never innerHTML.
+#   R5 Screenshots are flaky across OS/fonts: pin the system-font fallback, set tolerance, run baselines on one OS only (macOS here, CI Linux
+#      differs): maybe CI runs structure and a11y only. A human decision.
+#   R6 Dependency and licence weight of Playwright (browser download, CI time). Flagged above.
+#   R7 Truth gap: no event log, so replay, what-if and sample feed have no real data. Shown as unavailable; building the simulation is out of scope
+#      for 011a.
+#   R8 Quality of the prototype as a target: it uses embedded data and a sample run; deviations list must be honest, not a rubber stamp.
+#
+# 11. QUESTIONS FOR THE MAINTAINER
+#   Q1 Split (A), raise the ceiling (B), or cut scope (C)? Default: A.
+#   Q2 Approve Playwright and axe-core as dev dependencies, and a CI browser job? Default: yes for local, CI step later.
+#   Q3 Is the labelled simulated feed required in this order or later? Default: later (011b stretch or its own order).
+#   Q4 Mark ord_000003 accepted in the ledger now that the code is merged?
+#   Q5 System fonts instead of Google Fonts acceptable as a listed deviation? Default: yes.
+#   Q6 Poll interval 5 s acceptable until the event log or SSE exists?
