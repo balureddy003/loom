@@ -63,3 +63,5 @@ flags:
   - { name: "needs-triage", color: "ededed", description: "New, not yet triaged" }
   - { name: "good-first-issue", color: "7057ff", description: "Small, bounded, mentor named" }
   - { name: "help-wanted", color: "008672", description: "Contributors welcome" }
+  - { name: "agent-assisted", color: "5319e7", description: "Work done with an AI agent; a named human sponsor reviewed it" }
+  - { name: "rfc-idea", color: "c5def5", description: "Early spec or design idea, not yet an RFC" }

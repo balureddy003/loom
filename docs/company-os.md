@@ -139,7 +139,7 @@ These are proposals. Nothing in the vision, roadmap or spec has been edited.
 
 1. **Primitive count. Decided 2026-11-28:** five primitives, as the founder drew them, and one unit of work. The Outcome Order is a core spec object that every factory moves and all five primitives act on, so a campaign, a support resolution and a feature are all orders. It is not a sixth primitive, and the primitive list stays closed: new ideas become objects.
 2. **Two audiences. Decided 2026-11-28:** one system, narrow public door. The public message is product work: cost evidence and reusable templates. "Every function as a factory" is the long-term thesis, shared as templates only after we have proven it on ourselves.
-3. **Internal first. Decided 2026-11-28:** the repo is private through Phase 0 and goes public when the [public-readiness gate](roadmap.md#public-readiness-gate) passes. The roadmap's M0 now says "private repo".
+3. **Repo visibility. Decided 2026-11-28:** the repo is public but unannounced. This replaces the earlier choice to stay private through Phase 0. Announcement waits for the [launch gate](roadmap.md#public-repo-hardening-and-launch-gate). Phase 0 is still internal in practice: no outreach, no promises.
 4. **Factory definition.** Broaden "factory" to any function with context, harness, loops, economics and meetings. Keep the supply-chain stages as the product factory's template.
 5. **Autonomy labels.** Add an `autonomyLevel` field to the loop contract through an RFC. Until then, record it in the factory sidecar.
 6. **Roadmap mapping.** Founder Phases 1 and 2 describe internal factories, which the roadmap does not cover. Add them as a track alongside the outside-user phases, gated on first users.
@@ -150,5 +150,5 @@ These are proposals. Nothing in the vision, roadmap or spec has been edited.
 1. Decide points 1 to 3 above.
 2. Add the autonomy level and scorecard to the `loom-core` factory files and baseline in week 2.
 3. Draft the loop-contract RFC for `autonomyLevel`, alongside the extensions RFC.
-4. Adjust roadmap M0 to a private repo and add the internal-factories track.
+4. Done: the roadmap describes a public but unannounced repo and has the internal-factories track.
 5. Revisit marketing and support factories only after the first outside users.

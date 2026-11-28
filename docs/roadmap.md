@@ -10,7 +10,7 @@ Loom wins by being the neutral, open layer that makes agent work accountable: an
 
 | Phase | Window | Named goal | One-line success |
 |---|---|---|---|
-| 0. Foundations | wk 0-2 | "Say what it is, in files" | Repo private, spec skeleton, governance, first RFC merged, public-readiness gate defined |
+| 0. Foundations | wk 0-2 | "Say what it is, in files" | Repo public but unannounced, spec skeleton, governance, first RFC merged, launch gate defined |
 | 1. Prove on ourselves | wk 2-10 | "Loom builds Loom" | One Outcome Order runs end to end in `loom-core`, with gate and cost record |
 | 2. First outside users | month 3-5 | "A stranger ships an order" | 10 outside factories running a pilot batch |
 | 3. Factory-grade | month 5-8 | "Trust the line" | Gates, economics, control tower, adapters, commissioning stable enough for paid work |
@@ -33,18 +33,28 @@ Decided 2026-11-28. Alongside the outside-user phases, our own company runs more
 
 A support or reliability factory with no customers has nothing to measure, so none starts early.
 
-## Public-readiness gate
+## Public repo, hardening and launch gate
 
-Decided 2026-11-28: the repo is private through Phase 0 and goes public only when every item below passes. Going public later is easy. Going private after being public is not, because of forks and caches.
+Decided 2026-11-28 (D-010): the repo is public. This replaces the earlier decision to stay private through Phase 0 (D-005). Public does not mean announced. There are two checklists.
 
-1. Security files done: SECURITY.md with private vulnerability reporting, a real conduct contact, a DCO check, and fixed agent settings with CODEOWNERS covering `.claude/`.
+**Hardening checklist.** The repo is already public, so these are urgent and tracked in [push-checklist.md](push-checklist.md):
+
+1. Fix `.claude/settings.json` so agents cannot run arbitrary code around the file denies.
+2. Enable GitHub private vulnerability reporting, and keep [SECURITY.md](../SECURITY.md) accurate.
+3. Apply the branch ruleset on `main` and keep secret scanning and push protection on.
+4. Keep the `@claude` workflow off: no `ANTHROPIC_API_KEY` secret, and disable the workflow in the Actions tab.
+5. Add a real conduct contact and a DCO check.
+6. Decide what to do about the author email in the public history.
+
+**Launch gate.** Before any announcement, outreach or "build in public" post, all of these hold:
+
+1. The hardening checklist is complete.
 2. Name, domain and trademark search complete, with the result written down.
-3. Commit history reviewed, and author email addresses settled before the first public push.
-4. Order 001 accepted through the loop, with cost and experience recorded.
-5. A first public message written: "Know what each agent-built result cost, and prove it passed your check."
-6. The `@claude` workflow either off, or passed a hostile-input dry run.
+3. Order 001 accepted through the loop, with cost and experience recorded.
+4. A first public message written: "Know what each agent-built result cost, and prove it passed your check."
+5. The `@claude` workflow either stays off, or has passed a hostile-input dry run.
 
-The outsider-engagement targets that M0 used to carry (3 outsiders commenting, the first 20 contributors) start counting from the day the repo opens, so those dates slide by the length of Phase 0.
+The outsider-engagement targets that M0 used to carry (3 outsiders commenting, the first 20 contributors) count from the announcement, not from the day the repo became public.
 
 ## Milestones
 
@@ -52,7 +62,7 @@ Owner roles: **Spec** = spec editor, **RT** = runtime lead, **UX** = control-tow
 
 | ID | Milestone | Scope | Exit criteria (testable) | Owner |
 |---|---|---|---|---|
-| M0 | Foundations | LICENSE, GOVERNANCE, CONTRIBUTING, CoC, vision, repo layout, CI skeleton | Private repo; `main` protected; CI green on a docs lint job; public-readiness gate written and linked | Founder |
+| M0 | Foundations | LICENSE, GOVERNANCE, CONTRIBUTING, CoC, vision, repo layout, CI skeleton | Public repo, unannounced; `main` protected by a ruleset; CI green on a docs lint job; hardening checklist complete | Founder |
 | M1 | Spec v0.1 draft | JSON Schemas for Outcome Order, Bill of Context, Context Pack, Station, Gate, Factory (with lifecycle), Cost Record; `.loom/` file layout | Schemas validate 3 hand-written example factories; a conformance test runs in CI; 2 external reviewers have commented | Spec |
 | M2 | Runtime skeleton | `loom init`, `loom validate`, `loom order new`, state in `.loom/`, event log | A fresh machine goes from `npm i` to a valid `.loom/` in under 5 minutes (timed in CI); 80% unit coverage on state code | RT |
 | M3 | loom-core dogfood loop | Order moves Plan, Assemble (Claude Code), Inspect, Package using a GitHub repo; cost recorded per station | 10 consecutive real `loom-core` backlog items are shipped as Outcome Orders; every one has a cost record and a gate result; first-pass yield reported | RT |
@@ -69,7 +79,7 @@ Owner roles: **Spec** = spec editor, **RT** = runtime lead, **UX** = control-tow
 ## 30 / 60 / 90 day plan
 
 ### Days 1-30: say it, publish it, start the factory
-- Week 1: private repo, license, governance, CoC, contributing, vision and architecture merged. Create GitHub Discussions and labels. Write the "why Loom" post.
+- Week 1: public repo (quiet, no announcement), license, governance, CoC, contributing, vision and architecture merged. Create GitHub Discussions and labels. Write the "why Loom" post.
 - Week 2: spec skeleton and 3 RFCs open: Outcome Order, Context Pack, `.loom/` layout. Set up `loom-core` factory definition with the existing Claude Code workflow.
 - Weeks 3-4: schemas for the five primitives and the Outcome Order drafted; example factory validated; `loom init` and `loom validate` working (M2 partial). 10 `good-first-issue`s written. Invite 5 people you personally know to review the spec.
 - Outcome: M0 done, M1 in review, 5 outside reviewers.

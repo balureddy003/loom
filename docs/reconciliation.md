@@ -61,7 +61,7 @@ Five simulated reviewers (agency, offshore outsourcer, product studio, regulated
 5. **Governance.** Founder-led now, steering group later, and whether the spec moves to a neutral foundation.
 6. **Free-forever list and Cloud pricing.** Seat or usage, and the marketplace revenue share.
 7. **Telemetry.** Opt-in or none. Several community and marketplace metrics depend on it.
-8. **Repo and org.** Decided 2026-11-28: private through Phase 0, public at the readiness gate. Still open: GitHub org, final repo name, and the owner handle for CODEOWNERS.
+8. **Repo and org.** Visibility decided 2026-11-28: public but unannounced. Still open: GitHub org, final repo name, and the owner handle for CODEOWNERS.
 9. **Community platform.** Discord or Matrix.
 10. **Stop-the-line default.** Automatic stop on a yield or ceiling breach, or warning only.
 11. **Claude GitHub Action.** May it open PRs or only comment, and API key or OAuth token. Its required permissions were not verified against the official setup guide.
@@ -71,3 +71,4 @@ Five simulated reviewers (agency, offshore outsourcer, product studio, regulated
 15. **Two audiences.** Decided 2026-11-28: one system, narrow public door. See [company-os.md](company-os.md#what-we-say-publicly-and-when).
 16. **Delivery surface for the first value journey.** Decided 2026-11-28: a thin hosted onboarding app with runs in the user's GitHub repo. See [ADR-018](adr/ADR-018-thin-hosted-first-value-slice.md). This pulls a thin hosted slice ahead of full Cloud.
 17. **Sequence of the first value journey.** Decided 2026-11-28: after the v0.1 alpha (M4), not after M5. See [roadmap.md](roadmap.md) and [PRD-001](prd/PRD-001-first-value-journey.md).
+18. **Repo visibility.** Decided 2026-11-28: public but unannounced, replacing the private-through-Phase-0 choice. See [roadmap.md](roadmap.md#public-repo-hardening-and-launch-gate).

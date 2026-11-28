@@ -8,7 +8,7 @@ Loom has a vision, architecture, draft spec, UX, roadmap, experience briefs, a f
 
 Two limits to keep in mind:
 
-- **The repo is private and stays private** until the [public-readiness gate](roadmap.md#public-readiness-gate) passes. Decided 2026-11-28; the visibility was checked as private the same day. Before it opens, settle the author email on the commits, which is currently a personal address.
+- **The repo is public but unannounced** (decided 2026-11-28). Nothing is promoted until the [launch gate](roadmap.md#public-repo-hardening-and-launch-gate) passes. The [hardening checklist](push-checklist.md) is urgent because the repo is already visible.
 - **Do not enable the `@claude` workflow yet.** Its guardrails depend on settings that currently weaken them.
 
 ## Your three jobs

@@ -93,7 +93,7 @@ Agents are welcome contributors. Loom exists to make agent work accountable, so 
 ## Reporting bugs and security issues
 
 - Bugs: open an issue with steps to reproduce.
-- Security: do not open a public issue. TODO: set up `security@` address and GitHub private vulnerability reporting before public launch. Until then, contact the founder privately.
+- Security: do not open a public issue. Follow [SECURITY.md](SECURITY.md).
 
 ## Recognition
 
