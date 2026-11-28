@@ -19,7 +19,7 @@ From a terminal, one command starts a local web interface (no accounts, no netwo
 |---|---|---|---|---|
 | F1 | [ord_000001](../factories/loom-core/orders/001-publish-spec-v0.1.yaml) | Spec examples and a Node validator, `spec/validate.mjs`, replacing Python | 10 (estimate 8.0, planned) | none |
 | F1b | [ord_000009](../factories/loom-core/orders/009-template-framework-v0.yaml) | Template framework v0: manifest, instantiate, extends and three first-party templates. See [templates-framework.md](templates-framework.md) | 12 | F1 |
-| F2 | [ord_000002](../factories/loom-core/orders/002-scaffold-runtime-loom-validate.yaml) | `runtime/` TypeScript package with `loom validate` | 10 | F1 |
+| F2 | [ord_000002](../factories/loom-core/orders/002-loom-validate-cli.yaml) | `loom validate`: a command line over the spec validator. Narrowed on 2026-11-28 — F4a built the `runtime/` package itself | 3 (estimate 1.2, one iteration) | F1 |
 | F3 | [ord_000006](../factories/loom-core/orders/006-loom-init-and-order-commands.yaml) | `loom init` instantiates templates; `loom order new`, `list`, `show` on plain-file state | 12 | F2 and F1b |
 | F4a | [ord_000003](../factories/loom-core/orders/003-local-control-tower-prototype.yaml) | The reader and a read-only local API: the one data contract for the interface, MCP and mobile. Moved ahead of F2 | 8 | F1 |
 | F4b | [ord_000011](../factories/loom-core/orders/011-control-tower-floor-ui.yaml) | The fully animated factory floor interface, built to match the approved prototype | 16 | F4a |
