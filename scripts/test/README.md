@@ -44,14 +44,14 @@ Flags the orchestrator accepts:
 - The GitHub setup script (`scripts/gh-project-setup.sh`) — needs `gh`, `jq`, `ruby`, `python3` and a GitHub token. It is dry-run by default. Run it locally with `--apply --limit 0` to confirm the dry-run output before touching a real repo.
 - Network calls — the suite is offline by design.
 
-## Existing defects that the suite flags as `KNOWN`
+## Defects that used to be reported as `KNOWN`
 
-These are tracked because they are real bugs in the current `scripts/make-manual-kit.sh`. They are reported as `KNOWN`, not `FAIL`, so a re-run prints the defect without claiming a regression.
+Two bugs in `scripts/make-manual-kit.sh` were reported as `KNOWN` so they did not hide a regression while they were open. Both are fixed and their assertions are strict `PASS`/`FAIL` again.
 
-- `--help` leaks the `set -euo pipefail` interpreter line. The script's `--help` text uses `sed -n '2,10p'` but line 10 is the `set -euo pipefail`, so the help ends with that line. Fix: `sed -n '2,9p'`.
-- A second kit run on a directory that already has a `CLAUDE.md` writes a stray `CLAUDE.loom.md` next to it. The kit only checks whether `CLAUDE.md` exists at write time, not whether the kit itself just created it on the prior run. Fix: remember the chosen CLAUDE path and reuse it on subsequent runs, or `put()` directly without the second case.
+- `--help` printed the `set -euo pipefail` interpreter line: the help text used `sed -n '2,10p'` and line 10 is the `set` line. It reads `sed -n '2,9p'` now.
+- A second kit run left a stray `CLAUDE.loom.md` beside a `CLAUDE.md` the kit itself had written. The kit now reuses a `CLAUDE.md` whose first line is its own heading, and only falls back to `CLAUDE.loom.md` for a file the project wrote. A test covers the project's-own-file case too.
 
-When a fix lands, the corresponding assertion flips to a real `PASS`. You can search the suite for `KNOWN` to find all of them.
+The `known()` helper stays in `lib.sh` for the next defect found: a `KNOWN` line is counted as neither pass nor fail, and must be turned into a `fail()` when the bug is fixed.
 
 ## Files
 
@@ -78,7 +78,7 @@ with `--keep` (or set `KEEP_TEST_TMP=1`). The default scratch root lives under
 ## What "passing" means here
 
 A green run today is: **all 50+ bash assertions + all schema fixtures + the
-greeting acceptance order, with the two known defects reported as `KNOWN`**.
+greeting acceptance order, with no known defects outstanding**.
 Updating the kit or any schema that breaks a fixture will turn the run red and
 tell you exactly which file and which reason broke. The journey test will go
 red if the loop ever widens scope or stops writing the failing test first.

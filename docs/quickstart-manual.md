@@ -23,7 +23,7 @@ scripts/make-manual-kit.sh ~/path/to/your-project my-product
 
 The second argument is a name for your factory. Lowercase letters, digits and dashes.
 
-It only creates files. It never overwrites a file that exists, makes no network calls and does not touch git. If you already have a `CLAUDE.md`, it writes `CLAUDE.loom.md` next to it for you to merge.
+It only creates files. It never overwrites a file that exists, makes no network calls and does not touch git. If you already have your own `CLAUDE.md`, it writes `CLAUDE.loom.md` next to it for you to merge; a `CLAUDE.md` the kit wrote itself is reused, so a second run adds nothing.
 
 | Created | What it is |
 |---|---|
