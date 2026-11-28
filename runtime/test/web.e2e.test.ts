@@ -81,13 +81,18 @@ describe("the static factory floor (acceptance gates C1, C2, C3)", () => {
   it("draws the stations and orders the API reports, in factory order", async () => {
     const s = await session(fixture("loom-core-annotated"), "loom-core");
     try {
-      const floor = await json<{ stations: { id: string; orderIds: string[] }[] }>(s.base + "/api/v1/floor");
+      const floor = await json<{ stations: { id: string; orderIds: string[] }[]; bins: { id: string; orderIds: string[] }[] }>(s.base + "/api/v1/floor");
+      const all = await json<{ orders: { id: string }[] }>(s.base + "/api/v1/orders");
       await s.page.goto(s.base + "/ui/");
       await rendered(s.page);
       const ids = await s.page.$$eval("#stations [data-station]", (nodes) => nodes.map((n) => n.getAttribute("data-station")));
       expect(ids).toEqual(floor.stations.map((st) => st.id));
-      const cards = await s.page.$$eval(".order", (nodes) => nodes.map((n) => n.getAttribute("data-order-id")));
+      const cards = await s.page.$$eval("#stations .order", (nodes) => nodes.map((n) => n.getAttribute("data-order-id") ?? ""));
       expect(cards.sort()).toEqual(floor.stations.flatMap((st) => st.orderIds).sort());
+      const binCards = await s.page.$$eval("#bins .order", (nodes) => nodes.map((n) => n.getAttribute("data-order-id") ?? ""));
+      expect(binCards.sort()).toEqual(floor.bins.flatMap((bin) => bin.orderIds).sort());
+      // No order is invisible: every order the API lists is on the page, at a station or in a bin.
+      expect([...new Set([...cards, ...binCards])].sort()).toEqual(all.orders.map((o) => o.id).sort());
       expect(await s.page.locator("#title").innerText()).toBe("Loom Core Factory");
     } finally {
       await s.close();

@@ -31,7 +31,7 @@ billOfContext:
   - { pack: product-context, version: 0.1.0 }
   - { pack: engineering-conventions, version: 0.1.0 }
   - { pack: definition-of-done, version: 0.1.0 }
-status: in-progress
+status: in-production
 
 # SPLIT DECISION (maintainer chose option A, 2026-11-28): this order keeps checks C1 to C7, C12, C13, C15 and C16 of the plan below.
 # Checks C8 to C11 (motion) and C14 (parity) moved to ord_000012, which depends on this order. The plan below is the original combined plan; read it with that split.

@@ -1,7 +1,7 @@
 // The only module that touches the DOM. Every value enters as text through textContent: markup is never assigned
 // and no element gets an inline handler. Order text is data from files, not instructions.
-import type { Bin, Cost, CostResponse, FloorResponse, Gate, Labeled, NeedsResponse, OrderDetail, OrderSummary, Source, Wip } from "./api.js";
-import { againstLimit, costLevelText, costProgress, isOver, modeRows, sourceText, valueText } from "./format.js";
+import type { Bin, Cost, CostResponse, FloorResponse, Gate, Labeled, NeedsResponse, OrderDetail, OrderSummary, Source, Warning, Wip } from "./api.js";
+import { againstLimit, costLevelText, costProgress, isOver, lampText, modeRows, sourceText, valueText } from "./format.js";
 
 interface ElOptions {
   class?: string;
@@ -40,7 +40,19 @@ function plainChip(doc: Document, source: Source): HTMLElement {
   return el(doc, "span", { class: "src", text: source, attrs: { "data-source": source } });
 }
 
-export function renderHeader(doc: Document, factory: string, lifecycle: Labeled<string>, asOf: string): void {
+/** Sources in parentheses, right after the values they describe: "0 / 2 · idle (file, derived)". */
+function parenChips(doc: Document, values: Labeled<unknown>[]): HTMLElement {
+  const wrap = el(doc, "span", { class: "srcs" });
+  wrap.append(el(doc, "span", { text: " (" }));
+  values.forEach((l, i) => {
+    if (i > 0) wrap.append(el(doc, "span", { text: "," }));
+    wrap.append(chip(doc, l));
+  });
+  wrap.append(el(doc, "span", { text: ")" }));
+  return wrap;
+}
+
+export function renderHeader(doc: Document, factory: string, lifecycle: Labeled<string>, asOf: string, warnings: Warning[]): void {
   const title = doc.querySelector("#title");
   if (title) title.textContent = factory;
   doc.title = factory + " — factory floor";
@@ -52,6 +64,15 @@ export function renderHeader(doc: Document, factory: string, lifecycle: Labeled<
       el(doc, "span", { text: " · read " + asOf }),
     );
   }
+  const status = doc.querySelector("#status");
+  if (!status) return;
+  if (warnings.length === 0) {
+    status.textContent = "Read-only view of the local API. Every value shows where it came from.";
+    return;
+  }
+  const list = el(doc, "ul", { class: "warnings" });
+  for (const w of warnings) list.append(el(doc, "li", { text: w.file + " — " + w.message }));
+  status.replaceChildren(el(doc, "span", { text: warnings.length === 1 ? "1 file warning:" : warnings.length + " file warnings:" }), list);
 }
 
 export function renderModes(doc: Document, modes: FloorResponse["view"]["modes"]): void {
@@ -81,11 +102,18 @@ function orderButton(doc: Document, order: OrderSummary, onSelect: (id: string, 
   return button;
 }
 
-function binCard(doc: Document, bin: Bin): HTMLElement {
-  const card = el(doc, "article", { class: "station", attrs: { "data-bin": bin.id } });
+function binCard(doc: Document, bin: Bin, orders: Map<string, OrderSummary>, onSelect: (id: string, trigger: HTMLElement) => void): HTMLElement {
+  const card = el(doc, "article", { class: "station bin", attrs: { "data-bin": bin.id } });
   const head = el(doc, "h3", { text: bin.label });
   head.append(plainChip(doc, "file"));
-  card.append(head, el(doc, "p", { class: "meta", text: bin.id + " · " + bin.count + " order(s)" }));
+  const meta = el(doc, "p", { class: "meta", text: bin.count === 1 ? "1 order" : bin.count + " orders" });
+  const list = el(doc, "ul", { class: "orders" });
+  for (const id of bin.orderIds) {
+    const order = orders.get(id);
+    if (order) list.append(el(doc, "li", {}, [orderButton(doc, order, onSelect)]));
+    else list.append(el(doc, "li", { class: "meta", text: id + " (not in the order list)" }));
+  }
+  card.append(head, meta, list);
   return card;
 }
 
@@ -102,10 +130,8 @@ export function renderFloor(doc: Document, floor: FloorResponse, orders: Map<str
     head.append(plainChip(doc, "file"));
     const limit = el(doc, "p", { class: "meta" });
     limit.append(
-      el(doc, "span", { text: againstLimit(station.count, station.limit) + " orders " }),
-      chip(doc, station.limit),
-      el(doc, "span", { text: " · " }),
-      field(doc, station.lamp),
+      el(doc, "span", { text: againstLimit(station.count, station.limit) + " orders · " + lampText(station.lamp) }),
+      parenChips(doc, [station.limit, station.lamp]),
     );
     if (over) limit.append(el(doc, "span", { class: "over", text: " · over limit" }));
     const problems: HTMLElement[] = [];
@@ -119,15 +145,22 @@ export function renderFloor(doc: Document, floor: FloorResponse, orders: Map<str
     card.append(head, limit, ...problems, list);
     return card;
   });
-  for (const bin of floor.bins) sections.push(binCard(doc, bin));
+  const bins = doc.querySelector("#bins");
+  const binCards = floor.bins.map((bin) => binCard(doc, bin, orders, onSelect));
   if (floor.unplaced.count > 0) {
     const card = el(doc, "article", { class: "station", attrs: { "data-unplaced": "true" } });
     const head = el(doc, "h3", { text: "Unplaced" });
     head.append(plainChip(doc, "derived"));
-    card.append(head, el(doc, "p", { class: "meta", text: floor.unplaced.count + " order(s) at no known station" }));
-    sections.push(card);
+    const list = el(doc, "ul", { class: "orders" });
+    for (const id of floor.unplaced.orderIds) {
+      const order = orders.get(id);
+      if (order) list.append(el(doc, "li", {}, [orderButton(doc, order, onSelect)]));
+    }
+    card.append(head, el(doc, "p", { class: "meta", text: floor.unplaced.count === 1 ? "1 order at no known station" : floor.unplaced.count + " orders at no known station" }), list);
+    binCards.push(card);
   }
   host.replaceChildren(...sections);
+  if (bins) bins.replaceChildren(...binCards);
   renderWip(doc, floor.wip);
 }
 

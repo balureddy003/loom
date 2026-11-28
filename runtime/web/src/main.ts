@@ -40,13 +40,11 @@ async function boot(): Promise<void> {
   try {
     const [factory, floor, orders, cost, needs] = await Promise.all([loadFactory(), loadFloor(), loadOrders(), loadCost(), loadNeeds()]);
     const byId = new Map<string, OrderSummary>(orders.orders.map((o) => [o.id, o]));
-    renderHeader(doc, factory.name, factory.lifecycleState, orders.meta.asOf);
+    renderHeader(doc, factory.name, factory.lifecycleState, orders.meta.asOf, orders.meta.warnings);
     renderModes(doc, floor.view.modes);
     renderFloor(doc, floor, byId, (id, trigger) => void openDrawer(id, trigger));
     renderNeeds(doc, needs);
     renderCost(doc, cost);
-    if (floor.meta.warnings.length > 0) say(floor.meta.warnings.length + " warning(s) from the files; see the API for details.");
-    else say("Read-only view of the local API. Every value shows where it came from.");
   } catch (error) {
     say("The local API did not answer: " + (error instanceof Error ? error.message : String(error)) + ". Start it with npm run tower.");
   }

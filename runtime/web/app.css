@@ -90,8 +90,11 @@ h2 { font-size: 1.05rem; margin: 24px 0 8px; }
   margin-left: 6px;
   white-space: nowrap;
 }
+.srcs { white-space: nowrap; }
+.srcs .src { margin-left: 0; }
 .src[data-source="unknown"] { color: var(--stop); border-color: var(--stop); }
 .src[data-estimated="true"] { font-style: italic; }
+#bins .station { padding: 10px; }
 .wip { margin-top: 12px; font-size: 0.9rem; }
 .wip[data-breach="true"] { color: var(--stop); font-weight: 600; }
 
