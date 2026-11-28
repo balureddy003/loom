@@ -1,0 +1,26 @@
+# Conforms to spec/schemas/outcome-order.schema.json. Title, dependencies, loop and actuals are in orders/ledger.yaml.
+# Foundation slice F3 on the path to a usable local interface (docs/build-path.md). Price and ceiling are placeholder budget units until planned.
+kind: OutcomeOrder
+specVersion: 0.1.0
+id: ord_000006
+factory: loom-core
+catalogItem: implement-runtime-feature
+mode: make-to-order
+outcome: "The loom CLI can create and manage plain-file state: `loom init` scaffolds a valid .loom directory, and `loom order new`, `list` and `show` create and inspect Outcome Orders that always pass `loom validate`."
+acceptanceTest:
+  gates:
+    - "`loom init` in an empty temporary directory creates files that `loom validate` accepts, and refuses to overwrite an existing .loom directory"
+    - "`loom order new` with valid input writes an order file that `loom validate` accepts; with invalid input it exits 1, writes nothing, and names the problem in plain words"
+    - "`loom order list` shows each order's id, state and cost against ceiling; `loom order show <id>` shows its acceptance checks"
+    - "Tests pass, typecheck and lint pass, and no command makes a network call"
+    - "runtime/README documents each command with an example"
+  buyerSignoff: true
+price: { amount: 15, currency: XXX }
+costCeiling: { amount: 12, currency: XXX }
+sla: { maxCycleHours: 120 }
+warranty: { days: 30, remedy: rework }
+billOfContext:
+  - { pack: product-context, version: 0.1.0 }
+  - { pack: engineering-conventions, version: 0.1.0 }
+  - { pack: definition-of-done, version: 0.1.0 }
+status: quoted

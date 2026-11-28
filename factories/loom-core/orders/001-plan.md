@@ -255,3 +255,14 @@ The maintainer approved all eight recommended defaults from Revision 2. They are
 | 8 | `$id` host | Keep the `loom.dev` placeholder, say so in the release notes, tag as a 0.x draft |
 
 Still required from the human before `/run-loop`: commit the settings.json fix, create the venv with `jsonschema` and `pyyaml`, apply the branch ruleset, and set a spend limit.
+
+## Change: Node instead of Python (2026-11-28)
+
+At the maintainer's request the validator moves from Python to Node, to match ADR-1 (TypeScript on Node for the runtime) and to seed `loom validate`. This supersedes decision 6 above and changes the commands in Revision 2.
+
+- `spec/validate.py` is replaced by `spec/validate.mjs`, using Ajv (draft 2020-12 via `ajv/dist/2020`), `ajv-formats` and `yaml`, declared in a root `package.json`. It is a single ESM file with no build step.
+- Modes: no flag (schemas and their embedded examples), `--examples`, and `--instances <path>`. Exit code 1 on any failure.
+- A scratch prototype validated all 8 schemas, their 8 embedded examples and 19 factory files, skipped 4 `x-` sidecars, and exited 1 on a deliberately broken order. It ran on Node v26.8.2 with ajv 8.20.0, ajv-formats 3.0.1 and yaml 2.9.1.
+- The CI job installs with `npm ci` after `actions/setup-node`, not pip. The venv prerequisite is no longer needed. `node_modules/` must be in `.gitignore`.
+- Commands in the checklist above that say `.venv/bin/python spec/validate.py` become `node spec/validate.mjs`.
+- Pin the Node version in CI to a current LTS, and record the minimum version in `package.json` `engines`.

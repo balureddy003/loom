@@ -35,7 +35,8 @@ The supply chain it models: Plan, Source, Commission, Assemble, Inspect, Package
 9. [docs/onboarding.md](docs/onboarding.md): the eight onboarding gates, with a [visual page](docs/onboarding.html)
 10. [docs/founder-guide.md](docs/founder-guide.md): how a co-founder starts, day by day, from the readiness reviews
 11. [docs/company-os.md](docs/company-os.md): Loom as the company's own operating system: phases, founder control plane, autonomy levels and scorecard
-12. [docs/reconciliation.md](docs/reconciliation.md): open conflicts between the above and decisions waiting on a human
+12. [docs/build-path.md](docs/build-path.md): the shortest path to a usable local interface, in five orders
+13. [docs/reconciliation.md](docs/reconciliation.md): open conflicts between the above and decisions waiting on a human
 
 ## Repo map
 
