@@ -3,8 +3,11 @@
   "private": true,
   "type": "module",
   "engines": { "node": ">=20" },
+  "workspaces": ["runtime"],
   "scripts": {
-    "validate": "node spec/validate.mjs"
+    "validate": "node spec/validate.mjs",
+    "tower": "tsx runtime/src/bin/tower.ts",
+    "test:tower": "npm run typecheck -w runtime && npm run lint -w runtime && npm test -w runtime"
   },
   "devDependencies": {
     "ajv": "^8.17.1",

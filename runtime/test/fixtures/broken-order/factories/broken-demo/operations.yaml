@@ -1,0 +1,9 @@
+kind: x-FactoryOperations
+specVersion: 0.1.0
+factory: broken-demo
+lifecycle: { state: Pilot batch }
+wipLimits:
+  totalInProgressOrders: 3
+  perStation: { plan: 2, build: 2, inspect: 2 }
+  openPrsPerWorkCenter: 2
+economics: { unit: budget-unit }

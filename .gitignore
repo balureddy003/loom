@@ -23,3 +23,7 @@ secrets/
 # Loom local, derived state (the .loom directory itself is tracked)
 .loom/cache/
 .loom/tmp/
+
+# Runtime workspace: generated output
+runtime/dist/
+runtime/src/generated/

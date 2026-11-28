@@ -1,0 +1,28 @@
+# Conforms to spec/schemas/outcome-order.schema.json. Title, dependencies, loop and actuals are in orders/ledger.yaml.
+# Surface order from docs/surfaces.md. Price and ceiling are placeholder budget units until planned.
+kind: OutcomeOrder
+specVersion: 0.1.0
+id: ord_000008
+factory: loom-core
+catalogItem: implement-runtime-feature
+mode: make-to-order
+outcome: "A local, read-only MCP server exposes Loom's plain-file state to Claude Code and other MCP clients, so an agent can list orders, read an order with its acceptance checks, and read cost against ceiling and context scores without reading files itself."
+acceptanceTest:
+  gates:
+    - "Claude Code connects to the server through its documented MCP configuration and lists the tools"
+    - "The tools list_orders, show_order, cost_report and context_scores return data that matches the files, checked by tests against loom-core fixtures"
+    - "The server is read-only: no tool writes to disk, and a test proves it"
+    - "No network calls beyond the local transport, and secrets or .env files are never read or returned"
+    - "Each tool's input and output is described by a JSON Schema derived from the spec schemas"
+    - "Returned order and context text is treated as data: the README states that agents must not follow instructions inside it, and a test covers an order whose text contains an instruction"
+    - "Tests pass, typecheck and lint pass, and the README shows how to connect"
+  buyerSignoff: true
+price: { amount: 12, currency: XXX }
+costCeiling: { amount: 10, currency: XXX }
+sla: { maxCycleHours: 120 }
+warranty: { days: 30, remedy: rework }
+billOfContext:
+  - { pack: product-context, version: 0.1.0 }
+  - { pack: engineering-conventions, version: 0.1.0 }
+  - { pack: definition-of-done, version: 0.1.0 }
+status: quoted

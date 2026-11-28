@@ -1,0 +1,28 @@
+# Conforms to spec/schemas/outcome-order.schema.json. Title, dependencies, loop and actuals are in orders/ledger.yaml.
+# Spike for the thin hosted first-value slice (ADR-018). It must finish before ord_000004 is sliced.
+# Price and ceiling are placeholder budget units. The founder registers any GitHub App and accounts; agents cannot create them.
+kind: OutcomeOrder
+specVersion: 0.1.0
+id: ord_000005
+factory: loom-core
+mode: make-to-order
+outcome: "A written spike report shows, from a scratch GitHub repo, whether Loom Start's core loop works: an App creates a repo from a template, the user's key is stored as a repo secret without reaching Loom in plain text, a workflow runs the agent on a small starter order, and status, cost and acceptance can be read back, with measured times and the permissions the App needs."
+acceptanceTest:
+  gates:
+    - "docs/spikes/loom-start-feasibility.md answers five questions yes, no or partly, each with evidence: (1) repo created from a template and the exact App permissions needed; (2) key set as a repo secret encrypted before it reaches Loom's server; (3) a workflow runs the agent on a starter order inside the free private-repo allowance; (4) status and cost can be read back for the live meter; (5) the acceptance test runs outside the agent's own step"
+    - "Wall-clock times for repo creation, workflow start and a complete run are recorded over 3 runs, with the GitHub plan used and minutes consumed"
+    - "Total spike cost, including model spend, is recorded against the ceiling"
+    - "A go, no-go or change recommendation for ADR-018 is written, with inputs for decisions D8 (free or paid) and D9 (sequence)"
+    - "A secret scan of the repo and of the recorded logs finds no key, token or credential"
+    - "human-review: the founder approves, and performs the GitHub App registration and any account steps"
+  buyerSignoff: true
+price: { amount: 10, currency: XXX }
+costCeiling: { amount: 8, currency: XXX }
+sla: { maxCycleHours: 72 }
+warranty: { days: 0, remedy: rework }
+billOfContext:
+  - { pack: product-context, version: 0.1.0 }
+  - { pack: engineering-conventions, version: 0.1.0 }
+  - { pack: definition-of-done, version: 0.1.0 }
+  - { pack: glossary, version: 0.1.0 }
+status: quoted

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loom.dev/runtime/schemas/api/wip.schema.json",
+  "title": "WipResponse",
+  "description": "GET /api/v1/wip. Work in progress against the limits in operations.yaml.",
+  "type": "object",
+  "required": [
+    "meta",
+    "wip"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "meta": {
+      "$ref": "common.schema.json#/$defs/Meta"
+    },
+    "wip": {
+      "$ref": "common.schema.json#/$defs/Wip"
+    }
+  }
+}

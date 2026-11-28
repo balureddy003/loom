@@ -1,0 +1,18 @@
+kind: FactoryTemplate
+specVersion: 0.1.0
+id: factory-b
+name: Bakery line
+version: 1.0.0
+summary: A second factory with its own stations, used to prove nothing is hard-coded.
+workCenters:
+  - { id: mixer, kind: agent, capacityPerWeek: 4 }
+  - { id: oven, kind: agent, capacityPerWeek: 4 }
+  - { id: owner, kind: human, capacityPerWeek: 2 }
+stations:
+  - { id: dough,   name: Dough,    workCenter: mixer, gates: [weigh] }
+  - { id: bake,    name: Bake,     workCenter: oven,  gates: [temperature] }
+  - { id: tasting, name: Tasting,  workCenter: owner, gates: [taste-test] }
+routing:
+  - { from: dough, to: bake }
+  - { from: bake, to: tasting }
+contextPacks: [recipes]

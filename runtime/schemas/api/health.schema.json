@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loom.dev/runtime/schemas/api/health.schema.json",
+  "title": "HealthResponse",
+  "description": "GET /api/v1/health. Does not read the factory files.",
+  "type": "object",
+  "required": [
+    "status",
+    "apiVersion",
+    "readOnly",
+    "factory"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "status": {
+      "const": "ok"
+    },
+    "apiVersion": {
+      "const": "1"
+    },
+    "readOnly": {
+      "const": true
+    },
+    "factory": {
+      "type": "string"
+    }
+  }
+}

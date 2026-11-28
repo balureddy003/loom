@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loom.dev/runtime/schemas/view.schema.json",
+  "title": "View definition (runtime-owned)",
+  "description": "Documents x-ViewDefinition, the optional sidecar at factories/<id>/views/floor.yaml. When absent the reader uses built-in defaults. Owned by runtime/ until ord_000009 decides where view templates live.",
+  "type": "object",
+  "required": [
+    "kind",
+    "specVersion"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "kind": {
+      "const": "x-ViewDefinition"
+    },
+    "specVersion": {
+      "type": "string"
+    },
+    "factory": {
+      "type": "string"
+    },
+    "layout": {
+      "enum": [
+        "line"
+      ]
+    },
+    "bins": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "label",
+          "states"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "states": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "stateToStation": {
+      "type": "object",
+      "description": "Order state to a station id (or bin id) used when the ledger has no station annotation.",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "thresholds": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "costWarnAt": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "stationBadges": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "qualityGate": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "modes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "now": {
+          "type": "boolean"
+        },
+        "replay": {
+          "type": [
+            "boolean",
+            "string"
+          ]
+        },
+        "sample": {
+          "type": "boolean"
+        },
+        "whatIf": {
+          "type": "boolean"
+        }
+      }
+    },
+    "kpis": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

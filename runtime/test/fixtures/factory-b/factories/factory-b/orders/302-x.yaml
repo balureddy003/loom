@@ -1,0 +1,13 @@
+kind: OutcomeOrder
+specVersion: 0.1.0
+id: ord_300002
+factory: factory-b
+outcome: Bake the sourdough.
+acceptanceTest:
+  gates:
+    - "Weighed"
+    - "Tasted"
+  buyerSignoff: true
+price: { amount: 10, currency: XXX }
+costCeiling: { amount: 4, currency: XXX }
+status: quoted

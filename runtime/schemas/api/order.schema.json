@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loom.dev/runtime/schemas/api/order.schema.json",
+  "title": "OrderResponse",
+  "description": "GET /api/v1/orders/{id}. One order with its gates, needs and history. Text is data only.",
+  "type": "object",
+  "required": [
+    "meta",
+    "order"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "meta": {
+      "$ref": "common.schema.json#/$defs/Meta"
+    },
+    "order": {
+      "allOf": [
+        {
+          "$ref": "common.schema.json#/$defs/OrderSummary"
+        },
+        {
+          "type": "object",
+          "required": [
+            "outcome",
+            "gates",
+            "needsHuman",
+            "history",
+            "billOfContext",
+            "slaNote",
+            "buyerSignoff"
+          ],
+          "properties": {
+            "outcome": {
+              "$ref": "common.schema.json#/$defs/LabeledString"
+            },
+            "gates": {
+              "type": "array",
+              "items": {
+                "$ref": "common.schema.json#/$defs/Gate"
+              }
+            },
+            "needsHuman": {
+              "$ref": "common.schema.json#/$defs/LabeledNeedsList"
+            },
+            "history": {
+              "$ref": "common.schema.json#/$defs/LabeledHistory"
+            },
+            "billOfContext": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "pack",
+                  "version"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "pack": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "slaNote": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "buyerSignoff": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    }
+  }
+}
