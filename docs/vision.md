@@ -25,14 +25,14 @@ The pattern is the same in each case: execution is crowded, and the layer that t
 
 **Thesis.** Making a product with agents should be run like a factory: orders come in, a bill of materials is fixed, stations do routed work, inspection gates what ships, and returns feed back into the process. Manufacturing already solved how to make variable work repeatable and priceable. Loom brings those mechanisms to digital products first, then to any product.
 
-**Six primitives.** Five describe how a thing is made, one describes what is sold.
+**Five primitives and one unit of work.** The five primitives describe how work is done. The Outcome Order is the unit of work they all act on, and what a customer buys.
 
 - **Context Engineering.** Versioned Context Packs hold the standard way to build here. They carry quality scores and get written back to after every defect.
 - **Agent Harness.** Policies, permissions, sandboxes and verification applied the same way across Claude, Codex, Devin, Cursor and whatever comes next.
 - **Loop Engineering.** Plan, act, critique, improve, with explicit contracts and metrics, so a loop knows when to stop and when to escalate.
 - **Tokens and Economics.** Cost per accepted outcome, by stage, agent and order, against a ceiling set up front.
 - **Meeting Templates.** Structured rituals between humans and agents, such as intake, review and retrospective, with the same standing as Factory Templates.
-- **Outcome Orders (proposed sixth).** The unit of sale: outcome, acceptance test, price, cost ceiling, SLA, warranty and bill of context in one file.
+- **The unit of work: Outcome Order.** Outcome, acceptance test, price, cost ceiling, SLA, warranty and bill of context in one file. Every factory moves work as orders. It is a core object of the spec, not a sixth primitive.
 
 Factory Templates sit above the primitives and package a complete working setup, such as a SaaS squad or a clinic-intake product line.
 
@@ -100,7 +100,7 @@ All targets below are hypotheses, to be revised after the first interview round.
 **Product**
 - Time from `loom init` to first accepted Outcome Order under 60 minutes for a new user. (Hypothesis)
 - 60 percent of active makers have a Context Pack with a quality score after 30 days. (Hypothesis)
-- Conformance suite covering all six primitives with at least two independent implementations of one adapter. (Hypothesis)
+- Conformance suite covering all five primitives and the Outcome Order with at least two independent implementations of one adapter. (Hypothesis)
 
 **Outcome**
 - First-pass yield on `loom-core` orders above 70 percent within two quarters, rising over time. (Hypothesis)
@@ -109,7 +109,7 @@ All targets below are hypotheses, to be revised after the first interview round.
 
 ## Top risks
 
-1. **Sixth-primitive and model sprawl.** Too many nouns scare new users. Mitigation: progressive adoption, one primitive per first win, and cutting any concept that no early user touches.
+1. **Model sprawl.** Too many nouns scare new users. Mitigation: keep the primitive list closed at five, with new ideas becoming objects; progressive adoption, one primitive per first win, and cutting any concept that no early user touches.
 2. **Platform vendors absorb the control plane.** Agent hubs add policy and cost views. Mitigation: stay neutral and file-based, lead on orders and economics, and make migration in and out easy.
 3. **Outcome pricing stays niche.** Reported adoption is still low. Mitigation: ship value without billing first (cost per accepted outcome, acceptance tests), so the pricing layer is optional.
 4. **Acceptance tests are hard to write.** If users cannot define "done," orders fail. Mitigation: ship test patterns in templates, and start with outcomes that are objectively checkable.

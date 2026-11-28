@@ -133,7 +133,7 @@ Docs, onboarding, community machinery.
 | ID | Title | Description | Priority | Size | Milestone |
 |---|---|---|---|---|---|
 | LOOM-050 | Quickstart (under 15 minutes) | Measured with 5 people before v0.1 | P0 | M | M4 |
-| LOOM-051 | Concept pages for the six primitives | One page and one example each | P0 | M | M4 |
+| LOOM-051 | Concept pages for the five primitives and the Outcome Order | One page and one example each | P0 | M | M4 |
 | LOOM-052 | Good-first-issue seeding (10 issues) | Written with files, tests and mentor named | P0 | S | M1 |
 | LOOM-053 | Discord or Matrix, Discussions and labels setup | Channels and triage rules | P1 | S | M0 |
 | LOOM-054 | Security policy and private reporting | SECURITY.md, contact, disclosure timeline | P1 | S | M0 |

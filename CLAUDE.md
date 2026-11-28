@@ -3,7 +3,7 @@
 Guide for Claude Code working in the Loom repo. Loom is built by Loom: the `loom-core` factory (factories/loom-core/) is the process you follow.
 
 ## What Loom is
-An open spec and local-first runtime for running the product supply chain like a factory: orders in, stations, inspection, shipping, service; sell outcomes, not seats. Six primitives: Context Engineering, Agent Harness, Loop Engineering, Tokens and Economics, Meeting Templates, Outcome Orders. Pre-alpha: the runtime does not exist yet.
+An open spec and local-first runtime for running the product supply chain like a factory: orders in, stations, inspection, shipping, service; sell outcomes, not seats. Five primitives: Context Engineering, Agent Harness, Loop Engineering, Tokens and Economics, Meeting Templates. One unit of work, the Outcome Order, which all five act on. Pre-alpha: the runtime does not exist yet.
 
 ## Repo map
 - `spec/` JSON Schemas and examples (human approval required for changes)

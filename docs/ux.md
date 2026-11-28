@@ -6,7 +6,7 @@ Status: draft for panel review. Companion: `docs/ux-wireframes.html` (clickable 
 
 1. **Visual first, text second.** Every screen answers its question in one glance (a shape, a color, a bar) before it asks the user to read. A table is the fallback, never the headline.
 2. **The factory floor is the metaphor, used literally.** Orders are work orders, agents run at stations, a failing loop pulls the andon cord (stop-the-line). We do not decorate with factory art; we borrow the mental model so a non-engineer can read the screen.
-3. **One primitive to enter.** Nobody must learn six primitives up front. Founders enter through an Outcome Order, domain experts through a Meeting Template, platform leads through a Context Pack, finance through Economics. Every other primitive is discovered from the one you started with.
+3. **One primitive to enter.** Nobody must learn the whole model up front. Founders enter through an Outcome Order, domain experts through a Meeting Template, platform leads through a Context Pack, finance through Economics. Every other primitive is discovered from the one you started with.
 4. **Progressive disclosure.** Three depths: Glance (status and one number), Inspect (data and provenance), Operate (edit policy, rerun, override). Depth is always one click away and never required to complete the happy path.
 5. **Files are the truth, UI is a lens.** The local web UI renders plain files in `.loom/`. Anything the UI does can be done in the CLI and by hand-editing a file; every screen shows the file path and the equivalent command.
 6. **Cost and acceptance are never hidden.** Wherever an order appears, so do its cost against ceiling and its acceptance state.

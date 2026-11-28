@@ -20,7 +20,8 @@ ADRs live in docs/adr/ (create the folder with the first ADR). Add a row per dec
 | D-001 | 2026-11-28 | accepted | Monorepo with spec/, runtime/, adapters/, factories/, site/, docs/ | docs/architecture.md |
 | D-002 | 2026-11-28 | accepted | State as plain files under `.loom/` in target repos | docs/architecture.md |
 | D-003 | 2026-11-28 | accepted | Claude Code plus GitHub are the first tooling; loom-core runs by convention until runtime exists | factories/loom-core/factory.yaml |
-| D-004 | 2026-11-28 | accepted | Six primitives: context, harness, loops, economics, meetings, outcome orders | docs/vision.md |
+| D-004 | 2026-11-28 | accepted | Five primitives (context, harness, loops, economics, meetings) and one unit of work, the Outcome Order. Replaces an earlier six-primitive wording | docs/company-os.md |
+| D-005 | 2026-11-28 | accepted | Repo stays private through Phase 0 and goes public only when the public-readiness gate passes | docs/roadmap.md |
 
 ## Quality checklist (manual, used by /context-score)
 - [ ] every decision has id, date, status, link

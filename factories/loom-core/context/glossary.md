@@ -17,7 +17,8 @@ writeBack: { mode: propose, reviewers: ["@balureddy003"] }
 - **Factory Template**: folder of files defining a production line (factories/README.md).
 - **Station**: a step in the line, for example Inspect.
 - **Work center**: the agent or human role that staffs a station.
-- **Outcome Order**: request for a result with outcome, acceptance test, price, cost ceiling, SLA, warranty, bill of context.
+- **Outcome Order**: request for a result with outcome, acceptance test, price, cost ceiling, SLA, warranty, bill of context. The unit of work every factory moves; a core spec object, not a primitive.
+- **Primitive**: one of five capabilities that act on orders: Context Engineering, Agent Harness, Loop Engineering, Tokens and Economics, Meeting Templates.
 - **Bill of context**: the Context Packs an order may read.
 - **Context Pack**: curated, versioned context with an owner, freshness and a quality score.
 - **Harness policy**: permissions, forbidden actions, sandboxes, approvals.

@@ -8,7 +8,7 @@ Loom has a vision, architecture, draft spec, UX, roadmap, experience briefs, a f
 
 Two limits to keep in mind:
 
-- **Do not make the repo public yet.** The security review says no-go until SECURITY.md, a conduct contact, a DCO check, a `.gitignore` and fixed agent settings exist.
+- **The repo is private and stays private** until the [public-readiness gate](roadmap.md#public-readiness-gate) passes. Decided 2026-11-28; the visibility was checked as private the same day. Before it opens, settle the author email on the commits, which is currently a personal address.
 - **Do not enable the `@claude` workflow yet.** Its guardrails depend on settings that currently weaken them.
 
 ## Your three jobs
@@ -43,7 +43,7 @@ You do the steps that need GitHub or your approval. I can do the file edits.
 Write each decision as a short note in the repo, with the date and reason.
 
 1. **Name, domain and trademark.** The schemas use `loom.dev` as a placeholder. Check that you can use the name and own the domain before publishing.
-2. **Sixth primitive.** Adopt Outcome Orders, or stay at five.
+2. **Primitive count.** Decided: five primitives and one unit of work, the Outcome Order.
 3. **Contribution terms.** DCO only (drafted) or a CLA. A CLA keeps relicensing options for the paid tier.
 4. **One extension convention.** The spec has three competing ones. Pick the namespaced `extensions` field as RFC-1.
 5. **Who approves what.** Name the people who can approve spec and policy changes.

@@ -19,7 +19,7 @@ writeBack: { mode: propose, reviewers: ["@balureddy003"] }
 
 Loom is an open spec and local-first runtime for running the whole product supply chain like a manufacturer: orders in, stations, inspection, shipping, service. It sells outcomes (an Outcome Order with acceptance test, price, cost ceiling, SLA, warranty) rather than seats.
 
-Six primitives: Context Engineering, Agent Harness, Loop Engineering, Tokens and Economics, Meeting Templates, Outcome Orders.
+Five primitives: Context Engineering, Agent Harness, Loop Engineering, Tokens and Economics, Meeting Templates. One unit of work, the Outcome Order, which all five act on.
 
 Supply chain: Plan, Source, Commission, Assemble, Inspect, Package, Store, Distribute, Sell, Deliver, Return, Service, Retire.
 

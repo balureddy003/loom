@@ -6,7 +6,7 @@ Status: **pre-alpha, design phase.** This repository holds the vision, architect
 
 ## The model
 
-Six primitives, sitting on top of the tools you already use (GitHub, Linear or Jira, Claude, Codex, Devin, Cursor, Fireflies or Otter, Notion, CI/CD). Loom orchestrates them and replaces none.
+Five primitives and one unit of work, sitting on top of the tools you already use (GitHub, Linear or Jira, Claude, Codex, Devin, Cursor, Fireflies or Otter, Notion, CI/CD). Loom orchestrates them and replaces none.
 
 | Primitive | What it gives you |
 |---|---|
@@ -15,7 +15,8 @@ Six primitives, sitting on top of the tools you already use (GitHub, Linear or J
 | Loop Engineering | Plan, act, critique, improve loops with contracts and metrics |
 | Tokens and Economics | Cost per accepted outcome, cost ceilings, stop-the-line |
 | Meeting Templates | Structured human and agent rituals that write back into context |
-| Outcome Orders | The unit of sale: outcome, acceptance test, price, cost ceiling, SLA, warranty |
+
+The unit of work is the **Outcome Order**: outcome, acceptance test, price, cost ceiling, SLA, warranty and bill of context. Every factory moves work as orders, and all five primitives act on them. An order is a core object of the spec, not a sixth primitive.
 
 The supply chain it models: Plan, Source, Commission, Assemble, Inspect, Package, Store, Distribute, Sell, Deliver, Return, Service, Retire, with a control tower across all of it. A factory moves through Designed, Commissioning, Pilot batch, In production, Maintenance and Decommissioned, and takes paid orders only after passing its installation, operational and performance checks.
 
@@ -31,7 +32,8 @@ The supply chain it models: Plan, Source, Commission, Assemble, Inspect, Package
 8. [docs/experience/](docs/experience/README.md): five persona-level experience briefs and the visual-first design lifecycle (research, PRD, ARD), with templates in [docs/templates/](docs/templates/)
 9. [docs/onboarding.md](docs/onboarding.md): the eight onboarding gates, with a [visual page](docs/onboarding.html)
 10. [docs/founder-guide.md](docs/founder-guide.md): how a co-founder starts, day by day, from the readiness reviews
-11. [docs/reconciliation.md](docs/reconciliation.md): open conflicts between the above and decisions waiting on a human
+11. [docs/company-os.md](docs/company-os.md): Loom as the company's own operating system: phases, founder control plane, autonomy levels and scorecard
+12. [docs/reconciliation.md](docs/reconciliation.md): open conflicts between the above and decisions waiting on a human
 
 ## Repo map
 

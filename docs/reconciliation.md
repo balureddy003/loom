@@ -54,14 +54,14 @@ Five simulated reviewers (agency, offshore outsourcer, product studio, regulated
 
 ## Decisions waiting on a human
 
-1. **Sixth primitive.** Adopt Outcome Orders as a first-class primitive. Vision and architecture already assume yes.
+1. **Primitive count. Decided 2026-11-28:** five primitives and one unit of work. Outcome Orders stay a core spec object that all five primitives act on, not a sixth primitive.
 2. **Name.** Confirm "blackstage" meant Backstage, and whether you own a domain. The schemas use `loom.dev` as a placeholder.
 3. **Payments.** Loom records price and acceptance and never holds money. Architecture and UX both assume this.
 4. **Contribution terms.** DCO only (drafted) or a CLA, which Cloud relicensing would need.
 5. **Governance.** Founder-led now, steering group later, and whether the spec moves to a neutral foundation.
 6. **Free-forever list and Cloud pricing.** Seat or usage, and the marketplace revenue share.
 7. **Telemetry.** Opt-in or none. Several community and marketplace metrics depend on it.
-8. **Repo and org.** GitHub org, repo name, public from week 1 or later, owner handle for CODEOWNERS.
+8. **Repo and org.** Decided 2026-11-28: private through Phase 0, public at the readiness gate. Still open: GitHub org, final repo name, and the owner handle for CODEOWNERS.
 9. **Community platform.** Discord or Matrix.
 10. **Stop-the-line default.** Automatic stop on a yield or ceiling breach, or warning only.
 11. **Claude GitHub Action.** May it open PRs or only comment, and API key or OAuth token. Its required permissions were not verified against the official setup guide.

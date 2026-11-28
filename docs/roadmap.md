@@ -1,16 +1,16 @@
 # Loom Roadmap
 
-Status: draft v0.1 by the roadmap, go-to-market and community expert. Dates are relative to project start (week 0 = first public commit). Anything labelled **[H]** is a hypothesis to be tested, not a fact. This roadmap expands the Now / Next / Later draft in `community-blueprint.html`; changes from that draft are listed in the last section.
+Status: draft v0.1 by the roadmap, go-to-market and community expert. Dates are relative to project start (week 0 = first commit). Anything labelled **[H]** is a hypothesis to be tested, not a fact. This roadmap expands the Now / Next / Later draft in `community-blueprint.html`; changes from that draft are listed in the last section.
 
 ## Strategy in one paragraph
 
-Loom wins by being the neutral, open layer that makes agent work accountable: an order with an acceptance test, a cost ceiling and a warranty. The sequence is: (1) prove the spec and the runtime on ourselves, by building Loom with Loom (`loom-core`); (2) win solo makers and small services firms who feel cost and quality pain first; (3) add marketplace and Loom Cloud only when real signals say people want to share and pay for shared state. We build the spec and local runtime first, in public, so that anyone can adopt Loom without us.
+Loom wins by being the neutral, open layer that makes agent work accountable: an order with an acceptance test, a cost ceiling and a warranty. The sequence is: (1) prove the spec and the runtime on ourselves, by building Loom with Loom (`loom-core`); (2) win solo makers and small services firms who feel cost and quality pain first; (3) add marketplace and Loom Cloud only when real signals say people want to share and pay for shared state. We build the spec and local runtime first and open the repo once the public-readiness gate passes, so that anyone can adopt Loom without us.
 
 ## Phases
 
 | Phase | Window | Named goal | One-line success |
 |---|---|---|---|
-| 0. Foundations | wk 0-2 | "Say what it is, in files" | Repo public, spec skeleton, governance, first RFC merged |
+| 0. Foundations | wk 0-2 | "Say what it is, in files" | Repo private, spec skeleton, governance, first RFC merged, public-readiness gate defined |
 | 1. Prove on ourselves | wk 2-10 | "Loom builds Loom" | One Outcome Order runs end to end in `loom-core`, with gate and cost record |
 | 2. First outside users | month 3-5 | "A stranger ships an order" | 10 outside factories running a pilot batch |
 | 3. Factory-grade | month 5-8 | "Trust the line" | Gates, economics, control tower, adapters, commissioning stable enough for paid work |
@@ -18,13 +18,26 @@ Loom wins by being the neutral, open layer that makes agent work accountable: an
 
 The original draft put Cloud and marketplace in "Later (5-12 months)". I keep them there but gate them on signals (see below) instead of dates.
 
+## Public-readiness gate
+
+Decided 2026-11-28: the repo is private through Phase 0 and goes public only when every item below passes. Going public later is easy. Going private after being public is not, because of forks and caches.
+
+1. Security files done: SECURITY.md with private vulnerability reporting, a real conduct contact, a DCO check, and fixed agent settings with CODEOWNERS covering `.claude/`.
+2. Name, domain and trademark search complete, with the result written down.
+3. Commit history reviewed, and author email addresses settled before the first public push.
+4. Order 001 accepted through the loop, with cost and experience recorded.
+5. A first public message written: "Know what each agent-built result cost, and prove it passed your check."
+6. The `@claude` workflow either off, or passed a hostile-input dry run.
+
+The outsider-engagement targets that M0 used to carry (3 outsiders commenting, the first 20 contributors) start counting from the day the repo opens, so those dates slide by the length of Phase 0.
+
 ## Milestones
 
 Owner roles: **Spec** = spec editor, **RT** = runtime lead, **UX** = control-tower/UX lead, **Comm** = community lead, **GTM** = go-to-market lead, **Founder**. In week 0 several roles are the same person; the table says which hat.
 
 | ID | Milestone | Scope | Exit criteria (testable) | Owner |
 |---|---|---|---|---|
-| M0 | Foundations | LICENSE, GOVERNANCE, CONTRIBUTING, CoC, vision, repo layout, CI skeleton | Public repo; `main` protected; CI green on a docs lint job; 3 outsiders have opened an issue or comment | Founder |
+| M0 | Foundations | LICENSE, GOVERNANCE, CONTRIBUTING, CoC, vision, repo layout, CI skeleton | Private repo; `main` protected; CI green on a docs lint job; public-readiness gate written and linked | Founder |
 | M1 | Spec v0.1 draft | JSON Schemas for Outcome Order, Bill of Context, Context Pack, Station, Gate, Factory (with lifecycle), Cost Record; `.loom/` file layout | Schemas validate 3 hand-written example factories; a conformance test runs in CI; 2 external reviewers have commented | Spec |
 | M2 | Runtime skeleton | `loom init`, `loom validate`, `loom order new`, state in `.loom/`, event log | A fresh machine goes from `npm i` to a valid `.loom/` in under 5 minutes (timed in CI); 80% unit coverage on state code | RT |
 | M3 | loom-core dogfood loop | Order moves Plan, Assemble (Claude Code), Inspect, Package using a GitHub repo; cost recorded per station | 10 consecutive real `loom-core` backlog items are shipped as Outcome Orders; every one has a cost record and a gate result; first-pass yield reported | RT |
@@ -40,9 +53,9 @@ Owner roles: **Spec** = spec editor, **RT** = runtime lead, **UX** = control-tow
 ## 30 / 60 / 90 day plan
 
 ### Days 1-30: say it, publish it, start the factory
-- Week 1: public repo, license, governance, CoC, contributing, vision and architecture merged. Create GitHub Discussions and labels. Write the "why Loom" post.
+- Week 1: private repo, license, governance, CoC, contributing, vision and architecture merged. Create GitHub Discussions and labels. Write the "why Loom" post.
 - Week 2: spec skeleton and 3 RFCs open: Outcome Order, Context Pack, `.loom/` layout. Set up `loom-core` factory definition with the existing Claude Code workflow.
-- Weeks 3-4: schemas for the six primitives drafted; example factory validated; `loom init` and `loom validate` working (M2 partial). 10 `good-first-issue`s written. Invite 5 people you personally know to review the spec.
+- Weeks 3-4: schemas for the five primitives and the Outcome Order drafted; example factory validated; `loom init` and `loom validate` working (M2 partial). 10 `good-first-issue`s written. Invite 5 people you personally know to review the spec.
 - Outcome: M0 done, M1 in review, 5 outside reviewers.
 
 ### Days 31-60: first order through the line
@@ -68,7 +81,7 @@ Owner roles: **Spec** = spec editor, **RT** = runtime lead, **UX** = control-tow
   3. `loom-core` has shipped 10 real orders using Loom itself; the cost and yield data is published in the repo.
   4. At least one gate type (test command) and one cost ceiling work and halt an order in a test.
   5. A new user with Node and Claude Code can run the quickstart in under 15 minutes (measured with 5 people).
-  6. Docs: quickstart, concepts (six primitives, one page each), CONTRIBUTING with working dev setup (the TODOs are gone).
+  6. Docs: quickstart, concepts (five primitives and the Outcome Order, one page each), CONTRIBUTING with working dev setup (the TODOs are gone).
   7. Known limits are written down: no hosted state, no marketplace, no enterprise auth.
   8. License, governance, CoC, security contact in place.
 - **v1.0** means: spec 1.0 stable objects, 2 conformant implementations or runs, runtime upgrade path from 0.5, public deprecation policy of at least 6 months.
