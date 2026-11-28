@@ -71,3 +71,19 @@ jobs:
                   if not (f.parent / t).exists(): print(f"BROKEN {f}: {t}"); bad += 1
           sys.exit(1 if bad else 0)
           PY
+  runtime:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Validate the factory files against the schemas
+        run: node spec/validate.mjs --instances factories/loom-core
+      - name: Install Chromium for the interface tests
+        run: npx playwright install --with-deps chromium
+      - name: Typecheck, lint and test the runtime
+        run: npm run test:tower
