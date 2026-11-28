@@ -1,0 +1,27 @@
+# Conforms to spec/schemas/outcome-order.schema.json. Title, dependencies, loop and actuals are in orders/ledger.yaml.
+# "009b": template composition and the remaining first-party templates. Split from ord_000009 on 2026-11-28 (maintainer chose option A in 009-plan.md).
+# Depends on ord_000009 (manifest schema, instantiate). Estimates: about 7.5 units (range 5.5 to 10) against ceiling 9. Re-plan after ord_000009 is accepted.
+kind: OutcomeOrder
+specVersion: 0.1.0
+id: ord_000013
+factory: loom-core
+catalogItem: implement-runtime-feature
+mode: make-to-order
+outcome: "A template can extend another and override a parameter, a station or a catalog item without changing the base; web-product-studio and saas-product-line ship beside manual-lite; and swapping the template changes the interface's stations and catalog with no factory hard-coded in code."
+acceptanceTest:
+  gates:
+    - "A template can extend another (by the reference form approved in ord_000009) and override a parameter, a station or a catalog item; a test proves the result is valid, cycles and missing bases give a named error, and the base template files are byte-identical before and after"
+    - "Two more first-party templates ship, web-product-studio and saas-product-line; a conformance test instantiates all three first-party templates with their defaults and validates each result"
+    - "A test instantiates two templates into two roots and the interface API stations and catalog differ and equal each template's own files; a source scan shows no template id in runtime/src or runtime/web/src"
+    - "The contents of web-product-studio and saas-product-line are reviewed by the maintainer and mention no real customer"
+    - "No network calls and no new dependency; tests pass; the README documents extending a template"
+  buyerSignoff: true
+price: { amount: 10, currency: XXX }
+costCeiling: { amount: 9, currency: XXX }
+sla: { maxCycleHours: 96 }
+warranty: { days: 30, remedy: rework }
+billOfContext:
+  - { pack: product-context, version: 0.1.0 }
+  - { pack: engineering-conventions, version: 0.1.0 }
+  - { pack: definition-of-done, version: 0.1.0 }
+status: quoted

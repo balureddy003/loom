@@ -126,3 +126,23 @@ Calibration: ord_000002 (about 1.2) and ord_000003 (4.5) came in under their est
 ## Ledger
 
 `ord_000009` stays `draft`: estimate 14.0 is above the ceiling 12 and S1 needs a spec change approved by a human. After the maintainer picks a re-scope option, re-quote and move to `ready` in the same PR as the order edit. `actuals` stay `null` and `estimated: true`. `status` in the order file stays `quoted`.
+
+## SPLIT DECISION (maintainer chose option A, 2026-11-28)
+
+The maintainer chose option A and plain `{{ name }}` substitution with no new dependency (question 2 is closed). The plan above is the original combined plan; read it with this split.
+
+- **ord_000009 (009a)** keeps G1, G2, G3, the `manual-lite` template with its conformance check, the CLI wiring and the README for authoring and instantiating. It keeps slices S1, S2, S3, S6 and `manual-lite` from S5. The `extends` field is in the manifest schema (the schema lands once) but is reserved: 009a does not resolve it, and instantiate refuses a template that sets it until ord_000013. Estimate about 9 units (range 7 to 12), ceiling 9, price 12, SLA 120 hours. All are estimates.
+- **ord_000013 (009b)** takes G4 (extends and overrides), G5 for the two other templates, and G6 (swap test). Slices S4 and the rest of S5. Estimate about 7.5 (range 5.5 to 10), ceiling 9, price 10, SLA 96 hours, depends on ord_000009. Order file: [013-template-extends-and-first-templates.yaml](013-template-extends-and-first-templates.yaml).
+- **ord_000006** keeps `dependsOn: [ord_000002, ord_000009]`: it needs only `instantiate` and `manual-lite`, which 009a delivers.
+- **Ledger state:** ord_000009 stays `draft`, not `ready`, because the manifest schema is a spec/ change that needs human approval. The schema file lands in this order's PR, where a human approves it; the builder may start S2 onwards against the approved defaults below only if the maintainer accepts them first. Flip to `ready` once the five decisions below are approved.
+- `instantiate({ templateDir, target, params })` returning the written paths is as proposed in question 5 and lives in `runtime/bin/lib/` (outside `runtime/src`, per question 3 default).
+
+### Spec decisions the maintainer must approve (recommended default for each)
+
+1. **Manifest schema and `kind` value.** New `spec/schemas/template-manifest.schema.json`. Default: approve; `kind` is the template kind, `factory` first, an enum so other kinds need a schema change.
+2. **Extension namespacing.** Default: no `x-` keys in the manifest in v0 (`additionalProperties: false`); the `x-` RFC stays open and the manifest does not outrun it.
+3. **Separate schema or wrapper.** Default: separate schema; `factory-template.schema.json` is untouched.
+4. **Parameter types and cap.** Default: `string`, `integer`, `boolean`, `enum`, each with a default; at most 12 parameters; names match `^[a-z][a-zA-Z0-9]*$`.
+5. **`extends` reference form.** Default: a template name (resolved in the templates folder), not a path, so a template cannot point outside it; paths can be added later without breaking names. Reserved in 009a, resolved in ord_000013.
+
+Not a spec decision but still the maintainer's: template folder layout (default `factories/templates/<name>/`) and who reviews the two invented templates in ord_000013.
