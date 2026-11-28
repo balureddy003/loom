@@ -1,0 +1,8 @@
+kind: x-OrderLedger
+specVersion: 0.1.0
+factory: factory-b
+orders:
+  - { id: ord_300001, file: 301-x.yaml, title: "Rye loaf", state: in-progress, dependsOn: [], loop: batch, actuals: { costUnits: 1.0, iterations: 1, estimated: true } }
+  - { id: ord_300002, file: 302-x.yaml, title: "Sourdough", state: in-progress, dependsOn: [], loop: batch, actuals: { costUnits: 2.5, iterations: 1, estimated: true } }
+  - { id: ord_300003, file: 303-x.yaml, title: "Baguette", state: in-inspection, dependsOn: [], loop: batch, actuals: { costUnits: 0.5, iterations: 1, estimated: true } }
+  - { id: ord_300004, file: 304-x.yaml, title: "Croissant", state: draft, dependsOn: [], loop: batch, actuals: { costUnits: null, iterations: null, estimated: true } }

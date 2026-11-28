@@ -1,0 +1,207 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loom.dev/runtime/schemas/ledger.schema.json",
+  "title": "Order ledger (runtime-owned)",
+  "description": "Documents x-OrderLedger, the status sidecar at factories/<id>/orders/ledger.yaml, including the OPTIONAL annotation fields (station, waitingFor, summary, gates, needsHuman, history). Owned by runtime/ until an RFC promotes it into spec/. A missing optional field is never invented: the API returns it as derived or unknown.",
+  "type": "object",
+  "required": [
+    "kind",
+    "specVersion",
+    "factory",
+    "orders"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "kind": {
+      "const": "x-OrderLedger"
+    },
+    "specVersion": {
+      "type": "string"
+    },
+    "factory": {
+      "type": "string"
+    },
+    "orders": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/entry"
+      }
+    }
+  },
+  "$defs": {
+    "entry": {
+      "type": "object",
+      "required": [
+        "id",
+        "file",
+        "title",
+        "state"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^ord_[0-9a-z]{6,}$"
+        },
+        "file": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "draft",
+            "ready",
+            "in-progress",
+            "in-inspection",
+            "accepted",
+            "returned",
+            "stopped"
+          ]
+        },
+        "dependsOn": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "loop": {
+          "type": "string"
+        },
+        "slaNote": {
+          "type": "string"
+        },
+        "actuals": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "costUnits": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "iterations": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "estimated": {
+              "type": "boolean"
+            }
+          }
+        },
+        "station": {
+          "type": "string",
+          "description": "OPTIONAL annotation. Current station id. If absent the reader derives the station from state through the view definition (source derived)."
+        },
+        "waitingFor": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "OPTIONAL annotation. A human role the order waits for, or null for nobody. If absent: unknown."
+        },
+        "summary": {
+          "type": "string",
+          "description": "OPTIONAL annotation. One sentence. If absent: unknown."
+        },
+        "gates": {
+          "type": "array",
+          "description": "OPTIONAL annotation. Status per acceptance gate of the order file, keyed by array index. If absent every gate is open (derived). An index out of range produces a warning.",
+          "items": {
+            "type": "object",
+            "required": [
+              "index",
+              "status"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "index": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "status": {
+                "enum": [
+                  "open",
+                  "met",
+                  "failed"
+                ]
+              },
+              "evidence": {
+                "type": "string",
+                "description": "A file path or PR reference."
+              }
+            }
+          }
+        },
+        "needsHuman": {
+          "type": "array",
+          "description": "OPTIONAL annotation. Things only a human can do. If absent: unknown (not 'none').",
+          "items": {
+            "type": "object",
+            "required": [
+              "what",
+              "why"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "what": {
+                "type": "string"
+              },
+              "why": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "history": {
+          "type": "array",
+          "description": "OPTIONAL annotation, for replay only. Hand written entries are estimates unless estimated is false. If absent: unknown.",
+          "items": {
+            "type": "object",
+            "required": [
+              "at",
+              "station",
+              "event",
+              "costUnits",
+              "estimated"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "at": {
+                "type": "string"
+              },
+              "station": {
+                "type": "string"
+              },
+              "event": {
+                "type": "string"
+              },
+              "costUnits": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "estimated": {
+                "type": "boolean"
+              },
+              "flash": {
+                "type": "boolean"
+              },
+              "hold": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

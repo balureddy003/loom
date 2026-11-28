@@ -1,0 +1,635 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Loom vision, visual first (draft)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Same tokens as community-blueprint.html and ux.md section 7. No new brand colors. */
+:root{
+  --bg:#f5f6f9; --surface:#ffffff; --surface2:#eceef4; --line:#d8dce8;
+  --fg:#161a2b; --muted:#5a6078;
+  --thread:#4b3fe0; --weft:#e0573b; --ok:#1f8a5b; --warn:#b7791f; --stop:#c4302b; --info:#1d6fa5;
+  --f-display:'Bricolage Grotesque','Inter',system-ui,sans-serif;
+  --f-body:'Inter',system-ui,-apple-system,sans-serif;
+  --f-mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0e1020; --surface:#171a30; --surface2:#1f2340; --line:#2c3158;
+  --fg:#eceefa; --muted:#9aa0c4; --thread:#8e86ff; --weft:#ff8062; --ok:#4fc995; --warn:#e3b04f; --stop:#ff7b72; --info:#6cb6f2; color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.6}
+.wrap{max-width:1080px;margin-inline:auto;padding-inline:max(16px,env(safe-area-inset-left,0px))}
+section{padding-block:52px;border-top:1px solid var(--line)}
+section:first-of-type{border-top:0}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;line-height:1.12;margin:0}
+h1{font-size:clamp(2.1rem,5.4vw,3.6rem);font-weight:700;letter-spacing:-.02em}
+h2{font-size:clamp(1.5rem,3.2vw,2.1rem);font-weight:700;letter-spacing:-.01em}
+h3{font-size:1.05rem;font-weight:700}
+p{margin:0}
+a{color:var(--thread)}
+.eyebrow{font-family:var(--f-mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--thread)}
+.lede{font-size:1.08rem;color:var(--muted);max-width:64ch}
+.head{display:grid;gap:12px;margin-bottom:28px}
+.mono{font-family:var(--f-mono)}
+.tag{display:inline-flex;gap:8px;align-items:center;font-family:var(--f-mono);font-size:.74rem;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:4px 12px;background:var(--surface);width:fit-content}
+.hero{padding-top:calc(env(safe-area-inset-top,0px) + 44px)}
+.hero .wrap{display:grid;gap:22px}
+.statement{font-family:var(--f-display);font-size:clamp(1.15rem,2.2vw,1.5rem);line-height:1.35;max-width:46ch}
+.statement b{color:var(--weft);font-weight:700}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px}
+.note{font-size:.82rem;color:var(--muted)}
+.ill{font-family:var(--f-mono);font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border:1px dashed var(--line);border-radius:6px;padding:2px 8px;width:fit-content}
+/* one picture */
+.pic{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.pic svg{display:block;min-width:860px;width:100%;height:auto}
+svg text{font-family:var(--f-body);fill:var(--fg)}
+svg .m{font-family:var(--f-mono)}
+svg .mut{fill:var(--muted)}
+svg .box{fill:var(--surface2);stroke:var(--line)}
+svg .thr{fill:none;stroke:var(--thread);stroke-width:2}
+svg .wef{fill:none;stroke:var(--weft);stroke-width:2;stroke-dasharray:5 4}
+/* mock cards */
+.gauge{height:10px;border-radius:99px;background:var(--surface2);overflow:hidden}
+.gauge i{display:block;height:100%;background:var(--ok)}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.num{font-family:var(--f-display);font-size:1.8rem;font-weight:700;font-variant-numeric:tabular-nums}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:.76rem;font-family:var(--f-mono);border:1px solid var(--line);border-radius:999px;padding:2px 10px;background:var(--surface2)}
+.chip.ok{color:var(--ok)} .chip.warn{color:var(--warn)} .chip.run{color:var(--weft)}
+.chip::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.stack{display:grid;gap:10px;margin-top:12px}
+.heat{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-top:10px}
+.heat i{height:26px;border-radius:5px;background:var(--ok)}
+.heat i.w{background:var(--warn)} .heat i.s{background:var(--stop)} .heat i.q{background:var(--surface2);border:1px solid var(--line)}
+.q3{display:grid;gap:8px;margin-top:10px}
+.q3 div{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;font-size:.9rem}
+.q3 b{font-family:var(--f-mono);font-size:.72rem;color:var(--thread);padding-top:3px}
+/* matrix */
+.mx{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:900px;font-size:.84rem}
+th,td{padding:10px 10px;border-bottom:1px solid var(--line);text-align:center;vertical-align:middle}
+th{font-weight:600;font-size:.76rem;color:var(--muted);background:var(--surface2)}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--surface);min-width:190px}
+th:first-child{background:var(--surface2)}
+tr:last-child td{border-bottom:0}
+tr.loomrow td{background:color-mix(in srgb,var(--weft) 8%,var(--surface))}
+.c{display:inline-flex;align-items:center;gap:5px;font-family:var(--f-mono);font-size:.72rem;white-space:nowrap}
+.c::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;box-sizing:border-box}
+.c.y{color:var(--ok)} .c.y::before{background:var(--ok)}
+.c.p{color:var(--warn)} .c.p::before{background:linear-gradient(90deg,var(--warn) 50%,transparent 50%);border:2px solid var(--warn)}
+.c.n{color:var(--muted)} .c.n::before{border:2px solid var(--line)}
+.c.d{color:var(--weft)} .c.d::before{border:2px dashed var(--weft)}
+.legend{display:flex;gap:18px;flex-wrap:wrap;margin:12px 0}
+.vs{display:grid;grid-template-columns:1fr;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
+.vs .r{display:grid;grid-template-columns:150px 1fr 1fr;gap:0;border-bottom:1px solid var(--line)}
+.vs .r:last-child{border-bottom:0}
+.vs .r>div{padding:12px 14px}
+.vs .r>div:first-child{font-family:var(--f-mono);font-size:.74rem;color:var(--thread);background:var(--surface2)}
+.vs .h>div{font-family:var(--f-mono);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);background:var(--surface2)}
+@media(max-width:720px){.vs .r{grid-template-columns:1fr}}
+ul.tight{margin:0;padding-left:1.1em;display:grid;gap:6px}
+.quiet{color:var(--muted)}
+footer{padding-block:36px;border-top:1px solid var(--line)}
+:focus-visible{outline:2px solid var(--thread);outline-offset:2px}
+/* digital twin */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.twin{padding:14px}
+.twin-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+#twin-svg{display:block;width:100%;height:auto;min-width:760px}
+.twin .pic{overflow-x:auto}
+#twin-svg .belt{stroke:var(--line);stroke-width:10;stroke-linecap:round}
+#twin-svg .beltd{stroke:var(--muted);stroke-width:2;stroke-dasharray:3 14;animation:belt 1.2s linear infinite;opacity:.6}
+@keyframes belt{to{stroke-dashoffset:-34}}
+#twin-svg .stn{fill:var(--surface);stroke:var(--line);stroke-width:1.5}
+#twin-svg .stn.stop{stroke:var(--stop);stroke-width:2.5}
+#twin-svg .stn.gate{stroke:var(--thread)}
+#twin-svg .ctxbar{fill:color-mix(in srgb,var(--info) 12%,var(--surface));stroke:var(--info)}
+#twin-svg .guard{fill:none;stroke:var(--thread);stroke-width:1.5;stroke-dasharray:7 5}
+#twin-svg .feed{stroke:var(--info);stroke-width:1.5;fill:none}
+#twin-svg .rwk{stroke:var(--weft);stroke-width:1.5;stroke-dasharray:5 4;fill:none}
+#twin-svg .t{font-family:var(--f-body);font-size:13px;font-weight:700;fill:var(--fg)}
+#twin-svg .s{font-family:var(--f-mono);font-size:10.5px;fill:var(--muted)}
+#twin-svg .l{font-family:var(--f-mono);font-size:10px;letter-spacing:.06em;fill:var(--muted)}
+#twin-svg .lt{fill:var(--thread)} #twin-svg .li{fill:var(--info)} #twin-svg .lw{fill:var(--weft)} #twin-svg .ls{fill:var(--stop);font-weight:700}
+#twin-svg .ord{transition:transform .45s ease}
+#twin-svg .ord rect{fill:var(--surface2);stroke:var(--muted);stroke-width:1.2}
+#twin-svg .ord text{font-family:var(--f-mono);font-size:8.5px;fill:var(--fg);text-anchor:middle}
+#twin-svg .ord.p rect{fill:color-mix(in srgb,var(--thread) 22%,var(--surface));stroke:var(--thread)}
+#twin-svg .ord.rw rect{stroke:var(--weft);stroke-width:2.2;stroke-dasharray:3 2}
+#twin-svg .ord.sp rect{fill:color-mix(in srgb,var(--stop) 25%,var(--surface));stroke:var(--stop);stroke-width:2.4}
+#twin-svg .ord.dn rect{fill:color-mix(in srgb,var(--ok) 25%,var(--surface));stroke:var(--ok)}
+#twin-svg .ord.gone{opacity:0}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:10px}
+.metrics .m{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--surface2)}
+.metrics .m span{display:block;font-family:var(--f-mono);font-size:.66rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.metrics .m b{font-family:var(--f-display);font-size:1.35rem;font-variant-numeric:tabular-nums}
+.ctl{display:grid;gap:10px;margin-top:12px}
+.ctl-row{display:flex;gap:12px 18px;align-items:center;flex-wrap:wrap}
+.whatif{border-top:1px dashed var(--line);padding-top:10px}
+.fld{display:grid;gap:2px;font-size:.78rem;color:var(--muted)}
+.fld.grow{flex:1 1 260px}
+.fld b{color:var(--fg);font-family:var(--f-mono)}
+.fld input[type=range]{width:100%;min-width:130px;accent-color:var(--thread)}
+select,.btn{font:inherit;font-size:.82rem;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px 12px}
+.btn{cursor:pointer}
+.btn:hover{border-color:var(--thread)}
+.btn.warn{border-color:var(--stop);color:var(--stop);font-weight:600}
+.twin-alert{margin-top:10px;border:1px solid var(--stop);border-radius:10px;padding:8px 12px;color:var(--stop);font-size:.86rem;background:color-mix(in srgb,var(--stop) 8%,var(--surface))}
+@media (prefers-reduced-motion:reduce){#twin-svg .ord{transition:none}#twin-svg .beltd{animation:none}}
+</style>
+</head>
+<body>
+
+<header class="hero"><div class="wrap">
+  <span class="tag"><span class="mono">draft v0.2</span> proposal, not yet a decision, nothing here is built</span>
+  <p class="eyebrow">Loom vision, redefined visual first</p>
+  <h1>Watch the factory run. Change it by changing the twin.</h1>
+  <p class="statement">Loom is the <b>visual factory floor</b> for work done by agents. You see your agent factory as a live digital twin: an assembly line where each order moves from station to station, context feeds the line, and the harness guards it. You steer by changing the picture, and every picture is still a plain file in git that you can diff, review and take with you.</p>
+  <p class="lede">This replaces the headline in <a href="vision.md">vision.md</a> and keeps its thesis, primitives and non-goals. It rests on desk research: the Thoughtworks Radar Vol 35, five competitor pages, and one practitioner essay. Sources and limits are at the bottom.</p>
+</div></header>
+
+<section id="twin"><div class="wrap">
+  <div class="head">
+    <p class="eyebrow">1. The digital twin</p>
+    <h2>The factory, as a live assembly line</h2>
+    <p class="lede">A digital twin is a virtual copy of a real system that stays in sync with it, can be replayed, and can be asked "what if". Here the real system is your agents, repo and CI. Loom builds the twin from the files and event log in git. Orders ride the line, context feeds each station like parts, and the harness is the guarding around the line.</p>
+  </div>
+
+  <div class="twin card">
+    <div class="twin-top">
+      <span class="ill">Simulated · no real data · runtime not built</span>
+      <span class="note" id="twin-clock" aria-hidden="true"></span>
+    </div>
+    <div class="pic" style="border:0;padding:0;background:transparent">
+    <svg id="twin-svg" viewBox="0 0 1040 370" role="img" aria-labelledby="twt twd">
+      <title id="twt">Simulated assembly line for agent work</title>
+      <desc id="twd">Orders enter on the left, move through Plan, Build, Inspect, Package and Release stations, and end in a shipped bin on the right. A context layer feeds the first three stations from above. A dashed harness boundary surrounds the stations. Failed inspections send orders back to Build. A red light and a stop label mark a station halted by its cost ceiling.</desc>
+    </svg>
+    </div>
+    <p class="sr" id="twin-summary"></p>
+    <div id="twin-alert" role="status" class="twin-alert" hidden></div>
+
+    <div class="metrics" id="twin-metrics"></div>
+
+    <div class="ctl">
+      <div class="ctl-row">
+        <button type="button" id="b-play" class="btn">Pause</button>
+        <button type="button" id="b-step" class="btn">Step 1 hour</button>
+        <button type="button" id="b-reset" class="btn">Reset</button>
+        <label class="fld">Speed
+          <select id="s-speed"><option value="1">1x</option><option value="2" selected>2x</option><option value="4">4x</option></select>
+        </label>
+        <button type="button" id="b-resume" class="btn warn" hidden>Resume: raise ceiling $6</button>
+      </div>
+      <div class="ctl-row">
+        <label class="fld grow">Replay
+          <input type="range" id="r-time" min="0" max="0" value="0" aria-describedby="twin-replay-note">
+        </label>
+        <span class="note" id="twin-replay-note">Drag back to replay. Changing a setting while in the past forks a new timeline from that hour.</span>
+      </div>
+      <div class="ctl-row whatif">
+        <span class="eyebrow">What if</span>
+        <label class="fld">Build work-in-progress limit <b id="v-limit">3</b>
+          <input type="range" id="r-limit" min="1" max="5" value="3">
+        </label>
+        <label class="fld">Context score <b id="v-ctx">60</b>
+          <input type="range" id="r-ctx" min="40" max="98" value="60">
+        </label>
+        <label class="fld">Cost ceiling per order <b id="v-ceil">$9</b>
+          <input type="range" id="r-ceil" min="6" max="24" value="9">
+        </label>
+        <label class="fld">Model at Build
+          <select id="s-model"><option value="frontier">Frontier everywhere</option><option value="routed">Routed to smaller model</option></select>
+        </label>
+      </div>
+    </div>
+    <p class="note" style="margin-top:12px">Illustrative model with made-up rates and a seeded random generator. Yield rises with context score and a stronger model, and a cheaper model costs less per hour but fails inspection more often. These relationships are assumptions chosen to make the picture move, not measured behaviour of any agent.</p>
+  </div>
+
+  <div class="grid3" style="margin-top:20px">
+    <div class="card"><h3>Mirror</h3><p class="note">The line shows current state, read from <span class="mono">.loom/</span> files and the append-only event log. <b>Status: designed.</b> Needs the runtime (M2, M3) before it can show anything real.</p></div>
+    <div class="card"><h3>Replay</h3><p class="note">Scrub back through the event log to see where an order stalled or ran over cost. The architecture already calls for time travel in the control tower. <b>Status: designed.</b></p></div>
+    <div class="card"><h3>What if</h3><p class="note">Change a limit, a model or a ceiling in a copy of the twin and see predicted cost and yield before touching the real factory. Needs real cost and yield history, so early answers would be weak. <b>Status: idea.</b></p></div>
+  </div>
+
+  <div class="head" style="margin-top:36px;margin-bottom:12px"><h3>How the line maps to Loom</h3></div>
+  <div class="vs">
+    <div class="r h"><div>On the factory floor</div><div>In Loom</div><div>Where the picture shows it</div></div>
+    <div class="r"><div>Work order on the belt</div><div>Outcome Order</div><div>Each small square. Its number is the order id.</div></div>
+    <div class="r"><div>Work centre</div><div>Station (an agent or a human step)</div><div>The five boxes</div></div>
+    <div class="r"><div>Bill of materials</div><div>Bill of Context and Context Packs</div><div>The bar above the line, feeding the stations</div></div>
+    <div class="r"><div>Safety guarding and interlocks</div><div>Harness policy, sandbox, gates</div><div>The dashed boundary around the stations</div></div>
+    <div class="r"><div>Kanban card, WIP limit</div><div>WIP limit per station</div><div>"WIP 2/3" on each station</div></div>
+    <div class="r"><div>Quality inspection, rework</div><div>Acceptance test, first-pass yield</div><div>Inspect station and the dashed rework loop</div></div>
+    <div class="r"><div>Andon cord</div><div>Stop-the-line on a cost ceiling</div><div>Red light and STOPPED label; Resume button</div></div>
+    <div class="r"><div>Standard versus actual cost</div><div>Cost per accepted outcome</div><div>The metric strip under the line</div></div>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <div class="head">
+    <p class="eyebrow">2. What "visual first" means for Loom</p>
+    <h2>Pictures are the front door. Files stay the truth.</h2>
+    <p class="lede">The current UX draft already says "visual first, text second" and "files are the truth, UI is a lens". Taken together they mean the interface is a way to read and edit files, not a separate store. This vision makes that the headline and sets seven rules.</p>
+  </div>
+  <div class="grid3">
+    <div class="card"><h3>1. Every object is a picture first</h3><p class="note">An order is a work card with a cost gauge. Context is a map with freshness heat. A harness is a card with its owner, version and blast radius. A loop is a clock. A table is the fallback.</p></div>
+    <div class="card"><h3>2. Glance, inspect, operate</h3><p class="note">Status and one number at a glance. Data and provenance one click down. Editing policy, rerunning and overriding one more. The happy path never needs the deeper levels.</p></div>
+    <div class="card"><h3>3. Draw to change</h3><p class="note">Edit in the picture. Loom shows the file diff and the equivalent command before it writes. Anything you can draw you can also do in the CLI or by hand.</p></div>
+    <div class="card"><h3>4. Evidence lives in the picture</h3><p class="note">Acceptance results, cost and provenance appear on the order, not in a separate report. Every number shows its source on hover or focus.</p></div>
+    <div class="card"><h3>5. One picture, different cuts</h3><p class="note">A buyer sees outcome, status and acceptance. A maker sees cost and context. A platform lead sees the harness. Same objects, different views, never a different data store.</p></div>
+    <div class="card"><h3>6. Calm until it matters</h3><p class="note">Healthy things are quiet. Only breaches, stops and decisions use saturated colour. Approvals say why a human is being asked.</p></div>
+    <div class="card"><h3>7. Never picture-only</h3><p class="note">Every screen has a text and <span class="mono">--json</span> equivalent, a keyboard path and a screen-reader description. Colour is never the only signal.</p></div>
+  </div>
+  <p class="note" style="margin-top:16px"><b>Decided:</b> "fully visual" and "files in git" pull apart if the editor can express things files cannot, or the reverse. The maintainer chose files as the truth (ADR-2 unchanged). Rule that follows: the editor may only express what the schemas can store, and anything it writes appears as a reviewable file diff first.</p>
+</div></section>
+
+<section><div class="wrap">
+  <div class="head">
+    <p class="eyebrow">3. The three layers as pictures</p>
+    <h2>What a person sees</h2>
+    <p class="lede">Low-fidelity sketches of the three screens the research points to. They show intent, not design. All values are examples.</p>
+  </div>
+  <div class="grid3">
+    <div class="card">
+      <span class="ill">Illustrative · Order</span>
+      <div class="stack">
+        <div class="row"><h3>Fix login redirect</h3><span class="chip run">in inspection</span></div>
+        <div class="row"><span class="note">Cost against ceiling</span><span class="mono note">$4.10 of $12.00</span></div>
+        <div class="gauge" role="img" aria-label="34 percent of cost ceiling used"><i style="width:34%"></i></div>
+        <div class="row"><span class="note">Acceptance</span><span class="mono">3 of 4 passing</span></div>
+        <div class="row"><span class="note">Made with</span><span class="mono note">harness v7 · context v3</span></div>
+        <div class="row"><span class="note">Review tier</span><span class="chip warn">human review</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <span class="ill">Illustrative · Context map</span>
+      <div class="stack">
+        <div class="row"><h3>Context Packs</h3><span class="mono note">score 78</span></div>
+        <p class="note">Each square is a pack. Green is fresh and used, amber is stale, red contradicts another pack, grey was loaded and never used.</p>
+        <div class="heat" role="img" aria-label="Context pack heat map: five fresh, two stale, one contradicting, three loaded but unused">
+          <i></i><i></i><i></i><i class="w"></i><i></i><i class="s"></i><i class="q"></i><i class="w"></i>
+          <i></i><i class="q"></i><i></i><i class="q"></i><i></i><i></i><i></i><i></i>
+        </div>
+        <div class="row"><span class="note">Loaded vs used</span><span class="mono">62% used</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <span class="ill">Illustrative · Harness card</span>
+      <div class="stack">
+        <div class="row"><h3>Harness: loom-core</h3><span class="chip ok">eval passing</span></div>
+        <div class="q3">
+          <div><b>OWNER</b><span>Named role, last reviewed 6 days ago</span></div>
+          <div><b>BETTER?</b><span>Golden set: 24 of 25 jobs pass, cost flat, latency down 8%</span></div>
+          <div><b>TOUCHES</b><span>Repo, CI read; no network; no secrets; policy files read-only</span></div>
+        </div>
+        <p class="note">The three questions come from the Thoughtworks harness article: who owns it, how do you know the last change made it better, what may it touch.</p>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <div class="head">
+    <p class="eyebrow">4. Competitor landscape</p>
+    <h2>Who already does what, from the pages read</h2>
+    <p class="lede">Pages for five products were read in full or in part (listed under Sources and limits). A hollow circle (not found) means "not found in the pages I read", not "absent". Vendor claims are marked as vendor claims. Loom's row is design intent only.</p>
+  </div>
+  <div class="legend" aria-label="legend">
+    <span class="c y">documented</span><span class="c p">partial, roadmap or unconfirmed</span><span class="c n">not found in pages read</span><span class="c d">Loom: designed, not built</span>
+  </div>
+  <div class="mx"><table>
+    <thead><tr>
+      <th>Product (what it is)</th>
+      <th>Work unit with acceptance test</th>
+      <th>Cost tied to accepted outcome</th>
+      <th>Cross-vendor agent policy</th>
+      <th>Governed context</th>
+      <th>Harness evals</th>
+      <th>Provenance per output</th>
+      <th>Visual control surface</th>
+    </tr></thead>
+    <tbody>
+      <tr><td><b>Omnigent</b><br><span class="note">Open-source meta-harness, Apache-2.0, alpha, about 11.6k stars</span></td>
+        <td><span class="c n">not found</span></td><td><span class="c p" title="Per-session and per-user daily budgets; not linked to acceptance">budgets</span></td><td><span class="c y" title="ALLOW, DENY or ASK at server, agent and session level">documented</span></td><td><span class="c n">not found</span></td><td><span class="c p" title="README mentions a harness test bench; not confirmed in full text">bench?</span></td><td><span class="c n">not found</span></td><td><span class="c p" title="Browser and desktop session UI; no order or cost-outcome view found">sessions</span></td></tr>
+      <tr><td><b>LiteLLM harness support</b><br><span class="note">MIT library feature, beta; six harnesses</span></td>
+        <td><span class="c n">not found</span></td><td><span class="c p" title="Cost per run for all six harnesses; budgets not found; no acceptance link">per run</span></td><td><span class="c p" title="Permission modes read-only, edit, full; interactive ask not on CLI harnesses; guardrails mentioned only under enterprise">modes</span></td><td><span class="c n">not found</span></td><td><span class="c p" title="A guide compares harnesses and models on pass rate, cost and time">compare</span></td><td><span class="c n">not found</span></td><td><span class="c n" title="No page covering this was read, so not found in pages read">not found</span></td></tr>
+      <tr><td><b>Tembo</b><br><span class="note">Commercial orchestration platform, Pro $60 and Max $200 a month, VPC option</span></td>
+        <td><span class="c p" title="Turns tickets and alerts into tested pull requests; no acceptance test object or price">ticket to PR</span></td><td><span class="c p" title="VM and token usage metered against an allowance, with an overage spend limit">metered</span></td><td><span class="c p" title="SSO, RBAC and audit logs on the site; policy engine and model allowlists appear only in the vendor's manifesto as roadmap">RBAC, roadmap</span></td><td><span class="c p" title="MCP servers and repository instructions">MCP</span></td><td><span class="c n">not found</span></td><td><span class="c p" title="Audit logs on the site; signed commits are roadmap">audit</span></td><td><span class="c y" title="Dashboard, live logs, previews">documented</span></td></tr>
+      <tr><td><b>Atlan</b><br><span class="note">Data catalog vendor, context layer pitch; no pricing found</span></td>
+        <td><span class="c n">not found</span></td><td><span class="c n">not found</span></td><td><span class="c p" title="Data policy context agents check before acting; not control over agent actions">data policy</span></td><td><span class="c y" title="Vendor description: definitions, ownership, lineage, policy, via MCP">documented (vendor)</span></td><td><span class="c n">not found</span></td><td><span class="c p" title="Lineage of data, not of agent outputs">data lineage</span></td><td><span class="c n" title="No page covering this was read, so not found in pages read">not found</span></td></tr>
+      <tr><td><b>Collibra</b><br><span class="note">Data governance vendor, MCP server and AI Command Center; no pricing found</span></td>
+        <td><span class="c n">not found</span></td><td><span class="c n">not found</span></td><td><span class="c p" title="Policy tags and AI registration; not control over agent actions">policy tags</span></td><td><span class="c y" title="Vendor description: certified terms, quality, lineage, ownership via MCP. Customer count is an unsourced vendor claim">documented (vendor)</span></td><td><span class="c n">not found</span></td><td><span class="c p" title="Lineage of data, not of agent outputs">data lineage</span></td><td><span class="c n" title="No page covering this was read, so not found in pages read">not found</span></td></tr>
+      <tr class="loomrow"><td><b>Loom</b><br><span class="note">Pre-alpha, runtime not built</span></td>
+        <td><span class="c d">designed</span></td><td><span class="c d">designed</span></td><td><span class="c d">designed</span></td><td><span class="c d">repo-scale</span></td><td><span class="c d">proposed</span></td><td><span class="c d">designed</span></td><td><span class="c d">twin, this page</span></td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="grid3" style="margin-top:20px">
+    <div class="card"><h3>What the matrix suggests</h3>
+      <ul class="tight note">
+        <li>Cross-vendor agent control is not empty. Omnigent has traction and an Apache-2.0 licence, and Tembo sells it. Loom should <b>integrate</b> them as adapters rather than rebuild policy and sandboxing.</li>
+        <li>Context vendors cover enterprise data meaning, and the harness products cover agent actions. In the pages read, none documents an <b>order with an acceptance test joined to cost and provenance</b>.</li>
+        <li>That join, plus a picture of it, is the space Loom's design targets. This is an inference from limited pages, not proof that nobody offers it.</li>
+      </ul></div>
+    <div class="card"><h3>What would weaken the position</h3>
+      <ul class="tight note">
+        <li>Omnigent or Tembo adding an acceptance and cost-per-outcome view. Both already have session or dashboard UIs.</li>
+        <li>Vendor-native admin controls proving enough for platform teams, which the Radar's Adopt-ring sandboxing hints at.</li>
+        <li>Enterprises preferring a "thin, federated" harness (Radar wording) over a new spec to adopt.</li>
+      </ul></div>
+    <div class="card"><h3>Quality of the evidence</h3>
+      <ul class="tight note">
+        <li>Atlan and Collibra pages offer no benchmarks, no independent results and no pricing. Their claims are marketing.</li>
+        <li>Tembo's roadmap items come from a first-person manifesto, not product docs.</li>
+        <li>Omnigent and LiteLLM details come from their own repos and docs, which is stronger, but several features were not confirmed in full text.</li>
+      </ul></div>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <div class="head">
+    <p class="eyebrow">5. What changes in the vision</p>
+    <h2>Before and after</h2>
+  </div>
+  <div class="vs">
+    <div class="r h"><div>Topic</div><div>Current vision.md</div><div>Visual-first proposal</div></div>
+    <div class="r"><div>Headline</div><div>"The open factory OS": run the whole supply chain from order to warranty.</div><div>"The visual factory floor for agent work": a live digital twin of the line where you see and steer each order, its context and its harness. Supply chain stays the longer-term model.</div></div>
+    <div class="r"><div>Public door</div><div>Know what each agent-built result cost and prove it passed your check.</div><div>Unchanged, and shown as a picture: the order card with cost gauge and acceptance result is the first screen anyone sees.</div></div>
+    <div class="r"><div>Agent Harness</div><div>Policies, permissions, sandboxes and verification across vendors.</div><div>Eight parts, with Loom adding cross-vendor policy, evaluation and evidence tied to an order. Containment is adopted from vendors and from tools such as Omnigent.</div></div>
+    <div class="r"><div>Context</div><div>Context Packs, scored and written back to.</div><div>Context layer drawn as a map with freshness and use. Enterprise data context stays an adapter, not a Loom product.</div></div>
+    <div class="r"><div>Positioning</div><div>Execution agents, agent hubs, developer portals, measurement vendors.</div><div>Add two rows after the matrix above: cross-vendor harness layers (Omnigent, LiteLLM, Tembo) and context-layer vendors (Atlan, Collibra).</div></div>
+    <div class="r"><div>Interface</div><div>Control tower planned for M6, after gates and economics.</div><div>A digital twin of the line (mirror, replay, what-if) as the main surface. First a read-only lens from the first usable build (F4 in build-path.md), with ghost states before data exists. Gates and economics still come first for what it shows.</div></div>
+    <div class="r"><div>Not doing</div><div>Own agent, IDE, model, enterprise-first features.</div><div>Adds: enterprise data catalog; a canvas that replaces files as the source of truth.</div></div>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <div class="head">
+    <p class="eyebrow">6. Decisions needed</p>
+    <h2>For the maintainer</h2>
+  </div>
+  <div class="grid3">
+    <div class="card"><h3>D1. How far does "fully visual" go? <span class="chip ok">decided 2026-11-28</span></h3><p class="note"><b>Pictures are the main surface, files stay the truth.</b> ADR-2 is unchanged. Rejected: an editable canvas as the primary source with generated files, because it would change ADR-2 and the "files in git" principle. Decided by the maintainer in chat. Drafted as <a href="adr/ADR-019-pictures-primary-files-truth.md">ADR-019</a> and decision D-011, awaiting review.</p></div>
+    <div class="card"><h3>D2. Does the headline change?</h3><p class="note">The simulated reviewers called the factory and supply-chain framing fluff for small firms and wanted cost evidence first. "Visual factory floor" may help or hurt that. Test it with real people before publishing.</p></div>
+    <div class="card"><h3>D3. Adapters over rebuilds</h3><p class="note">Treat Omnigent and LiteLLM as adapter targets, and read Tembo as a competitor, not a base. Needs a license check and a spike. None was verified here.</p></div>
+    <div class="card"><h3>D5. How real is the twin?</h3><p class="note">Mirror and replay can be built from files and the event log once the runtime writes them. What-if needs real cost and yield history, so early predictions would be weak. Decide whether "digital twin" is the public term or whether it over-promises before the runtime exists.</p></div>
+    <div class="card"><h3>D4. Does the roadmap move?</h3><p class="note">The visual lens is already F4 in the build path. The question is whether "picture first" becomes an acceptance criterion for every milestone, as the adopt-extend note proposes for persona tasks.</p></div>
+  </div>
+  <p class="note" style="margin-top:16px">Changes to <span class="mono">spec/</span>, <span class="mono">policy/</span> and <span class="mono">.github/</span> need human approval. This page edits none of them.</p>
+</div></section>
+
+<footer><div class="wrap">
+  <h3>Sources and limits</h3>
+  <ul class="tight note" style="margin-top:10px">
+    <li><b>Thoughtworks Technology Radar Vol 35</b> (November 2026), read from the maintainer's PDF: harness engineering theme, Enterprise harness, Harness quality evaluation, Risk-tiered human oversight, Progressive context disclosure and the Caution items. One vendor's opinion.</li>
+    <li><b>Thoughtworks, "The harness is a product"</b> (C. Geraldo, 2026-11-04): eight harness parts and the three questions.</li>
+    <li><b>Omnigent</b>: Help Net Security article (2026-07-06), the project's GitHub README and policy docs. <b>LiteLLM</b>: harness overview and supported-harnesses pages. <b>Tembo</b>: tembo.io home and pricing pages, plus a third-party blog that quotes the maker's manifesto. <b>Atlan</b> and <b>Collibra</b>: one marketing page each.</li>
+    <li><b>Ashesh Jain, Coram AI</b>, "What Happens When Everyone in Your Company Can Ship Code?" (X, 2026-11-28): one company's account, no outcome data.</li>
+    <li><b>Not done:</b> no interviews, no hands-on use of any product, no pricing for Atlan, Collibra or Omnigent hosting, enterprise and per-harness LiteLLM pages not read, Tembo's enterprise and security pages not read, licences not verified beyond what each page states.</li>
+    <li>Full notes: <a href="research/radar-vol35-enterprise-context-and-harness.md">research synthesis</a> and <a href="research/refinement-proposal-vision-architecture-ux-roadmap.md">refinement proposal</a>.</li>
+  </ul>
+</div></footer>
+
+<script>
+/* Simulated digital twin of an agent factory line. Illustrative only: made-up rates, seeded PRNG. */
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const ST = [
+    { n: 'Plan',    t: [1, 2], c: 0.4 },
+    { n: 'Build',   t: [3, 5], c: 0 },
+    { n: 'Inspect', t: [1, 2], c: 0.5 },
+    { n: 'Package', t: [1, 1], c: 0.2 },
+    { n: 'Release', t: [1, 1], c: 0.1 }
+  ];
+  const X0 = 140, SW = 130, GAP = 30, SY = 96, SH = 112;
+  const sx = i => X0 + i * (SW + GAP);
+  const P = { limit: 3, ctx: 60, ceil: 9, model: 'frontier' };
+  const MAXT = 600;
+
+  const $ = id => document.getElementById(id);
+  const svg = $('twin-svg');
+  const el = (name, attrs = {}, parent = svg, text) => {
+    const e = document.createElementNS(NS, name);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    parent.appendChild(e);
+    return e;
+  };
+
+  /* ---------- simulation ---------- */
+  const fresh = () => ({ t: 0, seed: 20261128, nid: 1, orders: [], shipped: 0, shipCost: 0, fp: 0, fpN: 0, stops: 0, rework: 0 });
+  function rnd(S) {
+    S.seed = (S.seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(S.seed ^ (S.seed >>> 15), 1 | S.seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  const rate = i => (i === 1 ? (P.model === 'frontier' ? 1.6 : 0.7) : ST[i].c);
+  const yieldP = () => {
+    let y = 0.45 + 0.5 * P.ctx / 100 + (P.model === 'frontier' ? 0.06 : -0.04);
+    return Math.min(0.98, Math.max(0.2, y));
+  };
+  const limitFor = i => (i === 1 ? P.limit : 2);
+  const procAt = (S, i) => S.orders.filter(o => o.w === 'proc' && o.s === i);
+  const queueAt = (S, i) => S.orders.filter(o => o.w === 'queue' && o.s === i);
+  function dur(S, i) {
+    const [a, b] = ST[i].t;
+    return a + Math.floor(rnd(S) * (b - a + 1)) + (i === 1 && P.model === 'routed' ? 1 : 0);
+  }
+  function pull(S, i) {
+    const here = procAt(S, i);
+    if (here.some(o => o.stopped)) return;
+    let free = limitFor(i) - here.length;
+    for (const o of queueAt(S, i)) {
+      if (free <= 0) break;
+      o.w = 'proc'; o.rem = dur(S, i); free--;
+    }
+  }
+  function tick(S) {
+    S.t++;
+    for (const o of S.orders) {
+      if (o.w !== 'proc' || o.stopped) continue;
+      o.cost += rate(o.s); o.rem--;
+      if (o.cost > o.ceil) { o.stopped = true; S.stops++; }
+    }
+    for (let i = ST.length - 1; i >= 0; i--) {
+      for (const o of procAt(S, i)) {
+        if (o.stopped || o.rem > 0) continue;
+        if (i === 2) {
+          o.insp++;
+          const ok = rnd(S) < yieldP();
+          if (o.insp === 1) { S.fpN++; if (ok) S.fp++; }
+          if (ok) { o.w = 'queue'; o.s = 3; }
+          else { o.rw++; S.rework++; o.cost += 0.3; o.w = 'queue'; o.s = 1; }
+        } else if (i === ST.length - 1) {
+          o.w = 'done'; o.s = -1; S.shipped++; S.shipCost += o.cost;
+        } else { o.w = 'queue'; o.s = i + 1; }
+      }
+    }
+    for (let i = ST.length - 1; i >= 0; i--) pull(S, i);
+    if (rnd(S) < 0.5) S.orders.push({ id: S.nid++, w: 'queue', s: 0, rem: 0, cost: 0, rw: 0, insp: 0, stopped: false, ceil: P.ceil });
+    pull(S, 0);
+    const done = S.orders.filter(o => o.w === 'done');
+    if (done.length > 8) { const drop = new Set(done.slice(0, done.length - 8).map(o => o.id)); S.orders = S.orders.filter(o => !drop.has(o.id)); }
+  }
+
+  /* ---------- static drawing ---------- */
+  const guardX = X0 - 14, guardW = sx(4) + SW + 14 - guardX;
+  el('rect', { class: 'ctxbar', x: X0 - 10, y: 8, width: sx(4) + SW + 10 - (X0 - 10), height: 30, rx: 8 });
+  const ctxLabel = el('text', { class: 's li', x: X0, y: 27 }, svg, '');
+  [0, 1, 2].forEach(i => {
+    el('path', { class: 'feed', d: `M${sx(i) + SW / 2} 38 V${SY - 6}` });
+    el('path', { class: 'feed', d: `M${sx(i) + SW / 2 - 4} ${SY - 11} L${sx(i) + SW / 2} ${SY - 5} L${sx(i) + SW / 2 + 4} ${SY - 11}` });
+  });
+  el('rect', { class: 'guard', x: guardX, y: 62, width: guardW, height: 160, rx: 14 });
+  el('text', { class: 'l lt', x: guardX + 10, y: 216 }, svg, 'HARNESS · DEFAULT DENY · SANDBOX · GATES');
+  el('text', { class: 'l', x: 6, y: SY + 40 }, svg, 'CUSTOMER');
+  el('text', { class: 'l', x: 6, y: SY + 54 }, svg, 'ORDERS');
+  el('path', { class: 'belt', d: `M110 ${SY + 62} H${sx(4) + SW + 24}` });
+  el('path', { class: 'beltd', d: `M110 ${SY + 62} H${sx(4) + SW + 24}` });
+  el('path', { class: 'feed', d: `M110 ${SY + 62} H${X0 - 18}`, 'stroke-width': 0 });
+  const sRefs = ST.map((s, i) => {
+    const g = el('g');
+    const r = el('rect', { class: 'stn' + (i === 2 ? ' gate' : ''), x: sx(i), y: SY, width: SW, height: SH, rx: 10 }, g);
+    el('text', { class: 't', x: sx(i) + 10, y: SY + 22 }, g, s.n);
+    const stat = el('text', { class: 's', x: sx(i) + 10, y: SY + 38 }, g, '');
+    const note = el('text', { class: 's', x: sx(i) + 10, y: SY + 102 }, g, i === 1 ? '' : i === 2 ? 'acceptance test' : '');
+    const lamp = el('circle', { cx: sx(i) + SW - 14, cy: SY + 16, r: 6, fill: 'var(--muted)' }, g);
+    const stopLbl = el('text', { class: 's ls', x: sx(i) + 10, y: SY + 52 }, g, '');
+    const q = el('text', { class: 'l', x: sx(i) + 2, y: SY + SH + 38 }, g, 'QUEUE');
+    return { r, stat, note, lamp, stopLbl, q };
+  });
+  el('path', { class: 'rwk', d: `M${sx(2) + SW / 2} 322 V342 H${sx(1) + SW / 2} V322` });
+  el('path', { class: 'rwk', d: `M${sx(1) + SW / 2 - 4} 328 L${sx(1) + SW / 2} 322 L${sx(1) + SW / 2 + 4} 328` });
+  const rwLbl = el('text', { class: 'l lw', x: (sx(1) + sx(2) + SW) / 2, y: 360, 'text-anchor': 'middle' }, svg, 'FAILED INSPECTION: REWORK');
+  el('text', { class: 'l', x: sx(4) + SW + 40, y: SY - 2 }, svg, 'SHIPPED');
+  const binRect = el('rect', { class: 'stn', x: sx(4) + SW + 30, y: SY + 4, width: 92, height: 100, rx: 10 });
+  binRect.setAttribute('transform', 'translate(0,0)');
+
+  const orderEls = new Map();
+  function orderEl(o) {
+    let g = orderEls.get(o.id);
+    if (!g) {
+      g = el('g', { class: 'ord' });
+      el('rect', { width: 17, height: 17, rx: 4 }, g);
+      el('text', { x: 8.5, y: 12 }, g, String(o.id % 100));
+      el('title', {}, g, '');
+      orderEls.set(o.id, g);
+    }
+    return g;
+  }
+
+  /* ---------- state, rendering ---------- */
+  let hist = [fresh()], cur = 0, timer = null;
+  const money = v => '$' + v.toFixed(2);
+
+  function render() {
+    const S = hist[cur];
+    ctxLabel.textContent = `CONTEXT LAYER · bill of context per station · score ${P.ctx} · loaded on demand`;
+    const slot = {};
+    const alive = new Set();
+    let doneK = 0, stopped = null;
+    for (const o of S.orders) {
+      alive.add(o.id);
+      const g = orderEl(o);
+      let x, y, cls = 'ord';
+      if (o.w === 'proc') {
+        const k = slot['p' + o.s] = (slot['p' + o.s] ?? -1) + 1;
+        x = sx(o.s) + 10 + k * 22; y = SY + 62 - 9 + 20;
+        cls += o.stopped ? ' sp' : ' p';
+        if (o.stopped) stopped = stopped || o;
+      } else if (o.w === 'queue') {
+        const k = slot['q' + o.s] = (slot['q' + o.s] ?? -1) + 1;
+        x = sx(o.s) + 4 + (k % 6) * 21; y = SY + SH + 46 + Math.floor(k / 6) * 20;
+        if (k >= 18) { x = -40; y = -40; }
+      } else {
+        const k = doneK++;
+        x = sx(4) + SW + 40 + (k % 4) * 21; y = SY + 14 + Math.floor(k / 4) * 22;
+        cls += ' dn';
+      }
+      if (o.rw > 0 && o.w !== 'done') cls += ' rw';
+      g.setAttribute('class', cls);
+      g.style.transform = `translate(${x}px,${y}px)`;
+      const t = g.querySelector('title');
+      t.textContent = `Order ${o.id}: ${o.w === 'done' ? 'shipped' : o.w === 'proc' ? 'in ' + ST[o.s].n : 'waiting at ' + ST[o.s].n}, cost ${money(o.cost)} of ${money(o.ceil)}${o.rw ? ', reworked ' + o.rw + 'x' : ''}${o.stopped ? ', STOPPED at ceiling' : ''}`;
+      g.querySelector('text').textContent = o.stopped ? '!' : String(o.id % 100);
+    }
+    for (const [id, g] of orderEls) if (!alive.has(id)) { g.remove(); orderEls.delete(id); }
+
+    ST.forEach((s, i) => {
+      const proc = procAt(S, i), q = queueAt(S, i);
+      const halted = proc.some(o => o.stopped);
+      const R = sRefs[i];
+      R.stat.textContent = `WIP ${proc.length}/${limitFor(i)} · $${rate(i).toFixed(1)}/h`;
+      R.r.setAttribute('class', 'stn' + (i === 2 ? ' gate' : '') + (halted ? ' stop' : ''));
+      R.lamp.setAttribute('fill', halted ? 'var(--stop)' : proc.length ? 'var(--ok)' : 'var(--muted)');
+      R.stopLbl.textContent = halted ? 'STOPPED: ceiling' : '';
+      R.note.textContent = i === 1 ? (P.model === 'frontier' ? 'frontier model' : 'routed: smaller model') : i === 2 ? 'acceptance test' : '';
+      R.q.textContent = q.length ? `QUEUE ${q.length}` : 'QUEUE';
+    });
+    rwLbl.textContent = `FAILED INSPECTION: REWORK (${S.rework} so far)`;
+
+    const wip = S.orders.filter(o => o.w !== 'done').length;
+    const fpy = S.fpN ? Math.round(100 * S.fp / S.fpN) + '%' : 'n/a';
+    const cpo = S.shipped ? money(S.shipCost / S.shipped) : 'n/a';
+    $('twin-metrics').innerHTML =
+      [['Hour', S.t], ['Shipped', S.shipped], ['In the system', wip], ['First-pass yield', fpy],
+       ['Cost per accepted outcome', cpo], ['Line stops', S.stops]]
+        .map(([k, v]) => `<div class="m"><span>${k}</span><b>${v}</b></div>`).join('');
+    $('twin-clock').textContent = cur === hist.length - 1 ? `Live simulation · hour ${S.t}` : `Replaying hour ${S.t} of ${hist.length - 1}`;
+    $('twin-summary').textContent = `Hour ${S.t}. ${S.shipped} shipped, ${wip} in the system, first-pass yield ${fpy}, cost per accepted outcome ${cpo}, ${S.stops} line stops.`;
+
+    const al = $('twin-alert'), rs = $('b-resume');
+    if (stopped && cur === hist.length - 1) {
+      al.hidden = false; rs.hidden = false;
+      al.textContent = `Stop the line: order ${stopped.id} hit its ${money(stopped.ceil)} cost ceiling at ${ST[stopped.s].n}. A human decides: raise the ceiling, re-scope or cancel.`;
+    } else { al.hidden = true; rs.hidden = true; }
+
+    const rt = $('r-time');
+    rt.max = hist.length - 1; rt.value = cur;
+  }
+
+  function fork() { if (cur < hist.length - 1) hist.length = cur + 1; }
+  function step() {
+    fork();
+    if (hist.length > MAXT) { pause(); return; }
+    const S = structuredClone(hist[cur]);
+    tick(S); hist.push(S); cur++;
+    render();
+  }
+  function play() {
+    pause();
+    const speed = +$('s-speed').value;
+    timer = setInterval(step, 700 / speed);
+    $('b-play').textContent = 'Pause';
+  }
+  function pause() { if (timer) clearInterval(timer); timer = null; $('b-play').textContent = 'Play'; }
+
+  $('b-play').onclick = () => (timer ? pause() : play());
+  $('b-step').onclick = () => { pause(); step(); };
+  $('b-reset').onclick = () => { pause(); hist = [fresh()]; cur = 0; orderEls.forEach(g => g.remove()); orderEls.clear(); render(); play(); };
+  $('s-speed').onchange = () => { if (timer) play(); };
+  $('r-time').oninput = e => { pause(); cur = +e.target.value; render(); };
+  $('b-resume').onclick = () => {
+    fork();
+    const S = structuredClone(hist[cur]);
+    S.orders.forEach(o => { if (o.stopped) { o.stopped = false; o.ceil += 6; } });
+    hist[cur] = S; render();
+  };
+  const bind = (id, key, out, fmt) => {
+    $(id).oninput = e => { fork(); P[key] = +e.target.value; $(out).textContent = fmt(P[key]); render(); };
+  };
+  bind('r-limit', 'limit', 'v-limit', v => v);
+  bind('r-ctx', 'ctx', 'v-ctx', v => v);
+  bind('r-ceil', 'ceil', 'v-ceil', v => '$' + v);
+  $('s-model').onchange = e => { fork(); P.model = e.target.value; render(); };
+
+  render();
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) play(); else pause();
+})();
+</script>
+</body>
+</html>

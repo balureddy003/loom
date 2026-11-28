@@ -1,0 +1,31 @@
+# Conforms to spec/schemas/outcome-order.schema.json. Title, dependencies, loop and actuals are in orders/ledger.yaml.
+# Parent order for the First Value Journey (founder standard, 2026-11-28). Specified in docs/prd/PRD-001-first-value-journey.md.
+# Top priority, but too large to build as one order. D1 is decided (ADR-018). It will be sliced into child orders after the feasibility spike, ord_000005.
+# Price and ceiling are PLACEHOLDER budget units until the slices are planned and re-quoted.
+# The PRD is not a Context Pack yet, so it is not listed in billOfContext.
+kind: OutcomeOrder
+specVersion: 0.1.0
+id: ord_000004
+factory: loom-core
+mode: make-to-order
+outcome: "A new user goes from zero to a first accepted Outcome Order in under 60 minutes, with signup under 90 seconds and a first Context Pack under 15 minutes, and can explain what they did and what it cost."
+acceptanceTest:
+  gates:
+    - "Moderated test with 5 new makers on the built journey: median time from signup to first accepted Outcome Order is under 60 minutes, and at least 3 of 5 finish unaided"
+    - "Median time from landing to signup complete is under 90 seconds, and from signup to first Context Pack under 15 minutes, in the test and in recorded journey events"
+    - "Each requirement P-001 to P-023 in docs/prd/PRD-001-first-value-journey.md meets its stated acceptance test T-001 to T-010"
+    - "Each tester can say what they did and what it cost; the answer is recorded as yes or no"
+    - "Cost and acceptance status are visible on every step after the Context Pack step (screen review)"
+    - "Lite-profile onboarding gates G0 to G5 pass on recorded evidence for every tester, and no path through the screens skips one (gate log review)"
+    - "human-review: the founder approves the result against the PRD"
+  buyerSignoff: true
+price: { amount: 65, currency: XXX }
+costCeiling: { amount: 50, currency: XXX }
+sla: { maxCycleHours: 720 }
+warranty: { days: 30, remedy: rework }
+billOfContext:
+  - { pack: product-context, version: 0.1.0 }
+  - { pack: engineering-conventions, version: 0.1.0 }
+  - { pack: definition-of-done, version: 0.1.0 }
+  - { pack: glossary, version: 0.1.0 }
+status: quoted

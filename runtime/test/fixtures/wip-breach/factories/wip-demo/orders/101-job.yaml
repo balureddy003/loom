@@ -1,0 +1,12 @@
+kind: OutcomeOrder
+specVersion: 0.1.0
+id: ord_100001
+factory: wip-demo
+outcome: Job 1 is done.
+acceptanceTest:
+  gates:
+    - "Tests pass"
+  buyerSignoff: true
+price: { amount: 10, currency: XXX }
+costCeiling: { amount: 5, currency: XXX }
+status: quoted

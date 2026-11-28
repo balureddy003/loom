@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loom.dev/runtime/schemas/api/cost.schema.json",
+  "title": "CostResponse",
+  "description": "GET /api/v1/cost. Actual cost against ceiling for every order, from ledger actuals and order ceilings.",
+  "type": "object",
+  "required": [
+    "meta",
+    "unit",
+    "warnAt",
+    "orders",
+    "totals"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "meta": {
+      "$ref": "common.schema.json#/$defs/Meta"
+    },
+    "unit": {
+      "$ref": "common.schema.json#/$defs/LabeledString"
+    },
+    "warnAt": {
+      "$ref": "common.schema.json#/$defs/LabeledNumber"
+    },
+    "orders": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "cost"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "$ref": "common.schema.json#/$defs/LabeledString"
+          },
+          "cost": {
+            "$ref": "common.schema.json#/$defs/Cost"
+          }
+        }
+      }
+    },
+    "totals": {
+      "type": "object",
+      "required": [
+        "actual",
+        "ceiling",
+        "ordersWithActual",
+        "ordersWithoutActual"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "actual": {
+          "$ref": "common.schema.json#/$defs/LabeledNumber"
+        },
+        "ceiling": {
+          "$ref": "common.schema.json#/$defs/LabeledNumber"
+        },
+        "ordersWithActual": {
+          "type": "integer"
+        },
+        "ordersWithoutActual": {
+          "type": "integer"
+        }
+      }
+    }
+  }
+}

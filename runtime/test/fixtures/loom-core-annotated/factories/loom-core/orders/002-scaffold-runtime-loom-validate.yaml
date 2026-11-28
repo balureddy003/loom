@@ -1,0 +1,24 @@
+# Conforms to spec/schemas/outcome-order.schema.json. Title, dependencies, loop and actuals are in orders/ledger.yaml.
+# Status mapping: quoted = draft or ready, accepted = commissioned into the line, delivered = merged.
+kind: OutcomeOrder
+specVersion: 0.1.0
+id: ord_000002
+factory: loom-core
+catalogItem: implement-runtime-feature
+mode: make-to-order
+outcome: "runtime/ is a TypeScript package whose `loom validate <path>` checks a factory folder against spec schemas and exits non-zero on failure."
+acceptanceTest:
+  gates:
+    - "npm test passes in runtime/"
+    - "loom validate factories/loom-core exits 0"
+    - "loom validate on a fixture with a missing required field exits 1 and names the field"
+    - "typecheck and lint pass; runtime/README documents install and usage"
+  buyerSignoff: true
+price: { amount: 13, currency: XXX }
+costCeiling: { amount: 10, currency: XXX }
+sla: { maxCycleHours: 120 }
+warranty: { days: 30, remedy: rework }
+billOfContext:
+  - { pack: engineering-conventions, version: 0.1.0 }
+  - { pack: definition-of-done, version: 0.1.0 }
+status: quoted

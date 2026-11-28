@@ -27,6 +27,7 @@ ADRs live in docs/adr/ (create the folder with the first ADR). Add a row per dec
 | D-008 | 2026-11-28 | accepted | v1 users bring their own Anthropic key, set as a repo secret and encrypted before it reaches Loom; trial credit deferred | docs/prd/PRD-001-first-value-journey.md |
 | D-009 | 2026-11-28 | accepted | Loom Start (first value journey) follows the v0.1 alpha (M4), not the rest of M5; it needs M3 cost records, one M4 ceiling halt and a new live meter | docs/roadmap.md |
 | D-010 | 2026-11-28 | accepted | Repo is public but unannounced; hardening checklist is urgent; announcement waits for the launch gate. Supersedes D-005 | docs/roadmap.md |
+| D-011 | 2026-11-28 | accepted | Pictures are the primary surface and files stay the truth: the interface writes only what schemas can store, shows a file diff first, and keeps CLI parity. An editable canvas as source of truth is rejected. ADR-2 unchanged | docs/adr/ADR-019-pictures-primary-files-truth.md |
 
 ## Quality checklist (manual, used by /context-score)
 - [ ] every decision has id, date, status, link

@@ -1,0 +1,17 @@
+kind: FactoryTemplate
+specVersion: 0.1.0
+id: wip-demo
+name: WIP demo factory
+version: 0.1.0
+workCenters:
+  - { id: planner, kind: agent }
+  - { id: builder, kind: agent }
+  - { id: inspector, kind: agent }
+stations:
+  - { id: plan,    name: Plan,    workCenter: planner,   gates: [wip-limit] }
+  - { id: build,   name: Build,   workCenter: builder,   gates: [tests] }
+  - { id: inspect, name: Inspect, workCenter: inspector, gates: [acceptance-test] }
+routing:
+  - { from: plan, to: build }
+  - { from: build, to: inspect }
+contextPacks: []
