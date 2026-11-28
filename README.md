@@ -49,7 +49,7 @@ The supply chain it models: Plan, Source, Commission, Assemble, Inspect, Package
 
 ## Build Loom with Loom
 
-Loom is its own first customer. To work an order by hand with Claude Code, read [CLAUDE.md](CLAUDE.md), pick an order from `factories/loom-core/orders/`, and run the loop. Until the runtime exists, order state, cost tracking and most gates are manual. [factories/README.md](factories/README.md) explains the layout.
+Loom is its own first customer. To work an order by hand with Claude Code, read [CLAUDE.md](CLAUDE.md), pick an order from `factories/loom-core/orders/`, and run the loop. Until the runtime exists, order state, cost tracking and most gates are manual. [factories/README.md](factories/README.md) explains the layout. To try the same manual loop on your own project, see [docs/quickstart-manual.md](docs/quickstart-manual.md).
 
 ## Contribute
 
