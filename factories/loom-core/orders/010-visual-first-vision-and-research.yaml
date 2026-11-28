@@ -1,0 +1,32 @@
+# Conforms to spec/schemas/outcome-order.schema.json. Title, dependencies, loop and actuals are in orders/ledger.yaml.
+# Packages work already drafted in chat on 2026-11-28 (research, visual-first vision page, ADR-019, D-011) so it passes through the loop and inspection.
+# Price and ceiling are placeholder budget units. The ceiling overrides the write-adr catalog ceiling (2) because this order also carries two research documents and a page. It is an estimate, not a measurement.
+kind: OutcomeOrder
+specVersion: 0.1.0
+id: ord_000010
+factory: loom-core
+catalogItem: write-adr
+mode: make-to-order
+outcome: "The maintainer can read, check and decide on the visual-first direction from five reviewed files: one ADR and decision record (pictures primary, files stay the truth), one research synthesis on the enterprise context and harness layers, one refinement proposal for the vision, architecture, UX and roadmap, and one visual-first vision page. Each claim is sourced, graded for confidence, and the limits of the evidence are stated."
+acceptanceTest:
+  gates:
+    - "docs/adr/ADR-019-pictures-primary-files-truth.md has Status, Context, Options, Decision, Consequences and Quality scenarios, states that ADR-2 is unchanged, and names what is not decided"
+    - "factories/loom-core/context/decisions-index.md has a D-011 row with id, date, status, decision and a link that resolves to ADR-019"
+    - "docs/research/ holds at most two new Markdown files; every insight carries a source type and a confidence; a limits section lists what was not read or tested; no number appears without a source or an estimate label"
+    - "The refinement proposal names, for every proposed change, the file it would land in and whether it touches spec/, policy/ or .github/ (human approval needed); it edits none of them"
+    - "docs/vision-visual-first.html opens over localhost with no console errors, its simulation runs, steps, replays and stops the line at a cost ceiling, and the page itself has no horizontal overflow at 470 px wide"
+    - "Every cell in the competitor matrix traces to a page named in the sources section, and every cell is marked documented, partial, or not found in pages read; Loom's row is marked designed, not built"
+    - "Relative links in the new files resolve (link-check) and the new Markdown files have one H1 and no empty headings (docs-lint)"
+    - "git diff shows no change under spec/, policy/, .github/, CODEOWNERS or .claude/settings.json"
+    - "The maintainer reviews ADR-019 and D-011 and approves or edits them; the PR has the filled template with a cost note"
+  buyerSignoff: true
+price: { amount: 8, currency: XXX }
+costCeiling: { amount: 6, currency: XXX }
+sla: { maxCycleHours: 48 }
+warranty: { days: 14, remedy: rework }
+billOfContext:
+  - { pack: product-context, version: 0.1.0 }
+  - { pack: engineering-conventions, version: 0.1.0 }
+  - { pack: definition-of-done, version: 0.1.0 }
+  - { pack: decisions-index, version: 0.1.0 }
+status: quoted

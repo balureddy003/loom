@@ -1,0 +1,7 @@
+kind: x-OrderLedger
+specVersion: 0.1.0
+factory: wip-demo
+orders:
+  - { id: ord_100001, file: 101-job.yaml, title: "Job 1", state: in-progress, dependsOn: [], loop: build-feature, actuals: { costUnits: 1, iterations: 1, estimated: true } }
+  - { id: ord_100002, file: 102-job.yaml, title: "Job 2", state: in-progress, dependsOn: [], loop: build-feature, actuals: { costUnits: 2, iterations: 1, estimated: true } }
+  - { id: ord_100003, file: 103-job.yaml, title: "Job 3", state: in-progress, dependsOn: [], loop: build-feature, actuals: { costUnits: 3, iterations: 1, estimated: true } }

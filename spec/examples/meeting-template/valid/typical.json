@@ -1,0 +1,13 @@
+{
+  "kind": "MeetingTemplate",
+  "specVersion": "0.1.0",
+  "id": "weekly-production-plan",
+  "title": "Weekly Production Planning",
+  "cadence": "weekly-planning",
+  "durationMinutes": 30,
+  "participants": { "roles": ["role:planner", "role:tech-lead"], "allowedAgents": ["transcriber", "claude"] },
+  "contextRules": { "load": ["loom-core-architecture"], "maxSensitivity": "internal", "recording": "consent-required" },
+  "agenda": [{ "item": "Capacity vs. open orders", "minutes": 10 }, { "item": "Quality escapes", "minutes": 10 }],
+  "requiredOutputs": ["plan-update", "decisions", "action-items"],
+  "writeBack": { "targets": ["plan", "context-pack"], "requiresHumanApproval": true }
+}

@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loom.dev/runtime/schemas/api/openapi.schema.json",
+  "title": "OpenApiDocument",
+  "description": "GET /api/v1/openapi.json. The OpenAPI 3.1 document generated from these schemas.",
+  "type": "object",
+  "required": [
+    "openapi",
+    "info",
+    "paths",
+    "components"
+  ],
+  "properties": {
+    "openapi": {
+      "type": "string",
+      "pattern": "^3\\.1\\."
+    },
+    "info": {
+      "type": "object",
+      "required": [
+        "title",
+        "version"
+      ]
+    },
+    "paths": {
+      "type": "object"
+    },
+    "components": {
+      "type": "object",
+      "required": [
+        "schemas"
+      ]
+    }
+  }
+}

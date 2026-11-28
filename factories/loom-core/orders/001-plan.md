@@ -149,3 +149,120 @@ Each PR gets its own inspector pass and cost note. Re-scope options if the estim
 ## Ledger
 
 State of ord_000001 is `ready` (set, estimate is under the ceiling). Note: the file already showed `state: ready` in the working tree before this run; this plan did not change that field.
+
+
+---
+
+## Revision 2 (2026-11-28)
+
+Planner refresh. Original text above is kept. All costs are ESTIMATES (nothing measured, no actuals). No ledger edit was needed.
+
+### What changed since the first plan
+
+- Ledger now has ord_000004 (first value journey parent, draft, dependsOn 000001, 000002, 000005) and ord_000005 (feasibility spike, draft, dependsOn []). Drafts do not count as in progress. ord_000001 is still `ready` and still dependsOn [].
+- The order file was rescoped on 2026-11-28 (schemas and spec README already exist and validate). Its gates match the C1 to C10 checks above; no check changes.
+- The repo is public (unannounced) and security files were added. `.github/workflows/claude.yml` (the @claude workflow) is active and restricted to OWNER, MEMBER and COLLABORATOR, but there is no ANTHROPIC_API_KEY secret yet, so it cannot run.
+- `.claude/settings.json`: committed HEAD still has `Bash(python3 -c:*)` and `Bash(node -e:*)` in allow. The working tree (uncommitted, ` M`) already removes both and adds `Bash(git push:*)` to deny. The fix is therefore drafted but NOT committed or merged. It is still an unfixed prerequisite until the maintainer commits it.
+- `docs/weekly/` does not exist yet (no weekly plan written).
+
+### Re-verified claims (against the repo today)
+
+- `spec/examples` does not exist (ls fails). spec/ holds README.md, schemas/, validate.py. C1 holds.
+- `spec/validate.py` has no mode flags at all: it takes no arguments, validates each schema and its inline `examples`, prints ok or FAIL per file, and ends with `sys.exit(bad)` (the 256 wrap bug noted in the plan is real). `--examples` is rejected as unknown only in the sense that it is silently ignored; C1 should record that the flag does nothing, not that it errors. Correction to C1 wording.
+- ci.yml job names are json-schemas, factories-yaml, markdown-links (confirmed). A new spec-examples job is not present.
+- harness.yaml: spec/** ask, policy/** ask, .github/** ask, .claude/settings.json ask, docs/** and factories/loom-core/{context,orders,loops,meetings}/** allow. Note settings.json additionally DENIES Edit(.github/workflows/**), stricter than the harness ask, so agents cannot propose the diff in place; the diff-file approach in C6 stands.
+- Local machine still lacks jsonschema and pyyaml (import fails), so no baseline run; the venv step is required.
+- Ceiling rule unchanged: order costCeiling 10 overrides catalog 5 and loop budget 5 per run; stop-the-line fires on the order ceiling. Harness budgets maxCostUsdPerRun 15 is looser than the loop cap.
+- WIP: totalInProgressOrders 3, plan 2, design 2, openPrsPerWorkCenter 2. In progress today: 0. Within limits. Starting ord_000001 uses 1 of 3.
+- Dependencies: ord_000001 has none, so it can start. ord_000002 (and via it 000003, 000004) wait on it. ord_000005 is independent and may run in parallel (needs founder GitHub App registration; not planner work).
+
+### Prerequisites checklist before /run-loop (human only)
+
+- [ ] Commit the settings.json fix (remove `Bash(python3 -c:*)` and `Bash(node -e:*)` from allow; keep `Bash(git push:*)` deny). Agents cannot edit it. Verify with `git show HEAD:.claude/settings.json | grep -c "python3 -c"` returning 0.
+- [ ] Create the Python venv: `python3 -m venv .venv && .venv/bin/pip install jsonschema pyyaml`. Confirm `.venv/` is gitignored.
+- [ ] Add repo secret ANTHROPIC_API_KEY (needed for the @claude workflow; not needed for local /run-loop).
+- [ ] Branch ruleset on main: require PR, require CI jobs, CODEOWNERS review for spec/** and policy/**; confirm the CODEOWNERS handle is real.
+- [ ] Set an Anthropic spend limit well under the weekly capacity (estimate 100 units per week, uncalibrated); suggest a hard cap of 20 USD for this order and week.
+- [ ] Optionally create `docs/weekly/` weekly plan for Monday (planner may write it on request).
+- [ ] Answer the 8 questions below (one approval pass).
+
+### Recommended first PR (PR A): examples plus --examples mode
+
+Smallest slice that proves the loop and satisfies C1 to C4, C8. Estimate 5 units, under the loop cap of 5 per run only if run 1 stays disciplined.
+
+```
+git switch -c order/ord_000001-examples
+python3 -m venv .venv && .venv/bin/pip install jsonschema pyyaml
+# record the before state (C1) into the PR description
+ls spec/examples; echo "exit=$?"
+.venv/bin/python spec/validate.py --examples; echo "exit=$?"
+# spec-author run (spec-change loop): examples first, validator second
+#   spec/examples/<schema>/{valid,invalid}/*.json for 8 schemas (32 files minimum)
+#   spec/validate.py: add --examples, fix sys.exit(1 if bad else 0)
+#   spec/README.md: examples layout, naming convention, mode docs
+# after the work (C2, C3, C8)
+.venv/bin/python spec/validate.py --examples
+for d in spec/examples/*/; do echo $d $(ls $d/valid | wc -l) $(ls $d/invalid | wc -l); done
+.venv/bin/python spec/validate.py
+git add spec && git commit   # maintainer approves; no push by agents
+git push -u origin order/ord_000001-examples   # maintainer only
+```
+
+PR B (`--instances`, CI diff file) and PR C (release notes, changelog, tag) follow as in the Suggested split above.
+
+### Cost estimate update (ESTIMATE, not measured)
+
+Unchanged: expected 8.0 vs ceiling 10 (about 80 percent). Reason to keep it: scope is the same as the first plan and the rescope only removed schema work that was already excluded. Per-PR split: A about 5, B about 2, C about 1. Margin stays thin: two runs at the 5 cap equal the ceiling. Estimate does not exceed the ceiling, so no re-scope is required; the ledger stays `ready`. If PR A actual exceeds 4.5, stop and re-scope before PR B (drop `--instances` into ord_000002, or ship only 4 core schemas first).
+
+### The 8 open questions with recommended defaults
+
+1. Layout `spec/examples/<schema>/{valid,invalid}/` and `<defect>-<subject>.json` naming: YES.
+2. JSON only for examples: YES, JSON only in v0.1.0.
+3. `--instances` on unknown non-x kind: FAIL (strict).
+4. x- sidecar kinds skipped, no schema in v0.1.0: YES, disclose in release notes.
+5. Extension convention: document all three as unresolved gaps; decide by RFC after v0.1.0.
+6. jsonschema and pyyaml as CI pip installs: YES, pinned loosely, installed only in the spec-examples job.
+7. CHANGELOG.md created in this order by release-packager: YES; spec/README edits by spec-author.
+8. loom.dev `$id` host: NOT final; keep the placeholder, state it in release notes, or confirm the domain before tagging (recommend tag anyway as 0.x draft).
+
+### New risks
+
+1. Uncommitted settings.json: if /run-loop starts before the fix is committed, agents hold python3 -c and node -e, which can bypass the Edit and spec/** ask rules. Do not run any loop until committed.
+2. Public repo plus @claude workflow: once ANTHROPIC_API_KEY is added, any OWNER, MEMBER or COLLABORATOR comment triggers paid runs with contents:write. Keep collaborators minimal and set the spend limit first. Do not add the secret until the ruleset is on.
+3. Public visibility: example files and cost notes are world-readable; no secrets or personal data in examples or PR text.
+4. C1 wording correction (above): the `--examples` flag is silently ignored, not rejected; an inspector expecting an error will misread the baseline.
+5. Placeholder `$id` host becomes public with the tag (existing risk 9, now more visible).
+6. The settings.json fix removes python3 -c; the venv runs of `python spec/validate.py` may now prompt (default ask). Expect approval prompts during inspection; batch them.
+7. Parallel ord_000005 needs the founder and could contend for maintainer capacity (5 per week); keep the maintainer queue at WIP 2 or fewer PRs.
+
+### Ledger
+
+ord_000001 already `ready`, estimate 8.0 under ceiling 10. No ledger edit made.
+
+## Maintainer decisions (2026-11-28)
+
+The maintainer approved all eight recommended defaults from Revision 2. They are now the settled answers for this order.
+
+| # | Question | Decision |
+|---|---|---|
+| 1 | Example layout and naming | `spec/examples/<schema>/{valid,invalid}/`, invalid files named `<defect>-<subject>.json` |
+| 2 | Example format | JSON only |
+| 3 | `--instances` and unknown kinds | Fail on an unknown kind that does not start with `x-` |
+| 4 | `x-` sidecar kinds in v0.1.0 | Skip them and disclose it in the release notes |
+| 5 | Extension convention | Document the three competing conventions as unresolved; decide by RFC later |
+| 6 | CI dependencies | Add `jsonschema` and `pyyaml` as pip installs, only in the new `spec-examples` job |
+| 7 | CHANGELOG and spec README | Create `CHANGELOG.md` in this order via the release-packager; the spec-author edits the spec README |
+| 8 | `$id` host | Keep the `loom.dev` placeholder, say so in the release notes, tag as a 0.x draft |
+
+Still required from the human before `/run-loop`: commit the settings.json fix, create the venv with `jsonschema` and `pyyaml`, apply the branch ruleset, and set a spend limit.
+
+## Change: Node instead of Python (2026-11-28)
+
+At the maintainer's request the validator moves from Python to Node, to match ADR-1 (TypeScript on Node for the runtime) and to seed `loom validate`. This supersedes decision 6 above and changes the commands in Revision 2.
+
+- `spec/validate.py` is replaced by `spec/validate.mjs`, using Ajv (draft 2020-12 via `ajv/dist/2020`), `ajv-formats` and `yaml`, declared in a root `package.json`. It is a single ESM file with no build step.
+- Modes: no flag (schemas and their embedded examples), `--examples`, and `--instances <path>`. Exit code 1 on any failure.
+- A scratch prototype validated all 8 schemas, their 8 embedded examples and 19 factory files, skipped 4 `x-` sidecars, and exited 1 on a deliberately broken order. It ran on Node v26.8.2 with ajv 8.20.0, ajv-formats 3.0.1 and yaml 2.9.1.
+- The CI job installs with `npm ci` after `actions/setup-node`, not pip. The venv prerequisite is no longer needed. `node_modules/` must be in `.gitignore`.
+- Commands in the checklist above that say `.venv/bin/python spec/validate.py` become `node spec/validate.mjs`.
+- Pin the Node version in CI to a current LTS, and record the minimum version in `package.json` `engines`.

@@ -1,0 +1,9 @@
+kind: x-FactoryOperations
+specVersion: 0.1.0
+factory: factory-b
+lifecycle: { state: In production }
+wipLimits:
+  totalInProgressOrders: 4
+  perStation: { dough: 3, bake: 1, tasting: 1 }
+  openPrsPerWorkCenter: 1
+economics: { unit: credit }

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loom.dev/runtime/schemas/api/orders.schema.json",
+  "title": "OrdersResponse",
+  "description": "GET /api/v1/orders. Every order in the ledger plus order files the ledger does not list.",
+  "type": "object",
+  "required": [
+    "meta",
+    "orders"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "meta": {
+      "$ref": "common.schema.json#/$defs/Meta"
+    },
+    "orders": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/OrderSummary",
+        "unevaluatedProperties": false
+      }
+    }
+  }
+}

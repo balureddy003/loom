@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loom.dev/runtime/schemas/api/factory.schema.json",
+  "title": "FactoryResponse",
+  "description": "GET /api/v1/factory. The factory template and its operating state.",
+  "type": "object",
+  "required": [
+    "meta",
+    "id",
+    "name",
+    "version",
+    "summary",
+    "productionMode",
+    "lifecycleState",
+    "stations",
+    "workCenters",
+    "routing",
+    "contextPacks"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "meta": {
+      "$ref": "common.schema.json#/$defs/Meta"
+    },
+    "id": {
+      "type": "string"
+    },
+    "name": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "summary": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "productionMode": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "lifecycleState": {
+      "$ref": "common.schema.json#/$defs/LabeledString"
+    },
+    "stations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "workCenter",
+          "loop",
+          "gates"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "workCenter": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "loop": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "gates": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "workCenters": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "adapter",
+          "capacityPerWeek"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "adapter": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "capacityPerWeek": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "routing": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "when"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "when": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "contextPacks": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

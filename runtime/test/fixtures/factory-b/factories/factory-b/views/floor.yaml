@@ -1,0 +1,13 @@
+kind: x-ViewDefinition
+specVersion: 0.1.0
+factory: factory-b
+layout: line
+bins:
+  inbox: { label: Order book, states: [draft, ready] }
+  done: { label: Sold, states: [accepted] }
+stateToStation:
+  in-progress: bake
+  in-inspection: tasting
+thresholds: { costWarnAt: 0.5 }
+stationBadges: { qualityGate: [tasting] }
+kpis: [in-progress, cost]

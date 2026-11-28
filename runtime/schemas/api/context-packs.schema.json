@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loom.dev/runtime/schemas/api/context-packs.schema.json",
+  "title": "ContextPacksResponse",
+  "description": "GET /api/v1/context-packs. The context packs the factory lists, with quality and freshness.",
+  "type": "object",
+  "required": [
+    "meta",
+    "packs"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "meta": {
+      "$ref": "common.schema.json#/$defs/Meta"
+    },
+    "packs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "file",
+          "fileStatus",
+          "title",
+          "owner",
+          "version",
+          "quality",
+          "qualityEvaluatedAt",
+          "reviewedAt",
+          "maxAgeDays",
+          "stale"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "file": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fileStatus": {
+            "enum": [
+              "ok",
+              "missing",
+              "invalid"
+            ]
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "owner": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "version": {
+            "$ref": "common.schema.json#/$defs/LabeledString"
+          },
+          "quality": {
+            "$ref": "common.schema.json#/$defs/LabeledNumber"
+          },
+          "qualityEvaluatedAt": {
+            "$ref": "common.schema.json#/$defs/LabeledString"
+          },
+          "reviewedAt": {
+            "$ref": "common.schema.json#/$defs/LabeledString"
+          },
+          "maxAgeDays": {
+            "$ref": "common.schema.json#/$defs/LabeledNumber"
+          },
+          "stale": {
+            "$ref": "common.schema.json#/$defs/LabeledBoolean"
+          }
+        }
+      }
+    }
+  }
+}

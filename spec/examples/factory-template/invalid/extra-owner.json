@@ -1,0 +1,10 @@
+{
+  "kind": "FactoryTemplate",
+  "specVersion": "0.1.0",
+  "id": "tiny-factory",
+  "name": "Tiny Factory",
+  "version": "0.1.0",
+  "owner": "role:maintainer",
+  "stations": [{ "id": "build", "name": "Build" }],
+  "routing": [{ "from": "start", "to": "build" }, { "from": "build", "to": "done" }]
+}

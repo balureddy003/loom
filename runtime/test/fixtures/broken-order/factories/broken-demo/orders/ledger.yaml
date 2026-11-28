@@ -1,0 +1,9 @@
+kind: x-OrderLedger
+specVersion: 0.1.0
+factory: broken-demo
+orders:
+  - { id: ord_200001, file: 201-good.yaml, title: "Good", state: in-progress, dependsOn: [], loop: build-feature, actuals: { costUnits: 1, iterations: 1, estimated: false } }
+  - { id: ord_200002, file: 202-malformed.yaml, title: "Malformed file", state: ready, dependsOn: [], loop: build-feature }
+  - { id: ord_200003, file: 203-invalid.yaml, title: "Invalid file", state: ready, dependsOn: [], loop: build-feature }
+  - { id: ord_200004, file: 204-absent.yaml, title: "File does not exist", state: draft, dependsOn: [], loop: build-feature }
+  - { id: ord_200005, file: 201-good.yaml, title: "Annotation with a bad shape", state: draft, dependsOn: [], loop: build-feature, gates: "not a list" }

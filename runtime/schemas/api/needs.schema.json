@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loom.dev/runtime/schemas/api/needs.schema.json",
+  "title": "NeedsResponse",
+  "description": "GET /api/v1/needs. What needs a human: annotated needs, waiting orders, WIP breaches, cost warnings, human stations.",
+  "type": "object",
+  "required": [
+    "meta",
+    "items"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "meta": {
+      "$ref": "common.schema.json#/$defs/Meta"
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "orderId",
+          "stationId",
+          "what",
+          "why",
+          "source",
+          "asOf",
+          "estimated"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "needs-human",
+              "waiting-for",
+              "wip-breach",
+              "cost-warning",
+              "cost-over",
+              "at-human-station"
+            ]
+          },
+          "orderId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stationId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "what": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          },
+          "source": {
+            "$ref": "common.schema.json#/$defs/Source"
+          },
+          "asOf": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "estimated": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

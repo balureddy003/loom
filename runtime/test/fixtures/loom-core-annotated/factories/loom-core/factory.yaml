@@ -1,0 +1,66 @@
+# loom-core: the factory that builds Loom. Conforms to spec/schemas/factory-template.schema.json (additionalProperties is false there).
+# Everything the schema cannot yet express (lifecycle state, WIP limits, economics, stop-the-line, cadence,
+# catalog ceilings/SLAs) lives in operations.yaml next to this file, as proposed spec extensions.
+kind: FactoryTemplate
+specVersion: 0.1.0
+id: loom-core
+name: Loom Core Factory
+version: 0.1.0
+summary: The line that builds Loom itself with Claude Code and GitHub. Lifecycle state is Commissioning (see operations.yaml).
+productionMode: make-to-order
+
+workCenters:
+  - { id: planner,           kind: agent, adapter: claude-code, capacityPerWeek: 5 }
+  - { id: spec-author,       kind: agent, adapter: claude-code, capacityPerWeek: 3 }
+  - { id: builder,           kind: agent, adapter: claude-code, capacityPerWeek: 4 }
+  - { id: inspector,         kind: agent, adapter: claude-code, capacityPerWeek: 6 }
+  - { id: release-packager,  kind: agent, adapter: claude-code, capacityPerWeek: 3 }
+  - { id: context-librarian, kind: agent, adapter: claude-code, capacityPerWeek: 2 }
+  - { id: maintainer,        kind: human, capacityPerWeek: 5 }
+
+# Supply chain mapping: plan=Plan; design,build=Assemble; inspect=Inspect; package=Package;
+# release=Store+Distribute+Deliver; service=Return+Service.
+stations:
+  - { id: plan,    name: Plan,    workCenter: planner,           loop: build-feature, policy: loom-core-harness, gates: [wip-limit] }
+  - { id: design,  name: Design,  workCenter: spec-author,       loop: spec-change,   policy: loom-core-harness, gates: [schema-validity, examples, human-review-spec] }
+  - { id: build,   name: Build,   workCenter: builder,           loop: build-feature, policy: loom-core-harness, gates: [factory-yaml, frontmatter] }
+  - { id: inspect, name: Inspect, workCenter: inspector,         loop: doc-quality,   policy: loom-core-harness, gates: [acceptance-test, cost-note, link-check, docs-lint] }
+  - { id: package, name: Package, workCenter: release-packager,  policy: loom-core-harness, gates: [cost-note] }
+  - { id: release, name: Release, workCenter: maintainer,        policy: loom-core-harness, gates: [human-review-spec, human-review-policy] }
+  - { id: service, name: Service, workCenter: maintainer,        policy: loom-core-harness }
+
+routing:
+  - { from: plan,    to: design }
+  - { from: plan,    to: build,   when: "doc-only or implementation order with no spec change" }
+  - { from: design,  to: build }
+  - { from: build,   to: inspect }
+  - { from: inspect, to: package, when: "verdict accept" }
+  - { from: inspect, to: build,   when: "verdict reject and iterations remain" }
+  - { from: package, to: release }
+  - { from: release, to: service, when: "bug or return order within warranty" }
+  - { from: service, to: plan,    when: "fix order created" }
+
+meetings: [weekly-planning, design-review, retro, commissioning-review]
+
+contextPacks: [product-context, engineering-conventions, glossary, definition-of-done, decisions-index]
+
+catalog:
+  - { id: implement-spec-schema,      title: Implement a spec schema,        acceptanceTest: "Schema parses; 2+ valid and 2+ invalid examples behave as labelled; RFC approved by maintainer", listPrice: { amount: 8, currency: XXX } }
+  - { id: write-adr,                  title: Write an ADR,                   acceptanceTest: "Template sections complete; options with trade-offs; decisions-index row added; link check passes", listPrice: { amount: 3, currency: XXX } }
+  - { id: add-adapter,                title: Add an adapter,                 acceptanceTest: "Contract tests pass; README lists permissions requested; no secrets; human review", listPrice: { amount: 13, currency: XXX } }
+  - { id: implement-runtime-feature,  title: Implement a runtime feature,    acceptanceTest: "Tests added and pass; typecheck and lint pass; order acceptance checks pass; docs updated", listPrice: { amount: 13, currency: XXX } }
+  - { id: improve-docs,               title: Improve a doc page,             acceptanceTest: "Doc-quality score >= 0.8 by inspector; link check passes", listPrice: { amount: 2, currency: XXX } }
+  - { id: add-factory-template,       title: Add a factory template,         acceptanceTest: "YAML parses; referenced files exist; installation check satisfied; dry-run order documented", listPrice: { amount: 10, currency: XXX } }
+
+commissioning:
+  installation:
+    - "CLAUDE.md, .claude/agents, .claude/commands and .claude/settings.json exist"
+    - "CI job factories-yaml passes on main"
+    - "GitHub repo has CODEOWNERS (real handle), labels from .github/labels.yml, ANTHROPIC_API_KEY secret, branch protection on main"
+  operational:
+    - "One dry-run order travels plan to package using only the slash commands"
+    - "Each blocking gate fails on a deliberately broken input and passes on a fixed one"
+  performance:
+    - "Pilot batch of 3 orders completed"
+    - "First-pass yield >= 0.6 over the pilot batch"
+    - "Median cost per accepted outcome is within the order cost ceiling"

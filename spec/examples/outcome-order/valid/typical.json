@@ -1,0 +1,15 @@
+{
+  "kind": "OutcomeOrder",
+  "specVersion": "0.1.0",
+  "id": "ord_0001ab",
+  "factory": "loom-core",
+  "mode": "make-to-order",
+  "outcome": "`loom init` scaffolds .loom/ with default policy.",
+  "acceptanceTest": { "description": "CLI e2e test passes in a clean directory.", "gates": ["tests-pass", "lint-clean"], "buyerSignoff": true },
+  "price": { "amount": 40, "currency": "XXX" },
+  "costCeiling": { "amount": 12, "currency": "XXX" },
+  "sla": { "maxCycleHours": 24 },
+  "warranty": { "days": 14, "remedy": "rework" },
+  "billOfContext": [{ "pack": "loom-core-architecture", "version": "1.2.0" }],
+  "status": "quoted"
+}

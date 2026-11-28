@@ -1,0 +1,33 @@
+---
+kind: ContextPack
+specVersion: 0.1.0
+id: decisions-index
+version: 0.1.0
+title: "Decisions index"
+owner: "@balureddy003"
+sources:
+  - { type: file, ref: docs/architecture.md, sensitivity: public }
+quality: { score: 0.0, evaluatedAt: "2026-11-28T00:00:00Z" }   # 0.0 = not yet scored; run /context-score
+freshness: { reviewedAt: "2026-11-28T00:00:00Z", maxAgeDays: 14 }
+writeBack: { mode: propose, reviewers: ["@balureddy003"] }
+---
+# Decisions index
+
+ADRs live in docs/adr/ (create the folder with the first ADR). Add a row per decision.
+
+| Id | Date | Status | Decision | Link |
+|---|---|---|---|---|
+| D-001 | 2026-11-28 | accepted | Monorepo with spec/, runtime/, adapters/, factories/, site/, docs/ | docs/architecture.md |
+| D-002 | 2026-11-28 | accepted | State as plain files under `.loom/` in target repos | docs/architecture.md |
+| D-003 | 2026-11-28 | accepted | Claude Code plus GitHub are the first tooling; loom-core runs by convention until runtime exists | factories/loom-core/factory.yaml |
+| D-004 | 2026-11-28 | accepted | Five primitives (context, harness, loops, economics, meetings) and one unit of work, the Outcome Order. Replaces an earlier six-primitive wording | docs/company-os.md |
+| D-005 | 2026-11-28 | superseded by D-010 | Repo stays private through Phase 0 and goes public only when the public-readiness gate passes | docs/roadmap.md |
+| D-006 | 2026-11-28 | accepted | One system, narrow public door: public message is product-work cost evidence and templates; company-OS use is proven internally first and shared as templates later | docs/company-os.md |
+| D-007 | 2026-11-28 | accepted | First value journey runs as a thin hosted onboarding app; the workspace and runs live in the user's own GitHub repo; files stay the truth. Pending the feasibility spike | docs/adr/ADR-018-thin-hosted-first-value-slice.md |
+| D-008 | 2026-11-28 | accepted | v1 users bring their own Anthropic key, set as a repo secret and encrypted before it reaches Loom; trial credit deferred | docs/prd/PRD-001-first-value-journey.md |
+| D-009 | 2026-11-28 | accepted | Loom Start (first value journey) follows the v0.1 alpha (M4), not the rest of M5; it needs M3 cost records, one M4 ceiling halt and a new live meter | docs/roadmap.md |
+| D-010 | 2026-11-28 | accepted | Repo is public but unannounced; hardening checklist is urgent; announcement waits for the launch gate. Supersedes D-005 | docs/roadmap.md |
+
+## Quality checklist (manual, used by /context-score)
+- [ ] every decision has id, date, status, link
+- [ ] superseded decisions point to successors

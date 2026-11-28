@@ -1,0 +1,12 @@
+{
+  "kind": "ContextPack",
+  "specVersion": "0.1.0",
+  "id": "loom-core-architecture",
+  "version": "1.2.0",
+  "owner": "role:architect",
+  "sources": [{ "type": "file", "ref": "docs/architecture.md", "sensitivity": "public" }, { "type": "decision-record", "ref": "docs/adr/" }],
+  "quality": { "score": 0.82, "dimensions": { "accuracy": 0.9, "coverage": 0.7 }, "evaluatedAt": "2026-11-20T10:00:00Z" },
+  "freshness": { "reviewedAt": "2026-11-20T10:00:00Z", "maxAgeDays": 30 },
+  "writeBack": { "mode": "propose", "reviewers": ["role:architect"] },
+  "tokenBudget": 12000
+}

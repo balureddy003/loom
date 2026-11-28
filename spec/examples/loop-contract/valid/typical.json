@@ -1,0 +1,15 @@
+{
+  "kind": "LoopContract",
+  "specVersion": "0.1.0",
+  "id": "build-loop",
+  "owner": "role:tech-lead",
+  "trigger": { "type": "order-station", "station": "build" },
+  "phases": [
+    { "name": "plan", "actor": "coders", "contextPacks": ["loom-core-architecture"] },
+    { "name": "act", "actor": "coders", "policy": "default-build" },
+    { "name": "critique", "actor": "reviewers" }
+  ],
+  "exit": { "gates": ["tests-pass", "review-approved"], "onFail": "iterate" },
+  "budget": { "maxIterations": 4, "maxCostUsd": 8, "maxWallMinutes": 90 },
+  "metrics": ["first-pass-yield", "cost-per-accepted-outcome"]
+}

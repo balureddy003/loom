@@ -1,0 +1,28 @@
+# Conforms to spec/schemas/outcome-order.schema.json. Title, dependencies, loop and actuals are in orders/ledger.yaml.
+# Template framework v0 from docs/templates-framework.md. Price and ceiling are placeholder budget units until planned.
+kind: OutcomeOrder
+specVersion: 0.1.0
+id: ord_000009
+factory: loom-core
+catalogItem: implement-runtime-feature
+mode: make-to-order
+outcome: "Templates are a first-class part of the spec: a validated template manifest with typed parameters and extends, a command that instantiates a template into a valid factory, and three first-party templates that the interface can render without hard-coded factories."
+acceptanceTest:
+  gates:
+    - "A template manifest schema exists in spec/schemas with name, kind, version, summary, spec compatibility, typed parameters with defaults, extends and tests, with at least 2 valid and 2 invalid examples that `node spec/validate.mjs --examples` checks"
+    - "Validating a template fails when a parameter is declared but unused, used but undeclared, or a referenced file is missing, with a message naming the problem"
+    - "`loom template instantiate <template> <target> --param key=value` creates a factory in an empty temporary folder that `loom validate` accepts, and refuses to overwrite existing files"
+    - "A template can extend another and override a parameter, a station or a catalog item; a test proves the result is valid and the base template is unchanged"
+    - "Three first-party templates ship (manual-lite, web-product-studio, saas-product-line); a conformance test instantiates each and validates the result"
+    - "A test swaps the template and the interface's stations and catalog change, with no factory hard-coded in code"
+    - "No network calls; tests pass; the README documents authoring and instantiating a template"
+  buyerSignoff: true
+price: { amount: 15, currency: XXX }
+costCeiling: { amount: 12, currency: XXX }
+sla: { maxCycleHours: 160 }
+warranty: { days: 30, remedy: rework }
+billOfContext:
+  - { pack: product-context, version: 0.1.0 }
+  - { pack: engineering-conventions, version: 0.1.0 }
+  - { pack: definition-of-done, version: 0.1.0 }
+status: quoted

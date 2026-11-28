@@ -1,0 +1,55 @@
+# Proposed spec extension (not yet in spec/schemas): operational settings for the loom-core factory.
+# Reconcile with spec/ via RFC; until then the maintainer and Claude Code read this by convention.
+kind: x-FactoryOperations
+specVersion: 0.1.0
+factory: loom-core
+owner: "@balureddy003"
+
+lifecycle:
+  state: Commissioning   # Designed, Commissioning, Pilot batch, In production, Maintenance, Decommissioned
+  paidOrdersAllowed: false
+  note: "Prices are placeholder budget units (currency code XXX). Open source, nothing is billed."
+  checks:
+    installation: { status: in-progress, evidence: "ci.yml green on main; GitHub setup steps done" }
+    operational:  { status: pending }
+    performance:  { status: pending }
+
+wipLimits:
+  totalInProgressOrders: 3
+  perStation: { plan: 2, design: 2, build: 2, inspect: 2, package: 1, release: 1, service: 2 }
+  openPrsPerWorkCenter: 2
+
+economics:
+  unit: budget-unit        # 1 unit approximates 1 USD of API spend; calibrate after pilot batch
+  capacity:
+    tokenBudgetPerWeek: { units: 100, note: "TODO calibrate against real API usage" }
+  costCeilingPerOrderDefault: 15
+  ceilingRule: "An order's own costCeiling overrides the catalog ceiling and the default. A loop budget (maxCostUsd) caps one loop run; an order may use several runs. Stop-the-line fires on the order ceiling."
+  tracking:
+    now: "Cost note in each PR plus actuals in orders/ledger.yaml; estimates marked as estimates"
+    later: "runtime emits CostEvent records (spec/schemas/cost-event.schema.json)"
+  stopTheLine:
+    - { trigger: "order actual cost exceeds 1.0x ceiling", action: "pause; post cost note; maintainer decides continue, re-scope or cancel" }
+    - { trigger: "two consecutive rejected inspections on one order", action: "stop; escalate to design-review" }
+    - { trigger: "weekly spend above 90 percent of capacity", action: "start no new orders until next weekly-planning" }
+    - { trigger: "blocking gate fails on main", action: "stop the line; fix main first" }
+  metrics: [cost-per-accepted-outcome, first-pass-yield, cycle-time, rework-rate, wip]
+
+# Per catalog item details the FactoryTemplate catalog cannot hold yet.
+catalogDetails:
+  implement-spec-schema:     { costCeiling: 5,  slaDays: 3,  warrantyDays: 30, route: [plan, design, build, inspect, package, release], loop: spec-change }
+  write-adr:                 { costCeiling: 2,  slaDays: 1,  warrantyDays: 14, route: [plan, build, inspect, release], loop: doc-quality }
+  add-adapter:               { costCeiling: 8,  slaDays: 5,  warrantyDays: 30, route: [plan, build, inspect, package, release], loop: build-feature }
+  implement-runtime-feature: { costCeiling: 10, slaDays: 5,  warrantyDays: 30, route: [plan, build, inspect, package, release], loop: build-feature }
+  improve-docs:              { costCeiling: 1.5, slaDays: 1, warrantyDays: 0,  route: [plan, build, inspect, release], loop: doc-quality }
+  add-factory-template:      { costCeiling: 8,  slaDays: 5,  warrantyDays: 30, route: [plan, build, inspect, package, release], loop: build-feature }
+
+meetingCadence:
+  weekly-planning: "Monday"
+  design-review: "on demand, before any spec change merges"
+  retro: "every second Friday"
+  commissioning-review: "at each lifecycle check"
+
+escalation:
+  default: maintainer
+  how: "Comment on the order issue with findings, cost note and a proposed re-scope; label order:stopped"

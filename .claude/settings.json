@@ -10,8 +10,6 @@
       "Bash(git branch:*)",
       "Bash(git show:*)",
       "Bash(ls:*)",
-      "Bash(python3 -c:*)",
-      "Bash(node -e:*)",
       "Edit(factories/**)",
       "Edit(docs/**)",
       "Edit(.claude/commands/**)"
@@ -42,7 +40,8 @@
       "Read(**/*.pem)",
       "Read(**/secrets/**)",
       "Edit(.claude/settings.json)",
-      "Edit(.github/workflows/**)"
+      "Edit(.github/workflows/**)",
+      "Bash(git push:*)"
     ]
   }
 }

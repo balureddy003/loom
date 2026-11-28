@@ -1,0 +1,4 @@
+kind: OutcomeOrder
+specVersion: 0.1.0
+id: ord_200003
+factory: broken-demo

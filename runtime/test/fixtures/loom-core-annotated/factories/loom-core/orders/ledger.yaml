@@ -1,0 +1,30 @@
+# Manual order ledger (proposed extension, kind x-OrderLedger). The runtime will replace this with state under .loom/.
+# Fields the OutcomeOrder schema does not hold: title, dependsOn, loop, route, workflow status, actuals.
+kind: x-OrderLedger
+specVersion: 0.1.0
+factory: loom-core
+orders:
+  - { id: ord_000001, file: 001-publish-spec-v0.1.yaml, title: "Ship spec v0.1 examples, validator and release notes", state: in-progress, dependsOn: [], loop: spec-change, slaNote: "5 working days", actuals: { costUnits: 8.5, iterations: 4, estimated: true },
+      station: release, waitingFor: maintainer,
+      summary: "All 3 PRs accepted by the inspector. Waiting for review, the CI job, the merge and the tag.",
+      gates: [{ index: 0, status: met, evidence: "001-pr-a-handoff.md" }, { index: 1, status: met, evidence: "001-pr-a-handoff.md" }, { index: 2, status: met, evidence: "001-pr-a-handoff.md" }, { index: 3, status: met, evidence: "001-pr-b-handoff.md" }, { index: 4, status: met, evidence: "docs/releases/ci-spec-examples.diff" }, { index: 5, status: met, evidence: "001-pr-c-handoff.md" }, { index: 6, status: open }],
+      needsHuman: [
+        { what: "Review the diff and approve the writes under spec/", why: "human-review-spec gate" },
+        { what: "Apply the CI job diff, then point the examples gate at it", why: "agents cannot edit workflows or policy" },
+        { what: "Push, merge and tag spec-v0.1.0", why: "git push is denied for agents" } ],
+      history: [
+        { at: "2026-11-20T09:00:00Z", station: inbox, event: "Order 1 enters the inbox", costUnits: 0, estimated: true },
+        { at: "2026-11-20T10:00:00Z", station: plan, event: "Planned, then re-planned with the maintainer decisions", costUnits: 1.0, estimated: true },
+        { at: "2026-11-21T10:00:00Z", station: build, event: "PR A built, iteration 1", costUnits: 5.0, estimated: true },
+        { at: "2026-11-22T10:00:00Z", station: inspect, event: "Inspector rejects PR A: one stale reference", costUnits: 5.0, estimated: true, flash: true },
+        { at: "2026-11-28T10:00:00Z", station: release, event: "Waiting for the maintainer: review, CI job, merge and tag", costUnits: 8.5, estimated: true, hold: true } ] }
+  - { id: ord_000002, file: 002-scaffold-runtime-loom-validate.yaml, title: "Scaffold runtime package with loom validate", state: draft, dependsOn: [ord_000001], loop: build-feature, slaNote: "5 working days after ord_000001 accepted", actuals: { costUnits: null, iterations: null, estimated: true } }
+  - { id: ord_000003, file: 003-local-control-tower-prototype.yaml, title: "Control tower 003a: local read-only API and reader", state: ready, dependsOn: [ord_000001], loop: build-feature, slaNote: "5 working days after order 001 is merged; estimate about 6 of 8 units (plan share included)", actuals: { costUnits: null, iterations: null, estimated: true } }
+  - { id: ord_000004, file: 004-first-value-journey.yaml, title: "First Value Journey (parent order, top priority; slice after PRD decision D1)", state: draft, dependsOn: [ord_000001, ord_000002, ord_000005], loop: build-feature, slaNote: "placeholder until sliced and re-quoted", actuals: { costUnits: null, iterations: null, estimated: true } }
+  - { id: ord_000005, file: 005-spike-loom-start-feasibility.yaml, title: "Spike: is the thin hosted first-value slice feasible", state: draft, dependsOn: [], loop: build-feature, slaNote: "72 hours; needs the founder to register a GitHub App", actuals: { costUnits: null, iterations: null, estimated: true }, needsHuman: [{ what: "Register the GitHub App for the spike", why: "agents cannot create accounts or access keys" }] }
+  - { id: ord_000006, file: 006-loom-init-and-order-commands.yaml, title: "loom init and order new|list|show with plain-file state", state: draft, dependsOn: [ord_000002, ord_000009], loop: build-feature, slaNote: "placeholder until planned", actuals: { costUnits: null, iterations: null, estimated: true } }
+  - { id: ord_000007, file: 007-interface-write-path.yaml, title: "Interface write path: create pack and order, record cost, move state", state: draft, dependsOn: [ord_000011, ord_000006], loop: build-feature, slaNote: "placeholder until planned", actuals: { costUnits: null, iterations: null, estimated: true } }
+  - { id: ord_000008, file: 008-mcp-server-read-only.yaml, title: "Read-only MCP server for orders, cost and context scores", state: draft, dependsOn: [ord_000003], loop: build-feature, slaNote: "placeholder until planned", actuals: { costUnits: null, iterations: null, estimated: true } }
+  - { id: ord_000009, file: 009-template-framework-v0.yaml, title: "Template framework v0: manifest, instantiate, extends, first three templates", state: draft, dependsOn: [ord_000001], loop: build-feature, slaNote: "placeholder until planned", actuals: { costUnits: null, iterations: null, estimated: true } }
+  - { id: ord_000011, file: 011-control-tower-floor-ui.yaml, title: "Control tower 003b: animated factory floor interface", state: draft, dependsOn: [ord_000003], loop: build-feature, slaNote: "re-plan after order 003; placeholder until then", actuals: { costUnits: null, iterations: null, estimated: true } }
+# state values: draft, ready, in-progress, in-inspection, accepted, returned, stopped (mirror GitHub labels order:*)

@@ -1,0 +1,234 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loom.dev/runtime/schemas/api/floor.schema.json",
+  "title": "FloorResponse",
+  "description": "GET /api/v1/floor. Stations in factory order with occupancy, limits, lamps and bins, resolved through the view definition.",
+  "type": "object",
+  "required": [
+    "meta",
+    "view",
+    "stations",
+    "bins",
+    "unplaced",
+    "wip"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "meta": {
+      "$ref": "common.schema.json#/$defs/Meta"
+    },
+    "view": {
+      "type": "object",
+      "required": [
+        "source",
+        "asOf",
+        "estimated",
+        "layout",
+        "costWarnAt",
+        "modes",
+        "kpis"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "enum": [
+            "file",
+            "derived"
+          ],
+          "description": "file when factories/<id>/views/floor.yaml was read, derived when built-in defaults apply."
+        },
+        "asOf": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "estimated": {
+          "const": false
+        },
+        "layout": {
+          "enum": [
+            "line"
+          ]
+        },
+        "costWarnAt": {
+          "type": "number"
+        },
+        "modes": {
+          "type": "object",
+          "required": [
+            "now",
+            "replay",
+            "sample",
+            "whatIf"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "now": {
+              "type": "boolean"
+            },
+            "replay": {
+              "type": [
+                "boolean",
+                "string"
+              ]
+            },
+            "sample": {
+              "type": "boolean"
+            },
+            "whatIf": {
+              "type": "boolean"
+            }
+          }
+        },
+        "kpis": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "stations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "index",
+          "workCenter",
+          "workerKind",
+          "limit",
+          "count",
+          "orderIds",
+          "over",
+          "lamp",
+          "qualityGate",
+          "gates"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "workCenter": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "workerKind": {
+            "enum": [
+              "agent",
+              "human",
+              null
+            ]
+          },
+          "limit": {
+            "$ref": "common.schema.json#/$defs/LabeledNumber"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "orderIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "over": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "lamp": {
+            "$ref": "common.schema.json#/$defs/LabeledLamp"
+          },
+          "qualityGate": {
+            "type": "boolean",
+            "description": "True when the view definition marks this station as a quality gate (default: its gates include acceptance-test)."
+          },
+          "gates": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "bins": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "states",
+          "count",
+          "orderIds"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "states": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "orderIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "unplaced": {
+      "type": "object",
+      "required": [
+        "count",
+        "orderIds"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "orderIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "description": "Orders whose station is unknown and that fit no bin. Never guessed into a station."
+    },
+    "wip": {
+      "$ref": "common.schema.json#/$defs/Wip"
+    }
+  }
+}
