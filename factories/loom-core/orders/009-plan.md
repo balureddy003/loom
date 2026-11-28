@@ -146,3 +146,7 @@ The maintainer chose option A and plain `{{ name }}` substitution with no new de
 5. **`extends` reference form.** Default: a template name (resolved in the templates folder), not a path, so a template cannot point outside it; paths can be added later without breaking names. Reserved in 009a, resolved in ord_000013.
 
 Not a spec decision but still the maintainer's: template folder layout (default `factories/templates/<name>/`) and who reviews the two invented templates in ord_000013.
+
+## Maintainer approval (2026-11-28)
+
+The maintainer approved the five spec defaults above as recommended: (1) new template-manifest.schema.json with kind an enum starting with factory; (2) no x- keys in the manifest for v0; (3) separate schema, factory-template.schema.json untouched; (4) parameter types string, integer, boolean, enum with a cap of 12; (5) extends takes a template name, not a path. Plain {{ name }} templating, no new dependency. The schema file itself still lands in the order PR, where a human reviews it before merge. ord_000009 (009a) is set to ready.
