@@ -19,9 +19,9 @@ npm run tower                # serves factories/loom-core on http://127.0.0.1:41
 npm run tower -- --factory factory-b --root runtime/test/fixtures/factory-b --port 4180
 ```
 
-Flags: `--root <dir>` (folder that contains `factories/`, default the current directory), `--factory <id>` (default `loom-core`, or the only factory found), `--port <n>` (default 4173). Then open `http://127.0.0.1:4173/api/v1/floor`.
+Flags: `--root <dir>` (folder that contains `factories/`, default the current directory), `--factory <id>` (default `loom-core`, or the only factory found), `--port <n>` (default 4173). Then open `http://127.0.0.1:4173/api/v1/floor` for the JSON, or `http://127.0.0.1:4173/ui/` for the interface. `npm run tower` builds the interface first (`tsc -p web/tsconfig.json`, about a second) and serves it from the same process and port.
 
-Check everything: `npm run test:tower` (typecheck, lint, tests). Inside `runtime/`: `npm test`, `npm run typecheck`, `npm run lint`, `npm run generate` (types from the schemas into `src/generated/`, gitignored, and a test fails if they are stale).
+Check everything: `npm run test:tower` (typecheck, lint, tests). The interface tests drive a real headless Chromium: run `npx playwright install chromium` once, or set `PLAYWRIGHT_CHROMIUM` to an existing binary. Inside `runtime/`: `npm test`, `npm run typecheck`, `npm run lint`, `npm run generate` (types from the schemas into `src/generated/`, gitignored, and a test fails if they are stale).
 
 ## Endpoints
 
@@ -63,6 +63,19 @@ A datum that is not a plain file value is an object `{ value, source, asOf, esti
 - `src/reader/fs-util.ts` is the only file that imports `node:fs`, and it imports read functions only. ESLint (`no-restricted-imports`, `no-restricted-globals`, `no-restricted-syntax` in `eslint.config.js`) forbids file writes, network and process modules, `fetch` and dynamic imports in `src/`. A test proves the rules fire.
 - A test hashes each fixture tree before and after requests and shows it unchanged.
 
+## The interface (`/ui/`, order ord_000011)
+
+A static factory floor served by the same process as the API, on the same port: `http://127.0.0.1:4173/ui/`. It reads only `GET /api/v1/*` and holds no factory or station name of its own, so a second factory renders itself.
+
+- Stations in factory order, each with its orders, count against limit, lamp and quality-gate badge. A breach says "over limit" in text.
+- Every number and text carries its source (`file`, `derived`, `annotation`, `unknown`), and an estimate says so. An unknown value reads "unknown": it is never drawn as zero or left blank.
+- Selecting an order opens a drawer with outcome, state, station, what it waits for, cost against ceiling, dependencies and its acceptance checks. Escape closes it and returns focus to the card.
+- Replay, sample feed and what-if are shown as the API reports them; nothing is invented.
+- No inline script, no inline handler, no eval, no external URL. Order text enters the page through `textContent` only, and the response carries a Content-Security-Policy that forbids the rest.
+- Works at phone width (390 pixels, no horizontal scroll) and by keyboard alone.
+
+Motion and parity with the HTML prototype are order ord_000012, not this one.
+
 ## Layout
 
-`src/reader/` (load-factory, load-ledger, load-orders, load-packs, view, validate, derive, index), `src/api/` (server, routes, project, openapi), `src/bin/tower.ts`, `schemas/`, `scripts/generate.mjs`, `test/` with fixtures `loom-core-annotated`, `wip-breach`, `factory-b`, `broken-order`, `hostile-text`.
+`src/reader/` (load-factory, load-ledger, load-orders, load-packs, view, validate, derive, index), `src/api/` (server, routes, project, openapi, ui), `src/bin/tower.ts`, `web/` (index.html, app.css, src/ compiled to dist/), `schemas/`, `scripts/generate.mjs`, `test/` with fixtures `loom-core-annotated`, `wip-breach`, `factory-b`, `broken-order`, `hostile-text`.

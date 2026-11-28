@@ -36,7 +36,7 @@ export const srcRestrictions = {
 };
 
 export default tseslint.config(
-  { ignores: ["dist/**", "src/generated/**", "node_modules/**"] },
+  { ignores: ["dist/**", "web/dist/**", "src/generated/**", "node_modules/**"] },
   ...tseslint.configs.recommended,
   { files: ["src/**/*.ts"], rules: srcRestrictions },
   { files: ["src/**/*.ts"], rules: { "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }] } },

@@ -4,12 +4,15 @@ import { readSnapshot } from "../reader/index.js";
 import { buildOpenApi } from "./openapi.js";
 import { orderBody } from "./project.js";
 import { ROUTES } from "./routes.js";
+import { defaultWebDir, registerUi } from "./ui.js";
 
 export interface ServerOptions {
   root: string;
   factory: string;
   /** Injectable clock for tests. */
   now?: () => Date;
+  /** Folder with index.html, app.css and dist/*.js. Defaults to runtime/web. */
+  webDir?: string;
 }
 export interface BuiltServer {
   app: FastifyInstance;
@@ -44,7 +47,7 @@ export function buildServer(opts: ServerOptions): BuiltServer {
   app.addHook("onSend", async (_req, reply) => {
     reply.header("cache-control", "no-store");
     reply.header("x-content-type-options", "nosniff");
-    reply.header("content-security-policy", "default-src 'none'");
+    if (!reply.hasHeader("content-security-policy")) reply.header("content-security-policy", "default-src 'none'");
   });
   app.setNotFoundHandler((req, reply) => {
     if (req.method !== "GET") return reply.code(405).header("allow", "GET").send(errorBody("method-not-allowed", "This API is read-only: only GET is supported."));
@@ -69,5 +72,6 @@ export function buildServer(opts: ServerOptions): BuiltServer {
       app.get(url, async () => build(readSnapshot(opts.root, opts.factory, clock())));
     }
   }
+  registerUi(app, opts.webDir ?? defaultWebDir());
   return { app, routes };
 }

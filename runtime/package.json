@@ -4,14 +4,17 @@
   "private": true,
   "type": "module",
   "description": "Loom runtime: a reader of the plain factory files and a read-only local HTTP API (order ord_000003).",
-  "engines": { "node": ">=22.12" },
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
     "generate": "node scripts/generate.mjs",
-    "start": "tsx src/bin/tower.ts",
-    "typecheck": "npm run generate && tsc --noEmit",
+    "start": "npm run build:web && tsx src/bin/tower.ts",
+    "typecheck": "npm run generate && npm run build:web && tsc --noEmit",
     "lint": "eslint .",
-    "test": "npm run generate && vitest run",
-    "build": "npm run generate && tsc -p tsconfig.build.json"
+    "test": "npm run generate && npm run build:web && vitest run",
+    "build": "npm run generate && tsc -p tsconfig.build.json",
+    "build:web": "tsc -p web/tsconfig.json"
   },
   "dependencies": {
     "ajv": "^8.17.1",
@@ -20,9 +23,11 @@
     "yaml": "^2.5.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@types/node": "^24.0.0",
     "eslint": "^10.16.0",
     "json-schema-to-typescript": "^16.0.0",
+    "playwright": "^1.65.1",
     "tsx": "^4.23.15",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.74.0",
