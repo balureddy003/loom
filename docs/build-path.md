@@ -18,13 +18,14 @@ From a terminal, one command starts a local web interface (no accounts, no netwo
 | Slice | Order | What you get | Ceiling (placeholder units) | Depends on |
 |---|---|---|---|---|
 | F1 | [ord_000001](../factories/loom-core/orders/001-publish-spec-v0.1.yaml) | Spec examples and a Node validator, `spec/validate.mjs`, replacing Python | 10 (estimate 8.0, planned) | none |
+| F1b | [ord_000009](../factories/loom-core/orders/009-template-framework-v0.yaml) | Template framework v0: manifest, instantiate, extends and three first-party templates. See [templates-framework.md](templates-framework.md) | 12 | F1 |
 | F2 | [ord_000002](../factories/loom-core/orders/002-scaffold-runtime-loom-validate.yaml) | `runtime/` TypeScript package with `loom validate` | 10 | F1 |
-| F3 | [ord_000006](../factories/loom-core/orders/006-loom-init-and-order-commands.yaml) | `loom init`, `loom order new`, `list`, `show` on plain-file state | 12 | F2 |
+| F3 | [ord_000006](../factories/loom-core/orders/006-loom-init-and-order-commands.yaml) | `loom init` instantiates templates; `loom order new`, `list`, `show` on plain-file state | 12 | F2 and F1b |
 | F4 | [ord_000003](../factories/loom-core/orders/003-local-control-tower-prototype.yaml) | The local control tower as a factory floor on a thin local API, built to match the approved prototype. Moved ahead of F2: it needs only the order and ledger files | 15 | F1 |
 | F5 | [ord_000007](../factories/loom-core/orders/007-interface-write-path.yaml) | The interface becomes usable: create, record cost, move state | 15 | F3 and F4 |
 | F6 | [ord_000008](../factories/loom-core/orders/008-mcp-server-read-only.yaml) | A read-only MCP server so agents such as Claude Code can query orders, cost and context scores | 10 | F4 |
 
-The ceilings add up to 72 units. Only F1 has a plan and an estimate. The rest are placeholders until each is planned. F3 and F4 can run in parallel, but the factory's WIP limit allows at most 3 orders in progress and 2 at the plan station.
+The ceilings add up to 84 units. Only F1 has a plan and an estimate. The rest are placeholders until each is planned. F3 and F4 can run in parallel, but the factory's WIP limit allows at most 3 orders in progress and 2 at the plan station.
 
 ## Likely stack (adopt-first, to confirm at each slice)
 
