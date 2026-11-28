@@ -1,0 +1,13 @@
+{
+  "specVersion": "0.1.0",
+  "id": "ret_0001ab",
+  "order": "ord_0001ab",
+  "openedAt": "2026-12-02T14:00:00Z",
+  "reason": "defect-in-warranty",
+  "description": "loom init fails when .loom/ already exists.",
+  "evidence": ["ci://runs/8841"],
+  "withinWarranty": true,
+  "requestedRemedy": "rework",
+  "status": "triaged",
+  "rootCause": { "category": "weak-gate", "notes": "No idempotency test.", "followUps": ["gate:init-idempotent"] }
+}

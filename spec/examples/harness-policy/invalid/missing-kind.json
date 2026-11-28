@@ -1,0 +1,16 @@
+{
+  "specVersion": "0.1.0",
+  "id": "default-build",
+  "defaultEffect": "deny",
+  "rules": [
+    { "effect": "allow", "action": "fs.read", "match": "**" },
+    { "effect": "allow", "action": "fs.write", "match": "src/**" },
+    { "effect": "ask", "action": "git.push", "match": "origin/*" },
+    { "effect": "deny", "action": "fs.write", "match": ".loom/policy/**", "reason": "Agents may not edit policy." }
+  ],
+  "sandbox": { "type": "container", "network": "allowlist", "networkAllowlist": ["registry.npmjs.org", "api.github.com"] },
+  "secrets": ["github-token-scoped"],
+  "budgets": { "maxCostUsdPerRun": 3, "maxWallMinutes": 45 },
+  "gates": ["tests-pass"],
+  "observability": { "traceLevel": "tool-calls", "redact": ["secrets"] }
+}

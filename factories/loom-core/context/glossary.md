@@ -15,6 +15,7 @@ writeBack: { mode: propose, reviewers: ["@balureddy003"] }
 # Glossary
 
 - **Factory Template**: folder of files defining a production line (factories/README.md).
+- **Template**: a validated, versioned, parameterized and composable definition that is instantiated into a working part of a factory. Factory, catalog, context pack, loop, meeting, policy, view and surface templates all follow the same rules (docs/templates-framework.md).
 - **Station**: a step in the line, for example Inspect.
 - **Work center**: the agent or human role that staffs a station.
 - **Outcome Order**: request for a result with outcome, acceptance test, price, cost ceiling, SLA, warranty, bill of context. The unit of work every factory moves; a core spec object, not a primitive.

@@ -1,0 +1,15 @@
+{
+  "kind": "FactoryTemplate",
+  "specVersion": "0.1.0",
+  "id": "software-feature",
+  "name": "Software Feature Factory",
+  "version": "0.1.0",
+  "productionMode": "make-to-order",
+  "workCenters": [{ "id": "coders", "kind": "agent", "adapter": "claude", "capacityPerWeek": 20 }],
+  "stations": [
+    { "id": "spec", "name": "Specify", "workCenter": "coders", "loop": "spec-loop" },
+    { "id": "build", "name": "Build", "workCenter": "coders", "loop": "build-loop", "policy": "default-build", "gates": ["tests-pass"] }
+  ],
+  "routing": [{ "from": "start", "to": "spec" }, { "from": "spec", "to": "build" }, { "from": "build", "to": "done" }],
+  "commissioning": { "installation": ["adapter-auth"], "operational": ["dry-run-order"], "performance": ["first-pass-yield>=0.7"] }
+}

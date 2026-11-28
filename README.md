@@ -36,13 +36,15 @@ The supply chain it models: Plan, Source, Commission, Assemble, Inspect, Package
 10. [docs/founder-guide.md](docs/founder-guide.md): how a co-founder starts, day by day, from the readiness reviews
 11. [docs/company-os.md](docs/company-os.md): Loom as the company's own operating system: phases, founder control plane, autonomy levels and scorecard
 12. [docs/build-path.md](docs/build-path.md): the shortest path to a usable local interface, in five orders
-13. [docs/reconciliation.md](docs/reconciliation.md): open conflicts between the above and decisions waiting on a human
+13. [docs/surfaces.md](docs/surfaces.md) and [docs/experience/factory-floor-twin.md](docs/experience/factory-floor-twin.md): web, mobile, MCP and API surfaces, and the factory-floor digital twin, with a [clickable prototype](docs/prototype/control-tower.html)
+14. [docs/templates-framework.md](docs/templates-framework.md): Loom as a template-based framework end to end, from factory to interface
+15. [docs/reconciliation.md](docs/reconciliation.md): open conflicts between the above and decisions waiting on a human
 
 ## Repo map
 
 | Path | Purpose |
 |---|---|
-| `spec/` | Draft JSON Schemas (2020-12) for the core objects, and `validate.py` |
+| `spec/` | Draft JSON Schemas (2020-12) for the core objects, valid and invalid examples, and `validate.mjs` |
 | `factories/` | Factory Templates. `factories/loom-core/` is the factory that builds Loom |
 | `.claude/` | Claude Code subagents, slash commands and conservative permissions |
 | `.github/` | CI, the Claude Code workflow, issue forms for Outcome Orders and RFCs |

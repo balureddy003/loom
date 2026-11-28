@@ -1,0 +1,9 @@
+{
+  "kind": "MeetingTemplate",
+  "specVersion": "0.1.0",
+  "id": "quick-retro",
+  "cadence": "retro",
+  "location": "room-1",
+  "participants": { "roles": ["role:tech-lead"] },
+  "requiredOutputs": ["action-items"]
+}

@@ -1,0 +1,10 @@
+{
+  "kind": "CostEvent",
+  "specVersion": "0.1.0",
+  "id": "01JF8Z3K2Q9X5M7N4P6R8T0V1X",
+  "ts": "2026-11-28T09:15:30Z",
+  "factory": "loom-core",
+  "category": "compute",
+  "amount": 0,
+  "currency": "XXX"
+}

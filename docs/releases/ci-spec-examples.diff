@@ -1,0 +1,20 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 97c091b..9260feb 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -71,3 +71,15 @@ jobs:
+                   if not (f.parent / t).exists(): print(f"BROKEN {f}: {t}"); bad += 1
+           sys.exit(1 if bad else 0)
+           PY
++  spec-examples:
++    runs-on: ubuntu-latest
++    steps:
++      - uses: actions/checkout@v4
++      - uses: actions/setup-node@v4
++        with:
++          node-version: 22
++          cache: npm
++      - run: npm ci
++      - run: node spec/validate.mjs
++      - run: node spec/validate.mjs --examples
++      - run: node spec/validate.mjs --instances factories/loom-core

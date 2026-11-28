@@ -1,0 +1,11 @@
+{
+  "kind": "OutcomeOrder",
+  "specVersion": "0.1.0",
+  "id": "ord_000001",
+  "factory": "loom-core",
+  "outcome": "A short statement of the result the buyer wants.",
+  "acceptanceTest": { "gates": ["tests-pass"] },
+  "price": { "amount": 10, "currency": "XXX" },
+  "costCeiling": { "amount": 5, "currency": "XXX" },
+  "status": "shipped"
+}
