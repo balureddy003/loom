@@ -2,23 +2,40 @@
 // Validate every Loom schema, its embedded examples, and (with --examples) the
 // valid/invalid fixture files. Needs: npm install (ajv, ajv-formats).
 import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, relative, extname } from "node:path";
 import { fileURLToPath } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
+import { parse as parseYaml } from "yaml";
 
-const USAGE = `Usage: node spec/validate.mjs [--examples]
-  (no flag)   compile every schema and validate its embedded examples
-  --examples  also check spec/examples/<schema>/{valid,invalid}/*.json`;
+const USAGE = `Usage: node spec/validate.mjs [--examples] [--instances <path>]
+  (no flag)            compile every schema and validate its embedded examples
+  --examples           also check spec/examples/<schema>/{valid,invalid}/*.json
+  --instances <path>   walk <path>; validate every .yaml/.yml/.json file (and .md
+                       frontmatter) that has a top-level "kind" against the schema
+                       for that kind. x- kinds are skipped and listed; any other
+                       kind without a schema is a failure.`;
 
 const args = process.argv.slice(2);
-const known = new Set(["--examples"]);
-const unknown = args.filter((a) => !known.has(a));
+let examplesMode = false;
+let instancesPath = null;
+const unknown = [];
+for (let i = 0; i < args.length; i++) {
+  if (args[i] === "--examples") examplesMode = true;
+  else if (args[i] === "--instances") {
+    const v = args[i + 1];
+    if (v === undefined || v.startsWith("--") || !existsSync(v)) {
+      console.error(`--instances requires a path that exists${v ? ` (got: ${v})` : ""}\n${USAGE}`);
+      process.exit(1);
+    }
+    instancesPath = v;
+    i++;
+  } else unknown.push(args[i]);
+}
 if (unknown.length) {
   console.error(`Unknown argument: ${unknown.join(" ")}\n${USAGE}`);
   process.exit(1);
 }
-const examplesMode = args.includes("--examples");
 
 const specDir = dirname(fileURLToPath(import.meta.url));
 const schemaDir = join(specDir, "schemas");
@@ -42,6 +59,7 @@ function newAjv() {
 
 // Mode (a): compile schemas and check embedded examples.
 const validators = new Map(); // schema name -> compiled validate fn
+const byKind = new Map(); // kind const -> { name, validate }
 const schemaFiles = readdirSync(schemaDir).filter((f) => f.endsWith(SUFFIX)).sort();
 for (const f of schemaFiles) {
   const name = f.slice(0, -SUFFIX.length);
@@ -54,7 +72,10 @@ for (const f of schemaFiles) {
     continue;
   }
   validators.set(name, validate);
-  const embedded = readJson(join(schemaDir, f)).examples ?? [];
+  const schemaDoc = readJson(join(schemaDir, f));
+  const kindConst = schemaDoc.properties?.kind?.const;
+  if (kindConst !== undefined) byKind.set(kindConst, { name, validate });
+  const embedded = schemaDoc.examples ?? [];
   let bad = 0;
   embedded.forEach((ex, i) => {
     if (!validate(ex)) {
@@ -139,6 +160,67 @@ if (examplesMode) {
     console.log(`${name}: valid ${validFiles.length}, invalid ${invalidFiles.length}${failures > before ? "  (FAILING)" : ""}`);
   }
   console.log(`\nexamples: ${names.size} schemas, ${totalValid} valid, ${totalInvalid} invalid`);
+}
+
+// Mode (c): validate real instance documents.
+if (instancesPath) {
+  console.log("");
+  const SKIP_DIRS = new Set([".git", "node_modules"]);
+  const walk = (d) => {
+    if (!statSync(d).isDirectory()) return [d];
+    const out = [];
+    for (const e of readdirSync(d, { withFileTypes: true }).sort((x, y) => x.name.localeCompare(y.name))) {
+      if (e.isDirectory()) {
+        if (!SKIP_DIRS.has(e.name)) out.push(...walk(join(d, e.name)));
+      } else out.push(join(d, e.name));
+    }
+    return out;
+  };
+  let checked = 0;
+  let noKind = 0;
+  let parseable = 0;
+  const skipped = [];
+  for (const file of walk(instancesPath)) {
+    const ext = extname(file).toLowerCase();
+    if (![".yaml", ".yml", ".json", ".md"].includes(ext)) continue;
+    const rel = relative(process.cwd(), file) || file;
+    let doc;
+    try {
+      const text = readFileSync(file, "utf8");
+      if (ext === ".json") doc = JSON.parse(text);
+      else if (ext === ".md") {
+        const m = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text);
+        if (!m) continue; // markdown without frontmatter is not an instance
+        doc = parseYaml(m[1]);
+      } else doc = parseYaml(text);
+    } catch (e) {
+      fail(`${rel}: parse error (${e.message.split("\n")[0]})`);
+      continue;
+    }
+    parseable++;
+    if (doc === null || typeof doc !== "object" || Array.isArray(doc) || !("kind" in doc)) {
+      noKind++;
+      continue;
+    }
+    const kind = doc.kind;
+    if (typeof kind === "string" && kind.startsWith("x-")) {
+      skipped.push({ rel, kind });
+      continue;
+    }
+    const entry = byKind.get(kind);
+    if (!entry) {
+      fail(`${rel}: unknown kind ${JSON.stringify(kind)} (no schema)`);
+      continue;
+    }
+    checked++;
+    if (entry.validate(doc)) console.log(`  OK   ${rel} (${kind})`);
+    else fail(`${rel} (${kind}): ${JSON.stringify(entry.validate.errors)}`);
+  }
+  console.log(`\nignored (no kind): ${noKind}`);
+  console.log("skipped x- kinds:");
+  if (!skipped.length) console.log("  (none)");
+  for (const s of skipped) console.log(`  ${s.rel}  ${s.kind}`);
+  console.log(`\ninstances: ${checked} checked, ${skipped.length} skipped, ${failures} failure(s)`);
 }
 
 console.log(failures ? `\nFAILED: ${failures} problem(s)` : "\nOK");

@@ -64,9 +64,22 @@ Needs Node 20 or newer. From the repo root:
 npm install
 node spec/validate.mjs              # every schema compiles; embedded examples validate
 node spec/validate.mjs --examples   # also check spec/examples/<schema>/{valid,invalid}/*.json
+node spec/validate.mjs --instances factories/loom-core   # validate real documents
 ```
 
-Both exit 0 on success and 1 on any failure. An unknown flag exits 1 with usage text.
+All modes exit 0 on success and 1 on any failure. An unknown flag exits 1 with usage text. `--instances` can be combined with `--examples`.
+
+### `--instances <path>`
+
+Walks `<path>` recursively (skipping `.git` and `node_modules`) and checks real documents against the schemas. It reads every `.yaml`, `.yml` and `.json` file, and every `.md` file that starts with YAML frontmatter (only the frontmatter is parsed).
+
+- A document with a top-level `kind` is validated against the schema whose `properties.kind.const` equals that kind. The result is `OK` or the Ajv errors with the file path.
+- A kind that starts with `x-` is an extension sidecar with no schema. It is skipped and listed under "skipped x- kinds" at the end.
+- Any other kind with no schema is a failure ("unknown kind").
+- A document without a top-level `kind` is ignored; the count is printed.
+- A file that does not parse is a failure.
+
+The last line is a summary of files checked, skipped and failures. Exit code is 1 on any failure or parse error, else 0. `--instances` without a path, or with a path that does not exist, exits 1 with usage text.
 
 `--examples` prints one line per schema with the valid and invalid file counts. It fails if a schema has fewer than 2 valid or fewer than 2 invalid files, or if a folder under `examples/` does not match a `<name>.schema.json` file.
 
