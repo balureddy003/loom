@@ -15,7 +15,8 @@
     "lint": "eslint .",
     "test": "npm run generate && npm run build:web && vitest run",
     "build": "npm run generate && tsc -p tsconfig.build.json",
-    "build:web": "tsc -p web/tsconfig.json"
+    "build:web": "tsc -p web/tsconfig.json",
+    "test:shots": "npm run generate && npm run build:web && vitest run --config vitest.shots.config.ts"
   },
   "dependencies": {
     "ajv": "^8.17.1",
