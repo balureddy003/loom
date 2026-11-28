@@ -43,6 +43,15 @@ Five simulated reviewers (agency, offshore outsourcer, product studio, regulated
 - The Cloud boundary in `GOVERNANCE.md` conflicts with two reviewers who need audit export and tenancy in a self-hosted tier.
 - The vision headline oversells the supply chain for small firms. Consider leading with cost per accepted outcome.
 
+## Adopt-first review
+
+[adopt-extend-differentiate.md](adopt-extend-differentiate.md) proposes that Loom build only six model objects and adopt proven open source elsewhere. It conflicts with the current drafts in these places:
+
+- Schemas forbid extra fields, which blocks customization. A namespaced `extensions` field is the first RFC.
+- The custom JSON-RPC adapter host should become MCP-compatible.
+- The custom policy engine and hash-chained log should defer to Cedar or OPA and to in-toto with Sigstore.
+- Cost events should export as OpenTelemetry.
+
 ## Decisions waiting on a human
 
 1. **Sixth primitive.** Adopt Outcome Orders as a first-class primitive. Vision and architecture already assume yes.

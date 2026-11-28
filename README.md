@@ -27,7 +27,9 @@ The supply chain it models: Plan, Source, Commission, Assemble, Inspect, Package
 4. [docs/roadmap.md](docs/roadmap.md) and [docs/backlog.md](docs/backlog.md): phases, milestones, 60 backlog items
 5. [docs/community-blueprint.html](docs/community-blueprint.html): the market research and persona map behind it
 6. [docs/reviews/synthesis.md](docs/reviews/synthesis.md): simulated reviews from five types of software company, with the changes they point to
-7. [docs/reconciliation.md](docs/reconciliation.md): open conflicts between the above and decisions waiting on a human
+7. [docs/adopt-extend-differentiate.md](docs/adopt-extend-differentiate.md): what Loom adopts from open source, how it stays customizable, and what is uniquely its own
+8. [docs/experience/](docs/experience/README.md): five persona-level experience briefs and the visual-first design lifecycle (research, PRD, ARD), with templates in [docs/templates/](docs/templates/)
+9. [docs/reconciliation.md](docs/reconciliation.md): open conflicts between the above and decisions waiting on a human
 
 ## Repo map
 
