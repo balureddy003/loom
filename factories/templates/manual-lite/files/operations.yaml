@@ -1,4 +1,6 @@
 # Proposed spec extension (not yet in spec/schemas): operational settings, by convention.
+# Placeholders are quoted because an unquoted one is not valid YAML, and CI parses every YAML file under factories/.
+# integer and boolean placeholders lose their quotes on substitution, so paidOrders and wipLimit keep their types.
 kind: x-FactoryOperations
 specVersion: 0.1.0
 factory: "{{ id }}"
@@ -6,11 +8,11 @@ owner: "{{ owner }}"
 
 lifecycle:
   state: Commissioning
-  paidOrdersAllowed: {{ paidOrders }}
+  paidOrdersAllowed: "{{ paidOrders }}"
   note: "Move to In production only after the installation, operational and performance checks pass."
 
 wipLimits:
-  totalInProgressOrders: {{ wipLimit }}
+  totalInProgressOrders: "{{ wipLimit }}"
   perStation: { plan: 1, build: 1, inspect: 1, release: 1 }
 
 economics:

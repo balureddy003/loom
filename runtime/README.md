@@ -126,7 +126,7 @@ parameters:              # at most 12; types string, integer, boolean, enum; eve
 files: [factory.yaml]
 ```
 
-In a body file write `{{ name }}`. Quote it in YAML (`id: "{{ id }}"`) so the file stays valid YAML. Substitution is plain replacement of declared parameters, in one pass: no conditionals, no loops, no expressions, and a value is never rescanned. A placeholder for an undeclared name is an error, and so is a declared parameter that is never used or a listed file that is missing. A literal `{{ ... }}` therefore cannot appear in a body file.
+In a body file write `{{ name }}`. Quote it in YAML (`id: "{{ id }}"`) so the file stays valid YAML. A quoted placeholder is the rule, because an unquoted one is not valid YAML; for an **integer or boolean** parameter the quotes are dropped on substitution, so the file keeps its type (`paidOrdersAllowed: "{{ paidOrders }}"` becomes `paidOrdersAllowed: true`), while a string parameter keeps them (`id: "{{ id }}"`). Every YAML body file is parsed by a test, so this cannot quietly regress. Substitution is plain replacement of declared parameters, in one pass: no conditionals, no loops, no expressions, and a value is never rescanned. A placeholder for an undeclared name is an error, and so is a declared parameter that is never used or a listed file that is missing. A literal `{{ ... }}` therefore cannot appear in a body file.
 
 `extends` is allowed by the schema but reserved: `instantiate` refuses a template that sets it until order ord_000013.
 

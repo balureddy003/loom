@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
+import { parse as parseYaml } from "yaml";
 import { instantiate, validateTemplate } from "../bin/lib/template.mjs";
 import { readSnapshot } from "../src/reader/index.js";
 import { hashTree } from "./helpers.js";
@@ -86,6 +87,24 @@ describe("template validation (gate 2)", () => {
   });
 });
 
+describe("typed placeholders (review decision, 2026-11-28)", () => {
+  it("drops the quotes on an integer or boolean placeholder and keeps them on a string", () => {
+    const dir = makeTemplate(
+      { parameters: [param("a", "string", "one"), param("n", "integer", 3), param("b", "boolean", true)] },
+      { "x.yaml": 's: "{{ a }}"\ni: "{{ n }}"\nb: "{{ b }}"\nmixed: "limit {{ n }}"\n' },
+    );
+    const target = fresh("typed");
+    instantiate({ templateDir: dir, target });
+    const parsed = parseYaml(readFileSync(join(target, "x.yaml"), "utf8")) as Record<string, unknown>;
+    expect(parsed).toEqual({ s: "one", i: 3, b: true, mixed: "limit 3" });
+  });
+  it("a quoted placeholder that is not the whole scalar stays a string", () => {
+    const dir = makeTemplate({ parameters: [param("n", "integer", 3)] }, { "y.yaml": 'v: "{{ n }}x"\n' });
+    const target = fresh("mixed");
+    instantiate({ templateDir: dir, target });
+    expect(parseYaml(readFileSync(join(target, "y.yaml"), "utf8"))).toEqual({ v: "3x" });
+  });
+});
 describe("instantiate (gate 3)", () => {
   it("returns the written files, substitutes declared parameters and never rescans values", () => {
     const dir = makeTemplate({ parameters: [param("a", "string", "one"), param("n", "integer", 3), param("b", "boolean", true)] }, { "d/x.txt": "{{a}}|{{ n }}|{{  b }}|$&" });
@@ -263,5 +282,34 @@ describe("the template code stays local (gate 6)", () => {
   it("adds no dependency to package.json", () => {
     const pkg = JSON.parse(readFileSync(join(runtimeDir, "package.json"), "utf8")) as { dependencies: Record<string, string> };
     expect(Object.keys(pkg.dependencies).sort()).toEqual(["ajv", "ajv-formats", "fastify", "yaml"]);
+  });
+});
+describe("template YAML parses before substitution (the factories-yaml CI gate, run locally)", () => {
+  const walk = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+      const p = join(dir, e.name);
+      if (e.isDirectory()) return walk(p);
+      return /\.ya?ml$/.test(e.name) ? [p] : [];
+    });
+
+  it("every YAML file under factories/templates parses, as the factories-yaml CI gate requires", () => {
+    const root = join(repoRoot, "factories", "templates");
+    const files = walk(root);
+    expect(files.length).toBeGreaterThan(0);
+    const failures: string[] = [];
+    for (const f of files) {
+      try {
+        parseYaml(readFileSync(f, "utf8"));
+      } catch (e) {
+        failures.push(`${f}: ${(e as Error).message.split("\n")[0]}`);
+      }
+    }
+    expect(failures, failures.join("\n")).toEqual([]);
+  });
+
+  it("every instantiated YAML file parses too", () => {
+    const target = fresh("parse");
+    instantiate({ templateDir: manualLite, target });
+    for (const f of walk(target)) expect(() => parseYaml(readFileSync(f, "utf8")), f).not.toThrow();
   });
 });

@@ -15,6 +15,8 @@ const SCHEMA_PATH = resolve(dirname(fileURLToPath(import.meta.url)), "../../../s
 const MAX_FILE_BYTES = 1024 * 1024;
 const MAX_VALUE_CHARS = 200;
 const PLACEHOLDER = /\{\{([^{}]*)\}\}/g;
+/** A placeholder that is the whole of a double-quoted scalar, e.g. paidOrdersAllowed: "{{ paidOrders }}". */
+const QUOTED_PLACEHOLDER = /"\{\{\s*([A-Za-z][A-Za-z0-9]*)\s*\}\}"/g;
 const PARAM_NAME = /^[a-z][a-zA-Z0-9]*$/;
 
 export class TemplateError extends Error {
@@ -218,6 +220,13 @@ export function instantiate({ templateDir, target, params = {}, allowNonEmpty = 
     if (!allowNonEmpty && readdirSync(dest).length > 0) throw new TemplateError([`target ${dest} is not empty (pass allowNonEmpty to add files to it; existing files are still never overwritten)`]);
   }
 
+  const types = new Map((manifest.parameters ?? []).map((p) => [p.name, p.type]));
+  /** An integer or boolean parameter inside quotes is emitted unquoted, so the YAML keeps its type. Strings keep their quotes. */
+  const substitute = (text) =>
+    text
+      .replace(QUOTED_PLACEHOLDER, (whole, name) => (types.get(name) === "integer" || types.get(name) === "boolean" ? String(values.get(name)) : whole))
+      .replace(PLACEHOLDER, (_m, name) => values.get(name.trim()));
+
   const plan = [];
   const collisions = [];
   const linkProblems = [];
@@ -240,7 +249,7 @@ export function instantiate({ templateDir, target, params = {}, allowNonEmpty = 
         break;
       }
     }
-    const text = texts.get(file).replace(PLACEHOLDER, (_m, name) => values.get(name.trim()));
+    const text = substitute(texts.get(file));
     plan.push({ file, out, text });
   }
   if (linkProblems.length) throw new TemplateError(linkProblems);

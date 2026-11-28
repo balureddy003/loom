@@ -35,3 +35,8 @@ About 5.5 units spent (4.5 for the first build, 1.0 for the inspector fix) again
 - A failure part way through writing (for example disk full) can leave a partial target; there is no rollback.
 - Windows paths are not tested.
 - The parameter `id` is a free string today: instantiate does not enforce the factory id pattern and the approved schema is unchanged. `loom validate` on the output catches a bad id. Follow-up for ord_000013 (not a 009a change).
+## Review decisions (2026-11-28, before PR merge)
+
+- **Placeholders in YAML must be quoted.** An unquoted `{{ ... }}` is not valid YAML, and the `factories-yaml` CI job parses every YAML file under `factories/`, so the template's own body failed that gate. `operations.yaml` now quotes both placeholders and a test parses every YAML file under `factories/templates/` and every instantiated file locally.
+- **A quoted integer or boolean placeholder loses its quotes on substitution**, so the instantiated YAML keeps its type (`paidOrdersAllowed: "{{ paidOrders }}"` becomes `paidOrdersAllowed: true`). A string parameter keeps its quotes. Without this, the reader saw `totalInProgressOrders` as the string `"7"`. This is a small extension of "plain replacement" and was made during review of this PR, after the build.
+- **`loom validate` on a folder that holds a template still fails** (the manifest's `kind: factory` is not an instance kind, and the body still has placeholders). The README says to use `loom template validate`; the instantiated factory does pass `loom validate`. Whether to rename the manifest kind to `TemplateManifest` with a `creates: factory` field, or to skip template folders in the instance walk, is left for `ord_000013`.
