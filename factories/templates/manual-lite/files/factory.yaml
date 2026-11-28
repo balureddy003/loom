@@ -1,0 +1,38 @@
+# Instantiated from the manual-lite template. Conforms to spec/schemas/factory-template.schema.json.
+kind: FactoryTemplate
+specVersion: 0.1.0
+id: "{{ id }}"
+name: "{{ name }}"
+version: 0.1.0
+summary: "A manual-lite factory: files and conventions only, no runtime needed."
+productionMode: "{{ productionMode }}"
+
+workCenters:
+  - { id: builder,    kind: agent, adapter: claude-code, capacityPerWeek: 4 }
+  - { id: inspector,  kind: agent, adapter: claude-code, capacityPerWeek: 4 }
+  - { id: maintainer, kind: human, capacityPerWeek: 5 }
+
+stations:
+  - { id: plan,    name: Plan,    workCenter: maintainer }
+  - { id: build,   name: Build,   workCenter: builder }
+  - { id: inspect, name: Inspect, workCenter: inspector, gates: [acceptance-test] }
+  - { id: release, name: Release, workCenter: maintainer, gates: [human-review] }
+
+routing:
+  - { from: start,   to: plan }
+  - { from: plan,    to: build }
+  - { from: build,   to: inspect }
+  - { from: inspect, to: release, when: "verdict accept" }
+  - { from: inspect, to: build,   when: "verdict reject and iterations remain" }
+  - { from: release, to: done }
+
+contextPacks: [product-context]
+
+commissioning:
+  installation:
+    - "Context pack product-context is written for your product"
+    - "Tools and permissions the builder needs exist"
+  operational:
+    - "One dry-run order travels plan to release"
+  performance:
+    - "Pilot batch of 2 to 3 low-risk orders completed, yield and cost per accepted outcome recorded"

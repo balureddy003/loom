@@ -1,0 +1,24 @@
+# Template manifest (spec/schemas/template-manifest.schema.json). Written from the manual procedure in factories/README.md
+# ("Instantiate a factory") and shaped like factories/loom-core, but much smaller. Instantiate with:
+#   loom template instantiate manual-lite <target> --param id=my-factory
+kind: factory
+specVersion: 0.1.0
+name: manual-lite
+version: 0.1.0
+summary: "The smallest factory that follows the manual procedure: plan, build, inspect, release, one human maintainer, files only, Commissioning state."
+parameters:
+  - { name: id, type: string, default: my-factory, description: "Factory id; lowercase letters, digits and hyphens, 2 to 63 characters, starting with a letter." }
+  - { name: name, type: string, default: My Factory, description: "Human readable factory name." }
+  - { name: owner, type: string, default: "@owner", description: "GitHub handle that owns the context pack and the factory." }
+  - { name: productionMode, type: enum, default: make-to-order, values: [make-to-order, make-to-stock, hybrid], description: "How work is released to the line." }
+  - { name: wipLimit, type: integer, default: 2, description: "Orders in progress at once across the whole line." }
+  - { name: paidOrders, type: boolean, default: false, description: "Whether paid orders are allowed. Keep false until the three commissioning checks pass." }
+files:
+  - factory.yaml
+  - operations.yaml
+  - context/product-context.md
+  - orders/ledger.yaml
+  - README.md
+tests:
+  - "template validates with loom template validate"
+  - "instantiated with its defaults, the output passes loom validate"

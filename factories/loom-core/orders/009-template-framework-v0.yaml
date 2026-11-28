@@ -1,25 +1,27 @@
 # Conforms to spec/schemas/outcome-order.schema.json. Title, dependencies, loop and actuals are in orders/ledger.yaml.
-# Template framework v0 from docs/templates-framework.md. Price and ceiling are placeholder budget units until planned.
+# "009a": template manifest, validation and instantiate with the manual-lite template, from docs/templates-framework.md.
+# Split on 2026-11-28 (maintainer chose option A in 009-plan.md): extends, web-product-studio, saas-product-line and the swap test moved to ord_000013 (009b), which depends on this order.
+# Plain {{ name }} substitution, no new dependency (maintainer decision). Estimates: about 9 units (range 7 to 12) against ceiling 9. All are estimates.
+# Not ready: the manifest schema is a spec/ change; a human must approve it (see SPLIT DECISION in 009-plan.md). The schema lands in this order's PR, where a human approves it.
 kind: OutcomeOrder
 specVersion: 0.1.0
 id: ord_000009
 factory: loom-core
 catalogItem: implement-runtime-feature
 mode: make-to-order
-outcome: "Templates are a first-class part of the spec: a validated template manifest with typed parameters and extends, a command that instantiates a template into a valid factory, and three first-party templates that the interface can render without hard-coded factories."
+outcome: "Templates are a first-class part of the spec: a validated template manifest with typed parameters, a documented instantiate function and command that turn a template into a valid factory using plain parameter substitution, and one first-party template, manual-lite, that proves the path. Template composition (extends) and the other two templates are order ord_000013."
 acceptanceTest:
   gates:
-    - "A template manifest schema exists in spec/schemas with name, kind, version, summary, spec compatibility, typed parameters with defaults, extends and tests, with at least 2 valid and 2 invalid examples that `node spec/validate.mjs --examples` checks"
-    - "Validating a template fails when a parameter is declared but unused, used but undeclared, or a referenced file is missing, with a message naming the problem"
-    - "`loom template instantiate <template> <target> --param key=value` creates a factory in an empty temporary folder that `loom validate` accepts, and refuses to overwrite existing files"
-    - "A template can extend another and override a parameter, a station or a catalog item; a test proves the result is valid and the base template is unchanged"
-    - "Three first-party templates ship (manual-lite, web-product-studio, saas-product-line); a conformance test instantiates each and validates the result"
-    - "A test swaps the template and the interface's stations and catalog change, with no factory hard-coded in code"
-    - "No network calls; tests pass; the README documents authoring and instantiating a template"
+    - "A template manifest schema exists in spec/schemas with name, kind, version, summary, spec compatibility, typed parameters with defaults (string, integer, boolean, enum; at most 12), an extends field reserved for ord_000013, files and tests, with at least 2 valid and 2 invalid examples that `node spec/validate.mjs --examples` checks"
+    - "Validating a template fails, with a message naming the problem, when a parameter is declared but unused, used but undeclared, or a referenced file is missing"
+    - "The function `instantiate({ templateDir, target, params })` lives outside runtime/src, returns the list of files written, replaces plain {{ name }} placeholders of declared parameters only (no conditionals, loops or expressions; undeclared names are an error), and refuses before writing anything if any target file exists"
+    - "`loom template validate <dir>` and `loom template instantiate <template> <target> --param key=value` exist; instantiating manual-lite into an empty temporary folder yields a factory that `loom validate` accepts, and a second run exits 1 leaving every file unchanged"
+    - "A conformance test instantiates manual-lite with its defaults and validates the result"
+    - "No network calls and no new dependency; tests pass; the README documents authoring and instantiating a template"
   buyerSignoff: true
-price: { amount: 15, currency: XXX }
-costCeiling: { amount: 12, currency: XXX }
-sla: { maxCycleHours: 160 }
+price: { amount: 12, currency: XXX }
+costCeiling: { amount: 9, currency: XXX }
+sla: { maxCycleHours: 120 }
 warranty: { days: 30, remedy: rework }
 billOfContext:
   - { pack: product-context, version: 0.1.0 }

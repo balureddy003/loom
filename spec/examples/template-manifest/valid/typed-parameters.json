@@ -1,0 +1,15 @@
+{
+  "kind": "factory",
+  "specVersion": "0.1.0",
+  "name": "typed-parameters",
+  "version": "1.2.0",
+  "summary": "One parameter of each type.",
+  "parameters": [
+    { "name": "id", "type": "string", "default": "my-factory", "description": "Factory id." },
+    { "name": "ceiling", "type": "integer", "default": 10 },
+    { "name": "paidOrders", "type": "boolean", "default": false },
+    { "name": "mode", "type": "enum", "default": "make-to-order", "values": ["make-to-order", "make-to-stock", "hybrid"] }
+  ],
+  "files": ["factory.yaml", "operations.yaml"],
+  "tests": ["instantiated factory passes loom validate"]
+}

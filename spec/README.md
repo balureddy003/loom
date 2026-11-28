@@ -21,6 +21,7 @@ spec/
     harness-policy.schema.json     # permissions, sandbox, budgets, gates, observability
     cost-event.schema.json         # append-only cost record
     return-order.schema.json       # warranty/return claim and root cause
+    template-manifest.schema.json  # manifest of a template: typed parameters, body files, reserved extends (proposal)
 ```
 
 Planned (proposal): `event.schema.json` (envelope for the event log), `verification-gate`, `plan`, `release-package`, `adapter-manifest`, `supplier-scorecard`.

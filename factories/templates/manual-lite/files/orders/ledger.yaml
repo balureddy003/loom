@@ -1,0 +1,6 @@
+# Manual order ledger (proposed extension, kind x-OrderLedger). One entry per order file next to this one.
+kind: x-OrderLedger
+specVersion: 0.1.0
+factory: "{{ id }}"
+orders: []
+# state values: draft, ready, in-progress, in-inspection, accepted, returned, stopped
