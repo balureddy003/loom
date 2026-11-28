@@ -1,0 +1,35 @@
+name: Outcome Order
+description: Request an outcome from the loom-core factory
+title: "[order] "
+labels: ["order:draft"]
+body:
+  - type: input
+    id: outcome
+    attributes: { label: Outcome, description: "One sentence: what exists when this is done?" }
+    validations: { required: true }
+  - type: textarea
+    id: acceptance_test
+    attributes: { label: Acceptance test, description: "Checkable statements or commands. If it is not checkable, it is not an order." }
+    validations: { required: true }
+  - type: dropdown
+    id: catalog_ref
+    attributes:
+      label: Catalog entry
+      options: [implement-spec-schema, write-adr, add-adapter, implement-runtime-feature, improve-docs, add-factory-template, other]
+    validations: { required: true }
+  - type: input
+    id: price
+    attributes: { label: Price (budget units), description: "Placeholder units, see factories/loom-core/factory.yaml" }
+  - type: input
+    id: cost_ceiling
+    attributes: { label: Cost ceiling (budget units), description: "Work stops and asks when exceeded" }
+    validations: { required: true }
+  - type: input
+    id: sla
+    attributes: { label: SLA, placeholder: "5 working days" }
+  - type: input
+    id: warranty
+    attributes: { label: Warranty, placeholder: "30 days" }
+  - type: textarea
+    id: bill_of_context
+    attributes: { label: Bill of context, description: "Context Packs and docs the agent may read" }

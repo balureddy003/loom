@@ -1,0 +1,63 @@
+# Proposed spec (VerificationGate is "planned" in spec/README.md); field names are camelCase to match schemas.
+kind: x-VerificationGates
+specVersion: 0.1.0
+note: "CI implements the ones with ciJob set. Others are run manually by the inspector until the runtime exists."
+gates:
+  - id: schema-validity
+    appliesTo: ["spec/schemas/**"]
+    check: every schema parses as JSON and is a valid JSON Schema
+    ciJob: json-schemas
+    blocking: true
+  - id: examples
+    appliesTo: ["spec/examples/**"]
+    check: valid examples validate, invalid examples fail
+    ciJob: null   # TODO add when spec/examples exists
+    blocking: true
+  - id: factory-yaml
+    appliesTo: ["factories/**"]
+    check: all YAML parses; referenced files exist
+    ciJob: factories-yaml
+    blocking: true
+  - id: frontmatter
+    appliesTo: ["factories/**/context/*.md", ".claude/**/*.md"]
+    check: frontmatter present and parses
+    ciJob: factories-yaml
+    blocking: true
+  - id: link-check
+    appliesTo: ["**/*.md"]
+    check: relative links resolve
+    ciJob: markdown-links
+    blocking: false
+  - id: docs-lint
+    appliesTo: ["**/*.md"]
+    check: one H1, no empty headings, no TODO without issue
+    ciJob: null
+    blocking: false
+  - id: acceptance-test
+    appliesTo: ["orders"]
+    check: the order's acceptance_test evidence is in the PR
+    ciJob: null
+    performedBy: inspector
+    blocking: true
+  - id: cost-note
+    appliesTo: ["pull requests"]
+    check: PR template cost section filled
+    ciJob: null
+    performedBy: inspector
+    blocking: true
+  - id: wip-limit
+    appliesTo: ["orders"]
+    check: in-progress orders and per-station counts are within operations.yaml wipLimits
+    ciJob: null
+    performedBy: planner
+    blocking: true
+  - id: human-review-spec
+    appliesTo: ["spec/**"]
+    check: CODEOWNERS review approved
+    mechanism: GitHub branch protection plus CODEOWNERS
+    blocking: true
+  - id: human-review-policy
+    appliesTo: ["factories/loom-core/policy/**", ".github/**", ".claude/settings.json"]
+    check: CODEOWNERS review approved
+    mechanism: GitHub branch protection plus CODEOWNERS
+    blocking: true

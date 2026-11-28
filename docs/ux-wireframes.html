@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Loom UX wireframes</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --bg:#f5f6f9; --surface:#ffffff; --surface2:#eceef4; --line:#d8dce8;
+  --fg:#161a2b; --muted:#5a6078;
+  --thread:#4b3fe0; --weft:#e0573b;
+  --ok:#1f8a5b; --warn:#b7791f; --stop:#c4302b; --info:#1d6fa5;
+  --f-display:'Bricolage Grotesque','Inter',system-ui,sans-serif;
+  --f-body:'Inter',system-ui,-apple-system,sans-serif;
+  --f-mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1020; --surface:#171a30; --surface2:#1f2340; --line:#2c3158;
+  --fg:#eceefa; --muted:#9aa0c4; --thread:#8e86ff; --weft:#ff8062;
+  --ok:#4fc995; --warn:#e3b04f; --stop:#ff7b72; --info:#6cb6f2; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1020; --surface:#171a30; --surface2:#1f2340; --line:#2c3158;
+  --fg:#eceefa; --muted:#9aa0c4; --thread:#8e86ff; --weft:#ff8062;
+  --ok:#4fc995; --warn:#e3b04f; --stop:#ff7b72; --info:#6cb6f2; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 var(--f-body)}
+h1,h2,h3{font-family:var(--f-display);line-height:1.2;margin:0}
+h1{font-size:28px} h2{font-size:22px} h3{font-size:16px}
+.mono{font-family:var(--f-mono);font-size:13px}
+.num{font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)} .small{font-size:13px}
+header.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:16px;border-bottom:1px solid var(--line);background:var(--surface)}
+.brand{font-family:var(--f-display);font-weight:700;font-size:20px}
+.brand i{font-style:normal;color:var(--thread)} .brand b{color:var(--weft)}
+.shell{display:grid;grid-template-columns:200px 1fr;min-height:calc(100vh - 70px)}
+nav.rail{background:var(--surface);border-right:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:4px}
+nav.rail button{all:unset;cursor:pointer;padding:8px 12px;border-radius:8px;color:var(--muted);display:flex;align-items:center;gap:8px;min-height:32px}
+nav.rail button:hover{background:var(--surface2);color:var(--fg)}
+nav.rail button[aria-current="page"]{background:var(--surface2);color:var(--thread);font-weight:600}
+nav.rail .sep{height:1px;background:var(--line);margin:8px 0}
+nav.rail .ico{width:10px;height:10px;border-radius:3px;border:2px solid currentColor;flex:none}
+button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--thread);outline-offset:2px}
+main{padding:24px;max-width:1100px;width:100%}
+.screen{display:none} .screen.on{display:block}
+.note{background:var(--surface2);border:1px dashed var(--line);border-radius:10px;padding:10px 14px;margin:12px 0 20px;color:var(--muted)}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid currentColor}
+.ex{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:1px 6px;margin-left:8px;vertical-align:middle}
+.ok{color:var(--ok)} .warn{color:var(--warn)} .stop{color:var(--stop)} .info{color:var(--info)} .mut{color:var(--muted)}
+.grid{display:grid;gap:16px} .g2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))} .g3{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))} .g4{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h3{margin-bottom:8px}
+.kpi{font-family:var(--f-display);font-size:32px;font-weight:700;line-height:1.1}
+.bar{height:10px;background:var(--surface2);border-radius:6px;overflow:hidden;position:relative}
+.bar>span{display:block;height:100%;background:var(--thread)}
+.bar.okb>span{background:var(--ok)} .bar.wb>span{background:var(--warn)} .bar.sb>span{background:var(--stop)}
+.ceil{position:absolute;right:0;top:-2px;bottom:-2px;width:2px;background:var(--fg)}
+.ribbon{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:6px}
+.stage{border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--surface);cursor:pointer;text-align:left;font:inherit;color:inherit}
+.stage:hover{border-color:var(--thread)}
+.stage .n{font-family:var(--f-display);font-size:20px;font-weight:700}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--muted)}
+.dot.ok{background:var(--ok)} .dot.warn{background:var(--warn)} .dot.stop{background:var(--stop)} .dot.info{background:var(--info)}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
+tr.click{cursor:pointer} tr.click:hover{background:var(--surface2)}
+.btn{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:8px 14px;border-radius:8px;cursor:pointer;min-height:36px}
+.btn.pri{background:var(--thread);border-color:var(--thread);color:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn.pri{color:#0e1020}}
+:root[data-theme="dark"] .btn.pri{color:#0e1020}
+.btn.dng{border-color:var(--stop);color:var(--stop)}
+.btn.sm{padding:4px 10px;min-height:28px;font-size:13px}
+.line{display:flex;gap:6px;align-items:stretch;overflow-x:auto;padding-bottom:6px}
+.st{flex:1 0 130px;border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:10px;position:relative}
+.st.run{border-color:var(--weft)}
+.st.run::after{content:"";position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--weft);animation:pulse 1.6s ease-in-out infinite}
+.st.blk{border-color:var(--stop)}
+@keyframes pulse{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.st.run::after{animation:none}}
+.banner{border:1px solid var(--stop);color:var(--stop);background:var(--surface);border-left-width:6px;border-radius:8px;padding:10px 14px;margin-bottom:16px}
+.cmd{background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-family:var(--f-mono);font-size:13px;display:inline-block;margin:4px 0}
+.chk{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--line)}
+.ring{--p:72;width:96px;height:96px;border-radius:50%;background:conic-gradient(var(--thread) calc(var(--p)*1%),var(--surface2) 0);display:grid;place-items:center;flex:none}
+.ring>div{width:72px;height:72px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font-family:var(--f-display);font-weight:700;font-size:24px}
+.row{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.spread{justify-content:space-between}
+.scatter{position:relative;height:200px;border-left:2px solid var(--line);border-bottom:2px solid var(--line);margin:8px 0 4px 8px}
+.scatter i{position:absolute;width:10px;height:10px;border-radius:50%;background:var(--thread)}
+.scatter i.bad{background:var(--stop)}
+.scatter .diag{position:absolute;left:0;right:0;bottom:0;top:0;border-top:1px dashed var(--muted);transform-origin:bottom left;transform:rotate(-45deg) scaleX(1.41);width:70%;height:0}
+@media (max-width:760px){
+  .shell{grid-template-columns:1fr}
+  nav.rail{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}
+  nav.rail .sep{display:none} nav.rail button{white-space:nowrap}
+  main{padding:16px}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><i>Lo</i><b>o</b><i>m</i> <span class="muted small" style="font-weight:400">wireframes, low fidelity</span></div>
+  <div class="row small muted">
+    <span>All figures are examples.</span>
+    <button class="btn sm" id="theme" type="button">Toggle theme</button>
+  </div>
+</header>
+<div class="shell">
+<nav class="rail" aria-label="Wireframe screens">
+  <button type="button" data-go="tower" aria-current="page"><span class="ico"></span>Control tower</button>
+  <button type="button" data-go="floor"><span class="ico"></span>Factory floor</button>
+  <button type="button" data-go="order"><span class="ico"></span>Order detail</button>
+  <button type="button" data-go="catalog"><span class="ico"></span>Outcome Catalog</button>
+  <div class="sep"></div>
+  <button type="button" data-go="context"><span class="ico"></span>Context Pack</button>
+  <button type="button" data-go="econ"><span class="ico"></span>Economics</button>
+</nav>
+<main id="main" tabindex="-1">
+
+<!-- CONTROL TOWER -->
+<section class="screen on" id="tower" aria-labelledby="h-tower">
+  <div class="row spread"><h1 id="h-tower">Control tower <span class="ex">Example</span></h1>
+    <span class="muted small mono">.loom/factory.yml</span></div>
+  <div class="note">Purpose: one glance at the whole supply chain. Click a stage, an order, or the stop banner.</div>
+  <div class="banner" role="alert"><strong>Stop-the-line:</strong> Assemble station paused. Pass rate 54% over last 10 runs (limit 60%). <button class="btn sm dng" data-go="floor" type="button">Open factory floor</button></div>
+  <h3>Supply chain</h3>
+  <div class="ribbon" style="margin:8px 0 20px">
+    <button class="stage" data-go="catalog" type="button"><span class="small muted">Plan</span><div class="n">3</div><span class="dot ok"></span><span class="small">ok</span></button>
+    <button class="stage" data-go="context" type="button"><span class="small muted">Source</span><div class="n">5</div><span class="dot warn"></span><span class="small">2 stale</span></button>
+    <button class="stage" data-go="floor" type="button"><span class="small muted">Commission</span><div class="n">1</div><span class="dot ok"></span><span class="small">ok</span></button>
+    <button class="stage" data-go="floor" type="button"><span class="small muted">Assemble</span><div class="n">4</div><span class="dot stop"></span><span class="small">stopped</span></button>
+    <button class="stage" data-go="floor" type="button"><span class="small muted">Inspect</span><div class="n">2</div><span class="dot info"></span><span class="small">running</span></button>
+    <button class="stage" data-go="order" type="button"><span class="small muted">Deliver</span><div class="n">6</div><span class="dot ok"></span><span class="small">ok</span></button>
+    <button class="stage" data-go="order" type="button"><span class="small muted">Return</span><div class="n">1</div><span class="dot warn"></span><span class="small">1 open</span></button>
+    <button class="stage" data-go="econ" type="button"><span class="small muted">Service</span><div class="n">0</div><span class="dot"></span><span class="small">idle</span></button>
+  </div>
+  <div class="grid g4" style="margin-bottom:16px">
+    <div class="card"><div class="small muted">Open orders</div><div class="kpi num">14</div></div>
+    <div class="card"><div class="small muted">Margin, 30 days</div><div class="kpi num ok">38%</div></div>
+    <div class="card"><div class="small muted">First-pass yield</div><div class="kpi num">71%</div></div>
+    <div class="card"><div class="small muted">Needs a human</div><div class="kpi num warn">3</div></div>
+  </div>
+  <div class="grid g2">
+    <div class="card"><h3>Needs a human</h3>
+      <table><tbody>
+        <tr class="click" data-go="order"><td class="mono">ord_041</td><td>Approve acceptance test</td><td><span class="tag warn">Waiting</span></td></tr>
+        <tr class="click" data-go="order"><td class="mono">ord_038</td><td>Near cost ceiling (88%)</td><td><span class="tag warn">Near ceiling</span></td></tr>
+        <tr class="click" data-go="order"><td class="mono">ord_033</td><td>Return requested</td><td><span class="tag stop">Returned</span></td></tr>
+      </tbody></table></div>
+    <div class="card"><h3>Cost versus ceiling, open orders</h3>
+      <div class="small muted">ord_041</div><div class="bar"><span style="width:22%"></span><i class="ceil"></i></div>
+      <div class="small muted" style="margin-top:8px">ord_038</div><div class="bar wb"><span style="width:88%"></span><i class="ceil"></i></div>
+      <div class="small muted" style="margin-top:8px">ord_036</div><div class="bar"><span style="width:41%"></span><i class="ceil"></i></div>
+      <p class="small muted">Black tick marks the ceiling.</p></div>
+  </div>
+  <p class="small muted">First-run state: ghosted ribbon and one card, "No factory yet. Run <span class="cmd">loom init</span>".</p>
+</section>
+
+<!-- FACTORY FLOOR -->
+<section class="screen" id="floor" aria-labelledby="h-floor">
+  <div class="row spread"><h1 id="h-floor">Factory floor <span class="ex">Example</span></h1>
+    <button class="btn dng" type="button" id="stopbtn">Stop the line</button></div>
+  <div class="note">Stations in line order. WIP is shown against its limit. A pulsing dot marks the active loop iteration.</div>
+  <div id="stopmsg" class="banner" role="alert" hidden><strong>Line stopped.</strong> Reason required in the real UI. <button class="btn sm" id="resume" type="button">Resume</button></div>
+  <div class="line">
+    <div class="st"><strong>Plan</strong><div class="small muted">human</div><div class="small num">WIP 2 / 5</div><div class="bar"><span style="width:40%"></span></div><div class="small ok">Running</div></div>
+    <div class="st run"><strong>Source</strong><div class="small muted">agent: research</div><div class="small num">WIP 3 / 4</div><div class="bar"><span style="width:75%"></span></div><div class="small info">Running, loop 2 of 5</div></div>
+    <div class="st blk"><strong>Assemble</strong><div class="small muted">agent: code</div><div class="small num">WIP 4 / 4</div><div class="bar sb"><span style="width:100%"></span></div><div class="small stop">Stopped, yield 54%</div></div>
+    <div class="st"><strong>Inspect</strong><div class="small muted">agent + CI</div><div class="small num">WIP 2 / 6</div><div class="bar"><span style="width:33%"></span></div><div class="small info">Running</div></div>
+    <div class="st"><strong>Package</strong><div class="small muted">agent</div><div class="small num">WIP 0 / 3</div><div class="bar"><span style="width:0"></span></div><div class="small mut">Idle</div></div>
+    <div class="st"><strong>Deliver</strong><div class="small muted">human gate</div><div class="small num">WIP 1 / 2</div><div class="bar"><span style="width:50%"></span></div><div class="small warn">Waiting for human</div></div>
+  </div>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card"><h3>Assemble station detail</h3>
+      <table><tbody>
+        <tr><td class="muted">Harness policy</td><td class="mono">policy/code-strict.yml</td></tr>
+        <tr><td class="muted">Sandbox</td><td>Isolated container, no network</td></tr>
+        <tr><td class="muted">Context Pack</td><td><a href="#" data-go="context">repo-core v14, score 72</a></td></tr>
+        <tr><td class="muted">Cycle time (median)</td><td class="num">11 min</td></tr>
+        <tr><td class="muted">Stop rule</td><td>Yield below 60% over 10 runs</td></tr>
+      </tbody></table></div>
+    <div class="card"><h3>Likely cause</h3>
+      <p>6 of 8 failures cite missing build instructions. Context Pack freshness is low.</p>
+      <button class="btn pri" data-go="context" type="button">Fix context</button>
+      <div><span class="cmd">loom station show assemble</span></div></div>
+  </div>
+  <p class="small muted">First-run state: an empty line with one suggested station per stage and a "Commission this line" button.</p>
+</section>
+
+<!-- ORDER DETAIL -->
+<section class="screen" id="order" aria-labelledby="h-order">
+  <div class="row spread"><div><div class="mono muted">ord_038 <span class="ex">Example</span></div><h1 id="h-order">Fix login redirect loop</h1></div>
+    <span class="tag info">Inspecting</span></div>
+  <div class="note">The contract and the receipt for one outcome. Cost and acceptance are always on screen.</div>
+  <div class="grid g3" style="margin-bottom:16px">
+    <div class="card"><div class="small muted">Price</div><div class="kpi num">$240</div><div class="small muted">Margin now 71%</div></div>
+    <div class="card"><div class="small muted">Cost vs ceiling</div><div class="kpi num warn">$10.60 <span class="small muted">of $12.00</span></div>
+      <div class="bar wb" role="meter" aria-valuenow="88" aria-valuemin="0" aria-valuemax="100" aria-label="Cost 88 percent of ceiling"><span style="width:88%"></span><i class="ceil"></i></div></div>
+    <div class="card"><div class="small muted">SLA and warranty</div><div class="kpi num">6h 10m</div><div class="small muted">left, then 14 day warranty</div></div>
+  </div>
+  <div class="grid g2">
+    <div class="card"><h3>Acceptance tests</h3>
+      <div class="chk"><span class="ok">Pass</span><span>Visiting /login while signed in redirects to /home once</span></div>
+      <div class="chk"><span class="ok">Pass</span><span>No redirect loop on expired session</span></div>
+      <div class="chk"><span class="ok">Pass</span><span>Existing auth tests stay green</span></div>
+      <div class="chk"><span class="stop">Fail</span><span>Mobile Safari cookie case, rerun 2 of 5</span></div>
+      <div style="margin-top:12px" class="row"><button class="btn pri" type="button">Accept outcome</button><button class="btn" type="button">Request rework</button><button class="btn dng" type="button">Stop the line</button></div>
+      <div><span class="cmd">loom order accept ord_038</span></div></div>
+    <div class="card"><h3>Cost by stage</h3>
+      <div class="small">Source $0.90</div><div class="bar"><span style="width:8%"></span></div>
+      <div class="small" style="margin-top:6px">Assemble $7.20</div><div class="bar"><span style="width:68%"></span></div>
+      <div class="small" style="margin-top:6px">Inspect $2.50</div><div class="bar"><span style="width:24%"></span></div>
+      <h3 style="margin-top:16px">Provenance</h3>
+      <table><tbody>
+        <tr><td class="muted">Context Pack</td><td class="mono">repo-core v14</td></tr>
+        <tr><td class="muted">Model</td><td class="mono">model-a, 38k tokens</td></tr>
+        <tr><td class="muted">Prompt hash</td><td class="mono">9f2c1e</td></tr>
+        <tr><td class="muted">Human approvals</td><td>1 (acceptance test)</td></tr>
+      </tbody></table></div>
+  </div>
+  <p class="small muted">First-run state: draft order with the acceptance test field focused: "Write one check a stranger could run."</p>
+</section>
+
+<!-- CATALOG -->
+<section class="screen" id="catalog" aria-labelledby="h-cat">
+  <div class="row spread"><h1 id="h-cat">Outcome Catalog <span class="ex">Example</span></h1><button class="btn pri" type="button" id="newq">Build a quote</button></div>
+  <div class="note">Priced, repeatable outcomes. Observed cost is shown next to price so margin is never a guess.</div>
+  <div class="grid g3">
+    <div class="card"><h3>Fix a bug to green CI</h3><div class="kpi num">$240</div>
+      <div class="small muted">Ceiling $12 · SLA 8h · Warranty 14d</div>
+      <div class="small" style="margin-top:8px">Cost P50 $4.10 · P90 $9.40 (12 runs)</div>
+      <div class="small ok">Yield 83% · Margin 96% at P50</div></div>
+    <div class="card"><h3>Landing page, shipped</h3><div class="kpi num">$600</div>
+      <div class="small muted">Ceiling $40 · SLA 2d · Warranty 30d</div>
+      <div class="small" style="margin-top:8px">Cost P50 $18 · P90 $33 (7 runs)</div>
+      <div class="small warn">Yield 64% · watch rework</div></div>
+    <div class="card"><h3>Weekly metrics report</h3><div class="kpi num">$90</div>
+      <div class="small muted">Ceiling $15 · SLA 24h · Warranty 7d</div>
+      <div class="small" style="margin-top:8px">Cost P50 $6 · P90 $16 (30 runs)</div>
+      <div class="small stop">P90 above ceiling on 14% of orders</div></div>
+  </div>
+  <div class="card" id="quote" style="margin-top:16px" hidden>
+    <h3>Quote builder</h3>
+    <div class="row"><label>Item <select><option>Fix a bug to green CI</option></select></label>
+    <label>Quantity <input type="number" value="3" min="1" style="width:64px"></label>
+    <label>Price each <input type="number" value="240" style="width:80px"></label></div>
+    <p class="num">Price $720 · predicted cost P50 $12.30, P90 $28.20 · margin band 96% to 96%</p>
+    <div class="bar okb"><span style="width:96%"></span></div>
+    <div style="margin-top:12px"><button class="btn pri" type="button">Send quote</button> <span class="cmd">loom catalog quote fix-bug --qty 3</span></div>
+  </div>
+  <p class="small muted">First-run state: three starter items from the marketplace with one-click adopt.</p>
+</section>
+
+<!-- CONTEXT -->
+<section class="screen" id="context" aria-labelledby="h-ctx">
+  <div class="row spread"><h1 id="h-ctx">Context Pack: repo-core <span class="ex">Example</span></h1><span class="cmd">loom context score</span></div>
+  <div class="note">Is the context good enough before money is spent? Score is 0 to 100 with five sub-scores.</div>
+  <div class="grid g2">
+    <div class="card"><div class="row"><div class="ring" style="--p:72" role="img" aria-label="Score 72 of 100"><div class="num">72</div></div>
+      <div><h3>Needs work</h3><div class="small muted">Ship threshold: 75. Version v14.</div><div class="small">Passing runs rise from 48% to 81% when score is above 75 (based on 40 runs).</div></div></div>
+      <div style="margin-top:16px">
+        <div class="small">Coverage 80</div><div class="bar"><span style="width:80%"></span></div>
+        <div class="small" style="margin-top:6px">Freshness 51</div><div class="bar wb"><span style="width:51%"></span></div>
+        <div class="small" style="margin-top:6px">Specificity 78</div><div class="bar"><span style="width:78%"></span></div>
+        <div class="small" style="margin-top:6px">Consistency 85</div><div class="bar"><span style="width:85%"></span></div>
+        <div class="small" style="margin-top:6px">Size fit 70</div><div class="bar"><span style="width:70%"></span></div>
+      </div></div>
+    <div class="card"><h3>Fix these first</h3>
+      <table><thead><tr><th>Gap</th><th>Impact</th><th></th></tr></thead><tbody>
+        <tr><td>Build and test instructions missing</td><td class="stop">High</td><td><button class="btn sm" type="button">Open file</button></td></tr>
+        <tr><td>docs/auth.md not updated in 190 days</td><td class="warn">Medium</td><td><button class="btn sm" type="button">Refresh</button></td></tr>
+        <tr><td>Glossary lacks 4 domain terms</td><td class="warn">Medium</td><td><button class="btn sm" type="button">Add terms</button></td></tr>
+      </tbody></table>
+      <p class="small muted">Token footprint: 14k of 24k budget.</p></div>
+  </div>
+  <p class="small muted">First-run state: a single "Score your repo" action; first result in under 60 seconds.</p>
+</section>
+
+<!-- ECONOMICS -->
+<section class="screen" id="econ" aria-labelledby="h-econ">
+  <div class="row spread"><h1 id="h-econ">Economics <span class="ex">Example</span></h1><span class="cmd">loom cost --by stage</span></div>
+  <div class="note">Cost per accepted outcome, margin, and yield. Rework is counted as cost against the order.</div>
+  <div class="grid g4" style="margin-bottom:16px">
+    <div class="card"><div class="small muted">Cost per accepted outcome</div><div class="kpi num">$7.80</div><div class="small ok">down 12% vs prior 30 days</div></div>
+    <div class="card"><div class="small muted">Margin</div><div class="kpi num ok">38%</div></div>
+    <div class="card"><div class="small muted">Yield</div><div class="kpi num">71%</div><div class="small muted">accepted / started</div></div>
+    <div class="card"><div class="small muted">Ceiling breaches</div><div class="kpi num warn">4</div></div>
+  </div>
+  <div class="grid g2">
+    <div class="card"><h3>Cost by stage</h3>
+      <div class="small">Source 9%</div><div class="bar"><span style="width:9%"></span></div>
+      <div class="small" style="margin-top:6px">Assemble 54%</div><div class="bar"><span style="width:54%"></span></div>
+      <div class="small" style="margin-top:6px">Inspect 21%</div><div class="bar"><span style="width:21%"></span></div>
+      <div class="small" style="margin-top:6px">Rework 16%</div><div class="bar sb"><span style="width:16%"></span></div>
+      <p class="small muted">Table view available for every chart.</p></div>
+    <div class="card"><h3>Price versus P90 cost, per catalog item</h3>
+      <div class="scatter" role="img" aria-label="Scatter of price against P90 cost for three catalog items; weekly metrics report sits above break-even">
+        <i style="left:80%;bottom:6%"></i><i style="left:45%;bottom:18%"></i><i class="bad" style="left:12%;bottom:22%"></i>
+      </div>
+      <div class="small muted">Horizontal: price. Vertical: P90 cost. Red: P90 above 15% of price, review pricing.</div>
+      <button class="btn sm" data-go="catalog" type="button">Reprice in catalog</button></div>
+  </div>
+  <div class="card" style="margin-top:16px"><h3>Orders</h3>
+    <table><thead><tr><th>Order</th><th>Item</th><th class="num">Cost</th><th class="num">Price</th><th>Margin</th></tr></thead><tbody>
+      <tr class="click" data-go="order"><td class="mono">ord_038</td><td>Fix a bug</td><td class="num">$10.60</td><td class="num">$240</td><td class="ok">96%</td></tr>
+      <tr class="click" data-go="order"><td class="mono">ord_036</td><td>Landing page</td><td class="num">$19.40</td><td class="num">$600</td><td class="ok">97%</td></tr>
+      <tr class="click" data-go="order"><td class="mono">ord_029</td><td>Weekly metrics</td><td class="num">$17.20</td><td class="num">$90</td><td class="warn">81%</td></tr>
+    </tbody></table></div>
+  <p class="small muted">First-run state: needs one finished order; until then shows the formula and a simulated example.</p>
+</section>
+
+</main>
+</div>
+<script>
+(function(){
+  var screens=document.querySelectorAll('.screen'), btns=document.querySelectorAll('nav.rail button');
+  function go(id){
+    screens.forEach(function(s){s.classList.toggle('on',s.id===id)});
+    btns.forEach(function(b){ if(b.dataset.go===id){b.setAttribute('aria-current','page')}else{b.removeAttribute('aria-current')}});
+    try{history.replaceState(null,'','#'+id)}catch(e){}
+    var m=document.getElementById('main'); m.focus({preventScroll:true}); window.scrollTo(0,0);
+  }
+  document.addEventListener('click',function(e){
+    var t=e.target.closest('[data-go]'); if(t){e.preventDefault();go(t.dataset.go)}
+  });
+  var h=(location.hash||'').slice(1); if(h&&document.getElementById(h)) go(h);
+  var stop=document.getElementById('stopbtn'), msg=document.getElementById('stopmsg');
+  stop.addEventListener('click',function(){msg.hidden=false});
+  document.getElementById('resume').addEventListener('click',function(){msg.hidden=true});
+  document.getElementById('newq').addEventListener('click',function(){document.getElementById('quote').hidden=false});
+  document.getElementById('theme').addEventListener('click',function(){
+    var r=document.documentElement, dark=r.dataset.theme==='dark' || (!r.dataset.theme && matchMedia('(prefers-color-scheme:dark)').matches);
+    r.dataset.theme=dark?'light':'dark';
+  });
+})();
+</script>
+</body>
+</html>

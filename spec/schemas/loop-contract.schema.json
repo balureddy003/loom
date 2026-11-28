@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loom.dev/schemas/v1/loop-contract.schema.json",
+  "title": "Loop Contract",
+  "description": "A plan-act-critique-improve loop with an owner, entry and exit criteria, budgets, and metrics. The scheduler/loop runner executes it; the harness enforces the policy it references.",
+  "type": "object",
+  "required": ["kind", "specVersion", "id", "owner", "phases", "exit", "budget"],
+  "additionalProperties": false,
+  "properties": {
+    "kind": { "const": "LoopContract" },
+    "specVersion": { "type": "string" },
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,62}$" },
+    "owner": { "type": "string" },
+    "purpose": { "type": "string" },
+    "trigger": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "type": "string", "enum": ["order-station", "schedule", "event", "manual"] },
+        "station": { "type": "string" },
+        "cron": { "type": "string" },
+        "event": { "type": "string" }
+      },
+      "required": ["type"]
+    },
+    "phases": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": ["name", "actor"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "enum": ["plan", "act", "critique", "improve"] },
+          "actor": { "type": "string", "description": "Work center id or adapter id." },
+          "policy": { "type": "string", "description": "Harness policy id." },
+          "contextPacks": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "exit": {
+      "type": "object",
+      "required": ["gates"],
+      "additionalProperties": false,
+      "properties": {
+        "gates": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+        "onFail": { "type": "string", "enum": ["iterate", "escalate", "stop-the-line"], "default": "iterate" }
+      }
+    },
+    "budget": {
+      "type": "object",
+      "required": ["maxIterations"],
+      "additionalProperties": false,
+      "properties": {
+        "maxIterations": { "type": "integer", "minimum": 1 },
+        "maxCostUsd": { "type": "number", "minimum": 0 },
+        "maxWallMinutes": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "metrics": { "type": "array", "items": { "type": "string", "enum": ["first-pass-yield", "iterations", "cost-per-accepted-outcome", "cycle-time", "escape-rate"] } }
+  },
+  "examples": [
+    {
+      "kind": "LoopContract",
+      "specVersion": "0.1.0",
+      "id": "build-loop",
+      "owner": "role:tech-lead",
+      "trigger": { "type": "order-station", "station": "build" },
+      "phases": [
+        { "name": "plan", "actor": "coders", "contextPacks": ["loom-core-architecture"] },
+        { "name": "act", "actor": "coders", "policy": "default-build" },
+        { "name": "critique", "actor": "reviewers" }
+      ],
+      "exit": { "gates": ["tests-pass", "review-approved"], "onFail": "iterate" },
+      "budget": { "maxIterations": 4, "maxCostUsd": 8, "maxWallMinutes": 90 },
+      "metrics": ["first-pass-yield", "cost-per-accepted-outcome"]
+    }
+  ]
+}

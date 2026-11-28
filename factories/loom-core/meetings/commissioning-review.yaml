@@ -1,0 +1,22 @@
+# Conforms to spec/schemas/meeting-template.schema.json.
+# Purpose: Decide if a lifecycle check passes. Write back: operations.yaml lifecycle.checks and state, docs/commissioning/YYYY-MM-DD.md.
+kind: MeetingTemplate
+specVersion: 0.1.0
+id: commissioning-review
+cadence: ad-hoc
+durationMinutes: 60
+participants:
+  roles: [maintainer]
+  allowedAgents: [inspector, planner]
+contextRules:
+  load: [factory.yaml, operations.yaml, policy/, pilot batch orders, CI results, cost notes]
+  maxSensitivity: internal
+  recording: forbidden
+agenda:
+  - { item: Walk each check criterion with evidence, minutes: 30 }
+  - { item: Pilot yield and cost review, minutes: 15 }
+  - { item: "Pass, fail or retry decision", minutes: 15 }
+requiredOutputs: [decisions, risks, order-changes]
+writeBack:
+  targets: [doc, orders]
+  requiresHumanApproval: true

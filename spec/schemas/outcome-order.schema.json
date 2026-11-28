@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loom.dev/schemas/v1/outcome-order.schema.json",
+  "title": "Outcome Order",
+  "description": "A purchase of an outcome rather than effort: what must be true, how it is tested, the price, the cost ceiling, the SLA and warranty, and the bill of context. The current status is a projection of the event log; the file records the latest snapshot.",
+  "type": "object",
+  "required": ["kind", "specVersion", "id", "factory", "outcome", "acceptanceTest", "price", "costCeiling", "status"],
+  "additionalProperties": false,
+  "properties": {
+    "kind": { "const": "OutcomeOrder" },
+    "specVersion": { "type": "string" },
+    "id": { "type": "string", "pattern": "^ord_[0-9a-z]{6,}$" },
+    "factory": { "type": "string" },
+    "catalogItem": { "type": "string", "description": "Outcome Catalog entry id, if ordered from the catalog." },
+    "mode": { "type": "string", "enum": ["make-to-order", "make-to-stock"], "default": "make-to-order" },
+    "outcome": { "type": "string", "description": "Plain-language statement of the result the buyer wants." },
+    "acceptanceTest": {
+      "type": "object",
+      "required": ["gates"],
+      "additionalProperties": false,
+      "properties": {
+        "description": { "type": "string" },
+        "gates": { "type": "array", "minItems": 1, "items": { "type": "string" }, "description": "Verification gate ids evaluated at final inspection." },
+        "buyerSignoff": { "type": "boolean", "default": true }
+      }
+    },
+    "price": { "$ref": "#/$defs/money" },
+    "costCeiling": { "$ref": "#/$defs/money" },
+    "sla": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "dueBy": { "type": "string", "format": "date-time" },
+        "maxCycleHours": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "warranty": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "days": { "type": "integer", "minimum": 0 },
+        "remedy": { "type": "string", "enum": ["rework", "refund", "credit"] }
+      }
+    },
+    "billOfContext": {
+      "type": "array",
+      "description": "Context pack versions this order is allowed to consume.",
+      "items": { "type": "object", "required": ["pack", "version"], "additionalProperties": false, "properties": { "pack": { "type": "string" }, "version": { "type": "string" } } }
+    },
+    "status": { "type": "string", "enum": ["quoted", "accepted", "in-production", "inspecting", "delivered", "accepted-by-buyer", "returned", "closed", "cancelled"] },
+    "releasePackage": { "type": "string", "description": "Path or digest of the release package manifest once built." }
+  },
+  "$defs": {
+    "money": {
+      "type": "object",
+      "required": ["amount", "currency"],
+      "additionalProperties": false,
+      "properties": { "amount": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } }
+    }
+  },
+  "examples": [
+    {
+      "kind": "OutcomeOrder",
+      "specVersion": "0.1.0",
+      "id": "ord_0001ab",
+      "factory": "loom-core",
+      "mode": "make-to-order",
+      "outcome": "`loom init` scaffolds .loom/ with default policy.",
+      "acceptanceTest": { "description": "CLI e2e test passes in a clean directory.", "gates": ["tests-pass", "lint-clean"], "buyerSignoff": true },
+      "price": { "amount": 40, "currency": "USD" },
+      "costCeiling": { "amount": 12, "currency": "USD" },
+      "sla": { "maxCycleHours": 24 },
+      "warranty": { "days": 14, "remedy": "rework" },
+      "billOfContext": [{ "pack": "loom-core-architecture", "version": "1.2.0" }],
+      "status": "quoted"
+    }
+  ]
+}

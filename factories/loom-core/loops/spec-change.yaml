@@ -1,0 +1,19 @@
+# Conforms to spec/schemas/loop-contract.schema.json.
+# RFC loop for any change under spec/. Maintainer approval is mandatory (human-review-spec).
+# Breaking changes: keep the RFC issue open at least 2 days. Unresolved disagreement goes to GOVERNANCE.md.
+kind: LoopContract
+specVersion: 0.1.0
+id: spec-change
+owner: spec-author
+purpose: Draft a schema change with valid and invalid examples through an RFC, then critique and improve until gates pass and a human approves.
+trigger: { type: manual }
+phases:
+  - { name: plan,     actor: planner,     policy: loom-core-harness, contextPacks: [product-context, decisions-index] }
+  - { name: act,      actor: spec-author, policy: loom-core-harness, contextPacks: [engineering-conventions, glossary] }
+  - { name: critique, actor: inspector,   policy: loom-core-harness, contextPacks: [definition-of-done, glossary] }
+  - { name: improve,  actor: spec-author, policy: loom-core-harness }
+exit:
+  gates: [schema-validity, examples, human-review-spec]
+  onFail: escalate
+budget: { maxIterations: 4, maxCostUsd: 5, maxWallMinutes: 180 }
+metrics: [first-pass-yield, iterations, escape-rate]

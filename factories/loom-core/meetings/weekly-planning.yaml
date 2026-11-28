@@ -1,0 +1,22 @@
+# Conforms to spec/schemas/meeting-template.schema.json.
+# Purpose: Set the week capacity and choose orders. Write back: docs/weekly/YYYY-WNN.md, orders/ledger.yaml, labels order:ready.
+kind: MeetingTemplate
+specVersion: 0.1.0
+id: weekly-planning
+cadence: weekly-planning
+durationMinutes: 30
+participants:
+  roles: [maintainer]
+  allowedAgents: [planner, context-librarian]
+contextRules:
+  load: [product-context, decisions-index, docs/roadmap.md, docs/backlog.md, orders/ledger.yaml]
+  maxSensitivity: internal
+  recording: forbidden
+agenda:
+  - { item: Review last week cost and yield, minutes: 10 }
+  - { item: Pick orders under WIP limit and confirm token budget, minutes: 15 }
+  - { item: Flag stale Context Packs, minutes: 5 }
+requiredOutputs: [decisions, plan-update, order-changes, action-items]
+writeBack:
+  targets: [plan, orders, context-pack]
+  requiresHumanApproval: true

@@ -1,0 +1,10 @@
+# Manual order ledger (proposed extension, kind x-OrderLedger). The runtime will replace this with state under .loom/.
+# Fields the OutcomeOrder schema does not hold: title, dependsOn, loop, route, workflow status, actuals.
+kind: x-OrderLedger
+specVersion: 0.1.0
+factory: loom-core
+orders:
+  - { id: ord_000001, file: 001-publish-spec-v0.1.yaml, title: "Publish spec v0.1", state: ready, dependsOn: [], loop: spec-change, slaNote: "5 working days", actuals: { costUnits: null, iterations: null, estimated: true } }
+  - { id: ord_000002, file: 002-scaffold-runtime-loom-validate.yaml, title: "Scaffold runtime package with loom validate", state: draft, dependsOn: [ord_000001], loop: build-feature, slaNote: "5 working days after ord_000001 accepted", actuals: { costUnits: null, iterations: null, estimated: true } }
+  - { id: ord_000003, file: 003-local-control-tower-prototype.yaml, title: "Ship the local control tower prototype", state: draft, dependsOn: [ord_000002], loop: build-feature, slaNote: "10 working days after ord_000002 accepted", actuals: { costUnits: null, iterations: null, estimated: true } }
+# state values: draft, ready, in-progress, in-inspection, accepted, returned, stopped (mirror GitHub labels order:*)

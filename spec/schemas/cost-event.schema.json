@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loom.dev/schemas/v1/cost-event.schema.json",
+  "title": "Cost Event",
+  "description": "One append-only record of resource consumption (tokens, compute, human time, third-party fees) attributed to factory, station, agent, and order. Cost per accepted outcome is computed by summing cost events per order and dividing by accepted orders.",
+  "type": "object",
+  "required": ["kind", "specVersion", "id", "ts", "factory", "category", "amount", "currency"],
+  "additionalProperties": false,
+  "properties": {
+    "kind": { "const": "CostEvent" },
+    "specVersion": { "type": "string" },
+    "id": { "type": "string", "description": "ULID; unique and time-sortable." },
+    "ts": { "type": "string", "format": "date-time" },
+    "factory": { "type": "string" },
+    "order": { "type": "string", "description": "Order id; omit for overhead (e.g. planning, idle runners)." },
+    "station": { "type": "string" },
+    "loop": { "type": "string" },
+    "iteration": { "type": "integer", "minimum": 0 },
+    "agent": { "type": "string", "description": "Adapter id and model, e.g. claude:sonnet." },
+    "category": { "type": "string", "enum": ["inference", "compute", "human-time", "third-party", "storage"] },
+    "usage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "inputTokens": { "type": "integer", "minimum": 0 },
+        "outputTokens": { "type": "integer", "minimum": 0 },
+        "cachedTokens": { "type": "integer", "minimum": 0 },
+        "latencyMs": { "type": "integer", "minimum": 0 },
+        "seconds": { "type": "number", "minimum": 0 }
+      }
+    },
+    "amount": { "type": "number", "minimum": 0 },
+    "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+    "source": { "type": "string", "enum": ["metered", "estimated", "imported"], "default": "metered" },
+    "outcomeAttribution": { "type": "string", "enum": ["productive", "rework", "waste"], "description": "Set at inspection; rework and waste feed first-pass yield and cost of poor quality." }
+  },
+  "examples": [
+    {
+      "kind": "CostEvent",
+      "specVersion": "0.1.0",
+      "id": "01JF8Z3K2Q9X5M7N4P6R8T0V1W",
+      "ts": "2026-11-28T09:15:30Z",
+      "factory": "loom-core",
+      "order": "ord_0001ab",
+      "station": "build",
+      "loop": "build-loop",
+      "iteration": 2,
+      "agent": "claude:sonnet",
+      "category": "inference",
+      "usage": { "inputTokens": 48200, "outputTokens": 6100, "cachedTokens": 30000, "latencyMs": 21400 },
+      "amount": 0.42,
+      "currency": "USD",
+      "source": "metered"
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+# Loom
+
+**The open factory OS for making any product with agents.** Loom runs the product supply chain the way a manufacturer does, from order to warranty, and sells the outcome instead of the seat.
+
+Status: **pre-alpha, design phase.** This repository holds the vision, architecture, UX, roadmap, a draft spec and the first factory (`loom-core`). The runtime does not exist yet.
+
+## The model
+
+Six primitives, sitting on top of the tools you already use (GitHub, Linear or Jira, Claude, Codex, Devin, Cursor, Fireflies or Otter, Notion, CI/CD). Loom orchestrates them and replaces none.
+
+| Primitive | What it gives you |
+|---|---|
+| Context Engineering | Versioned Context Packs with quality scores and write-back |
+| Agent Harness | Policies, permissions, sandboxes and verification across any agent |
+| Loop Engineering | Plan, act, critique, improve loops with contracts and metrics |
+| Tokens and Economics | Cost per accepted outcome, cost ceilings, stop-the-line |
+| Meeting Templates | Structured human and agent rituals that write back into context |
+| Outcome Orders | The unit of sale: outcome, acceptance test, price, cost ceiling, SLA, warranty |
+
+The supply chain it models: Plan, Source, Commission, Assemble, Inspect, Package, Store, Distribute, Sell, Deliver, Return, Service, Retire, with a control tower across all of it. A factory moves through Designed, Commissioning, Pilot batch, In production, Maintenance and Decommissioned, and takes paid orders only after passing its installation, operational and performance checks.
+
+## Read in this order
+
+1. [docs/vision.md](docs/vision.md): mission, problem, positioning, principles, business model
+2. [docs/architecture.md](docs/architecture.md): object model, runtime, state machines, ADRs
+3. [docs/ux.md](docs/ux.md) and [docs/ux-wireframes.html](docs/ux-wireframes.html): screens, journeys, CLI, visual language
+4. [docs/roadmap.md](docs/roadmap.md) and [docs/backlog.md](docs/backlog.md): phases, milestones, 60 backlog items
+5. [docs/community-blueprint.html](docs/community-blueprint.html): the market research and persona map behind it
+6. [docs/reconciliation.md](docs/reconciliation.md): open conflicts between the above and decisions waiting on a human
+
+## Repo map
+
+| Path | Purpose |
+|---|---|
+| `spec/` | Draft JSON Schemas (2020-12) for the core objects, and `validate.py` |
+| `factories/` | Factory Templates. `factories/loom-core/` is the factory that builds Loom |
+| `.claude/` | Claude Code subagents, slash commands and conservative permissions |
+| `.github/` | CI, the Claude Code workflow, issue forms for Outcome Orders and RFCs |
+| `runtime/`, `adapters/`, `site/` | Planned, not created yet |
+
+## Build Loom with Loom
+
+Loom is its own first customer. To work an order by hand with Claude Code, read [CLAUDE.md](CLAUDE.md), pick an order from `factories/loom-core/orders/`, and run the loop. Until the runtime exists, order state, cost tracking and most gates are manual. [factories/README.md](factories/README.md) explains the layout.
+
+## Contribute
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) and [GOVERNANCE.md](GOVERNANCE.md). Spec changes go through an RFC. Agent-assisted work is welcome with a named human sponsor.
+
+## License
+
+Apache-2.0. See [LICENSE](LICENSE).

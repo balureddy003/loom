@@ -1,0 +1,22 @@
+# Conforms to spec/schemas/meeting-template.schema.json.
+# Purpose: Improve the line from yield, cost and rework data. Write back: docs/retros/YYYY-MM-DD.md; loop, gate or pack edits only via PR.
+kind: MeetingTemplate
+specVersion: 0.1.0
+id: retro
+cadence: retro
+durationMinutes: 45
+participants:
+  roles: [maintainer]
+  allowedAgents: [planner, context-librarian, inspector]
+contextRules:
+  load: [closed orders, PR cost notes, inspection reports, stop-the-line events]
+  maxSensitivity: internal
+  recording: forbidden
+agenda:
+  - { item: Cost per accepted outcome and first-pass yield, minutes: 10 }
+  - { item: Stop-the-line events and rework causes, minutes: 15 }
+  - { item: At most three improvements with owners, minutes: 15 }
+requiredOutputs: [decisions, action-items, context-updates]
+writeBack:
+  targets: [doc, context-pack, tracker]
+  requiresHumanApproval: true

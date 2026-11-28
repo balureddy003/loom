@@ -1,0 +1,37 @@
+---
+kind: ContextPack
+specVersion: 0.1.0
+id: glossary
+version: 0.1.0
+title: "Glossary"
+owner: "@TODO-founder"
+sources:
+  - { type: file, ref: spec/README.md, sensitivity: public }
+  - { type: file, ref: docs/vision.md, sensitivity: public }
+quality: { score: 0.0, evaluatedAt: "2026-11-28T00:00:00Z" }   # 0.0 = not yet scored; run /context-score
+freshness: { reviewedAt: "2026-11-28T00:00:00Z", maxAgeDays: 60 }
+writeBack: { mode: propose, reviewers: ["@TODO-founder"] }
+---
+# Glossary
+
+- **Factory Template**: folder of files defining a production line (factories/README.md).
+- **Station**: a step in the line, for example Inspect.
+- **Work center**: the agent or human role that staffs a station.
+- **Outcome Order**: request for a result with outcome, acceptance test, price, cost ceiling, SLA, warranty, bill of context.
+- **Bill of context**: the Context Packs an order may read.
+- **Context Pack**: curated, versioned context with an owner, freshness and a quality score.
+- **Harness policy**: permissions, forbidden actions, sandboxes, approvals.
+- **Verification gate**: automated or human check that must pass to move on.
+- **Loop contract**: plan, act, critique, improve with a metric, exit and escalation.
+- **Meeting template**: context rules, allowed agents, required outputs, write-back targets.
+- **Cost event**: record of tokens or money spent against an order.
+- **Stop the line**: halt work when a cost or quality trigger fires.
+- **WIP limit**: maximum concurrent items at a station or factory.
+- **First-pass yield**: share of orders accepted at first inspection.
+- **Return order**: a rejected outcome reopened for rework or refund.
+- **Commissioning**: proving a factory with installation, operational and performance checks, then a pilot batch.
+- **Warranty**: period in which defects in an accepted outcome are fixed at no charge.
+
+## Quality checklist (manual, used by /context-score)
+- [ ] each term has one definition
+- [ ] terms match spec schema names

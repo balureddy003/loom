@@ -1,0 +1,41 @@
+# Conforms to spec/schemas/harness-policy.schema.json.
+# Enforcement today: .claude/settings.json permissions, GitHub branch protection and CODEOWNERS (the runtime does not enforce yet).
+# Per-role write scopes (advisory, enforced by subagent tool lists and review):
+#   planner: orders/, docs/weekly/   spec-author: spec/, docs/adr/   builder: runtime/, adapters/, site/, docs/, factories/
+#   inspector: none (read-only)   release-packager: CHANGELOG.md, docs/releases/   context-librarian: factories/loom-core/context/
+# Needs human approval (rules below with effect ask): spec/, policy/, .github/, CODEOWNERS, .claude/settings.json,
+#   releases and tags, new dependencies or Actions, cost overrun, deletions outside order scope.
+# Secrets: only as GitHub Actions secrets (ANTHROPIC_API_KEY); never in files, logs, issues, PRs or prompts. A secret in a diff stops the line and the key is rotated.
+kind: HarnessPolicy
+specVersion: 0.1.0
+id: loom-core-harness
+description: Conservative policy for building Loom with Claude Code and GitHub.
+defaultEffect: deny
+rules:
+  - { effect: allow, action: fs.read,    match: "**",                         reason: "Agents may read the repo" }
+  - { effect: deny,  action: fs.read,    match: "**/.env*",                   reason: "Secrets" }
+  - { effect: allow, action: fs.write,   match: "docs/**",                    reason: "Documentation" }
+  - { effect: allow, action: fs.write,   match: "factories/loom-core/{context,orders,loops,meetings}/**" }
+  - { effect: ask,   action: fs.write,   match: "spec/**",                    reason: "Spec changes need human approval" }
+  - { effect: ask,   action: fs.write,   match: "factories/loom-core/policy/**", reason: "Policy changes need human approval" }
+  - { effect: ask,   action: fs.write,   match: ".github/**",                  reason: "CI and automation" }
+  - { effect: ask,   action: fs.write,   match: ".claude/settings.json" }
+  - { effect: ask,   action: fs.write,   match: "CODEOWNERS" }
+  - { effect: deny,  action: shell.exec, match: "rm -rf *",                   reason: "Destructive" }
+  - { effect: deny,  action: shell.exec, match: "sudo *" }
+  - { effect: allow, action: shell.exec, match: "git status|git diff|git log|ls" }
+  - { effect: ask,   action: shell.exec, match: "npm *|gh *" }
+  - { effect: deny,  action: git.push,   match: "--force|-f|main",             reason: "No force push, no direct push to main" }
+  - { effect: ask,   action: git.push,   match: "order/*",                    reason: "Human decides when to push" }
+  - { effect: deny,  action: net.request, match: "*",                         reason: "Network off by default" }
+  - { effect: ask,   action: net.request, match: "public documentation" }
+  - { effect: ask,   action: tool.call,  match: "package publish|release create|tag", reason: "Releases are human approved" }
+  - { effect: ask,   action: spend,      match: "over order costCeiling",      reason: "Overrun needs the maintainer" }
+sandbox:
+  type: process
+  network: none
+  fsRoots: ["."]
+secrets: [ANTHROPIC_API_KEY]
+budgets: { maxCostUsdPerRun: 15, maxWallMinutes: 120 }
+gates: [schema-validity, examples, factory-yaml, frontmatter, link-check, docs-lint, acceptance-test, cost-note, human-review-spec, human-review-policy, wip-limit]
+observability: { traceLevel: tool-calls, redact: [ANTHROPIC_API_KEY, "**/.env*"] }

@@ -1,0 +1,21 @@
+# Suggested labels. Create with: gh label create <name> --color <hex> --description "<text>"  (or a label-sync tool).
+stations:
+  - { name: "station:plan", color: "1d76db", description: "Planning" }
+  - { name: "station:design", color: "5319e7", description: "Design / RFC" }
+  - { name: "station:build", color: "0e8a16", description: "Build" }
+  - { name: "station:inspect", color: "fbca04", description: "Inspection" }
+  - { name: "station:package", color: "c5def5", description: "Packaging" }
+  - { name: "station:release", color: "0052cc", description: "Release" }
+  - { name: "station:service", color: "d93f0b", description: "Service and returns" }
+order_states:
+  - { name: "order:draft", color: "ededed", description: "Not yet ready" }
+  - { name: "order:ready", color: "bfd4f2", description: "Acceptance test and ceiling set" }
+  - { name: "order:in-progress", color: "0e8a16", description: "Counts toward WIP" }
+  - { name: "order:in-inspection", color: "fbca04", description: "Awaiting inspector verdict" }
+  - { name: "order:accepted", color: "2ea44f", description: "Accepted, packaging or released" }
+  - { name: "order:returned", color: "d93f0b", description: "Rejected outcome reopened" }
+  - { name: "order:stopped", color: "b60205", description: "Stop-the-line triggered" }
+other:
+  - { name: "rfc", color: "5319e7", description: "Spec change proposal" }
+  - { name: "needs-human-approval", color: "b60205", description: "Spec, policy or release" }
+  - { name: "bug", color: "d73a4a", description: "Defect" }

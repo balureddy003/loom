@@ -1,0 +1,605 @@
+<title>Loom Community Blueprint</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one scroll, top-down. Market signal -> landscape -> personas -> stack -> adoption ladder -> roadmap -> decisions. */
+:root{
+  --bg:#f5f6f9; --surface:#ffffff; --surface2:#eceef4; --line:#d8dce8;
+  --fg:#161a2b; --muted:#5a6078;
+  --thread:#4b3fe0;      /* loom indigo: primary */
+  --weft:#e0573b;        /* weft coral: secondary, used for Loom itself on the map */
+  --ok:#1f8a5b; --warn:#b7791f;
+  --f-display:'Bricolage Grotesque','Inter',system-ui,sans-serif;
+  --f-body:'Inter',system-ui,-apple-system,sans-serif;
+  --f-mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1020; --surface:#171a30; --surface2:#1f2340; --line:#2c3158;
+  --fg:#eceefa; --muted:#9aa0c4; --thread:#8e86ff; --weft:#ff8062; --ok:#4fc995; --warn:#e3b04f; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1020; --surface:#171a30; --surface2:#1f2340; --line:#2c3158;
+  --fg:#eceefa; --muted:#9aa0c4; --thread:#8e86ff; --weft:#ff8062; --ok:#4fc995; --warn:#e3b04f; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.6}
+.wrap{max-width:1080px;margin-inline:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0}
+section{padding-block:56px;border-top:1px solid var(--line)}
+section:first-of-type{border-top:0}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;line-height:1.1;margin:0}
+h1{font-size:clamp(2.2rem,5.5vw,3.8rem);font-weight:700;letter-spacing:-.02em}
+h2{font-size:clamp(1.6rem,3.4vw,2.2rem);font-weight:700;letter-spacing:-.01em}
+h3{font-size:1.1rem;font-weight:700}
+p{margin:0}
+.eyebrow{font-family:var(--f-mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--thread)}
+.lede{font-size:1.1rem;color:var(--muted);max-width:62ch}
+.head{display:grid;gap:12px;margin-bottom:32px}
+a{color:var(--thread)}
+.mono{font-family:var(--f-mono)}
+.hero{padding-top:calc(env(safe-area-inset-top,0px) + 48px);padding-bottom:48px}
+.hero .wrap{display:grid;gap:28px}
+.hero-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center}
+@media(max-width:820px){.hero-grid{grid-template-columns:1fr}}
+.tag{display:inline-flex;gap:8px;align-items:center;font-family:var(--f-mono);font-size:.75rem;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:4px 12px;background:var(--surface);width:fit-content}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.themebtn{position:absolute;right:max(16px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 14px);font:inherit;font-size:.75rem;font-family:var(--f-mono);background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:4px 10px;cursor:pointer}
+button:focus-visible,a:focus-visible,[role=tab]:focus-visible{outline:2px solid var(--thread);outline-offset:2px}
+
+/* signals */
+.signals{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.sig{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:grid;gap:8px;align-content:start}
+.sig .n{font-family:var(--f-display);font-size:1.5rem;font-weight:700;color:var(--thread);line-height:1.1}
+.sig .src{font-size:.78rem;color:var(--muted)}
+.note{font-size:.82rem;color:var(--muted);margin-top:16px;max-width:80ch}
+
+/* map */
+.mapbox{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.mapbox svg{display:block;width:100%;min-width:640px;height:auto}
+.mapbox text{font-family:var(--f-body);fill:var(--fg)}
+.mapbox .ax{fill:var(--muted);font-size:12px;font-family:var(--f-mono)}
+.mapbox .gap{fill:var(--thread);opacity:.07}
+
+/* personas */
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+[role=tab]{font:inherit;font-size:.85rem;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:999px;padding:7px 14px;cursor:pointer}
+[role=tab][aria-selected=true]{background:var(--thread);border-color:var(--thread);color:var(--bg)}
+.pcard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:clamp(18px,3vw,30px);display:grid;grid-template-columns:1.2fr 1fr;gap:28px}
+@media(max-width:820px){.pcard{grid-template-columns:1fr}}
+.pq{font-family:var(--f-display);font-size:1.5rem;line-height:1.2;font-weight:500;text-wrap:balance}
+.kv{display:grid;gap:14px;align-content:start;min-width:0}
+.kv div>b{display:block;font-family:var(--f-mono);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:500;margin-bottom:2px}
+.pcard .left{display:grid;gap:16px;align-content:start;min-width:0}
+code,.cmd{font-family:var(--f-mono);font-size:.82rem;background:var(--surface2);border-radius:6px;padding:2px 7px}
+.cmd{display:block;padding:10px 12px;overflow-x:auto;white-space:pre}
+.matrix{margin-top:28px;overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:.85rem}
+th,td{padding:10px 12px;text-align:center;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{font-family:var(--f-mono);font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:500}
+tr:last-child td{border-bottom:0}
+.heat{display:inline-block;width:26px;height:26px;border-radius:6px;background:var(--thread)}
+tr.on td:first-child{color:var(--thread);font-weight:600}
+
+/* stack */
+.stack{display:grid;gap:10px}
+.layer{display:grid;grid-template-columns:150px 1fr auto;gap:18px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+@media(max-width:720px){.layer{grid-template-columns:1fr}}
+.layer .lname{font-family:var(--f-display);font-weight:700;font-size:1.05rem}
+.layer .lname small{display:block;font-family:var(--f-mono);font-weight:400;font-size:.68rem;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.pill{font-family:var(--f-mono);font-size:.7rem;border-radius:999px;padding:3px 10px;border:1px solid var(--line);white-space:nowrap;width:fit-content}
+.pill.open{color:var(--ok);border-color:var(--ok)}
+.pill.paid{color:var(--weft);border-color:var(--weft)}
+.pill.mixed{color:var(--warn);border-color:var(--warn)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips span{font-size:.75rem;background:var(--surface2);border-radius:5px;padding:2px 8px;color:var(--muted)}
+
+/* ladder */
+.ladder{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;align-items:end}
+@media(max-width:900px){.ladder{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.ladder{grid-template-columns:1fr}}
+.rung{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:grid;gap:8px;align-content:start}
+.rung:nth-child(1){min-height:250px}.rung:nth-child(2){min-height:290px}.rung:nth-child(3){min-height:330px}.rung:nth-child(4){min-height:370px}
+@media(max-width:900px){.rung{min-height:0!important}}
+.rung .who{font-family:var(--f-mono);font-size:.7rem;color:var(--thread);letter-spacing:.08em;text-transform:uppercase}
+.rung ul{margin:0;padding-left:18px;font-size:.88rem;color:var(--muted)}
+.bar{height:6px;border-radius:3px;background:var(--surface2);overflow:hidden}.bar i{display:block;height:100%;background:var(--thread)}
+
+/* roadmap */
+.road{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:820px){.road{grid-template-columns:1fr}}
+.col{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:grid;gap:10px;align-content:start}
+.col h3{display:flex;justify-content:space-between;align-items:center}
+.col ul{margin:0;padding-left:18px;color:var(--muted);font-size:.9rem;display:grid;gap:5px}
+
+/* value stream */
+.line{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+@media(max-width:1000px){.line{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:560px){.line{grid-template-columns:1fr}}
+.stn{background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--thread);border-radius:10px;padding:14px;display:grid;gap:8px;align-content:start;min-width:0}
+.stn .step{font-family:var(--f-mono);font-size:.68rem;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.stn h3{font-size:1rem}
+.stn .mf{font-size:.8rem;color:var(--muted)}
+.stn .kpi{font-family:var(--f-mono);font-size:.7rem;background:var(--surface2);border-radius:5px;padding:3px 7px;width:fit-content}
+.feedback{margin-top:12px;border:1px dashed var(--weft);border-radius:10px;padding:12px 16px;color:var(--muted);font-size:.9rem}
+.feedback b{color:var(--weft);font-family:var(--f-mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;margin-right:8px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+@media(max-width:860px){.two{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;min-width:0}
+.panel h3{margin-bottom:10px}
+.cost{display:flex;height:44px;border-radius:8px;overflow:hidden;border:1px solid var(--line);margin:14px 0 10px}
+.cost i{display:block;height:100%}
+.legend{display:grid;gap:6px;font-size:.85rem}
+.legend div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:4px}
+.legend span:first-child{display:flex;align-items:center;gap:8px}
+.sw{width:11px;height:11px;border-radius:3px;display:inline-block}
+.map td:nth-child(2){font-family:var(--f-mono);font-size:.8rem;color:var(--thread)}
+.map td,.map th{text-align:left;vertical-align:top}
+
+/* supply chain */
+.sc{display:grid;gap:14px;margin-top:14px}
+.band{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--c,var(--thread));border-radius:12px;padding:16px 18px;display:grid;gap:10px;min-width:0}
+.band>h3 small{font-family:var(--f-mono);font-weight:400;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-left:8px}
+.band .mf{font-size:.88rem;color:var(--muted)}
+.band .stn{border-top-color:var(--c,var(--thread));background:var(--bg)}
+.line2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.life{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.life .st{font-family:var(--f-mono);font-size:.72rem;border:1px solid var(--line);border-radius:999px;padding:4px 10px;background:var(--surface2)}
+.life .s4{background:var(--ok);border-color:var(--ok);color:var(--bg)}
+.life .ar{color:var(--muted)}
+
+/* decisions + sources */
+.dec{display:grid;gap:12px}
+.d{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px;display:grid;grid-template-columns:1fr auto;gap:6px 20px;align-items:center}
+@media(max-width:640px){.d{grid-template-columns:1fr}}
+.d b{font-family:var(--f-display)}
+.d span.rec{font-family:var(--f-mono);font-size:.78rem;color:var(--thread)}
+.d p{grid-column:1/-1;color:var(--muted);font-size:.88rem}
+.src-list{columns:2;column-gap:32px;font-size:.85rem;color:var(--muted);padding-left:18px}
+@media(max-width:720px){.src-list{columns:1}}
+.src-list li{break-inside:avoid;margin-bottom:6px}
+footer{padding-block:32px;color:var(--muted);font-size:.8rem;border-top:1px solid var(--line)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<section class="hero">
+  <button class="themebtn" id="themebtn" type="button">theme</button>
+  <div class="wrap">
+    <div class="hero-grid">
+      <div style="display:grid;gap:20px">
+        <span class="tag"><span class="dot"></span>Community draft v0.2 · research pass 2</span>
+        <h1>Loom: the factory OS for making any product</h1>
+        <p class="lede">An open spec and local-first runtime for anyone who wants to build a product, from a solo founder to an enterprise. Run it like a real manufacturer: orders in, bill of materials, stations, inspection, shipping, service. Sell outcomes, not seats. Plugins and a marketplace on top, a hosted tier only where shared state is needed.</p>
+      </div>
+      <svg viewBox="0 0 420 300" role="img" aria-label="Loom weaves five primitives into one factory" style="width:100%;height:auto">
+        <g stroke="var(--line)" stroke-width="1">
+          <line x1="40" y1="20" x2="40" y2="280"/><line x1="100" y1="20" x2="100" y2="280"/><line x1="160" y1="20" x2="160" y2="280"/><line x1="220" y1="20" x2="220" y2="280"/><line x1="280" y1="20" x2="280" y2="280"/><line x1="340" y1="20" x2="340" y2="280"/><line x1="400" y1="20" x2="400" y2="280"/>
+        </g>
+        <g fill="none" stroke-width="10" stroke-linecap="round">
+          <path d="M10 70 H110 Q140 70 140 100 V100 Q140 130 170 130 H410" stroke="var(--thread)"/>
+          <path d="M10 130 H90 Q120 130 120 160 Q120 190 150 190 H410" stroke="var(--weft)" opacity=".9"/>
+          <path d="M10 190 H70 Q100 190 100 220 Q100 250 130 250 H410" stroke="var(--ok)" opacity=".85"/>
+          <path d="M10 250 H60 Q90 250 90 220 Q90 70 170 70 H410" stroke="var(--warn)" opacity=".85"/>
+          <path d="M10 30 H200 Q230 30 230 60 V200 Q230 230 260 230 H410" stroke="var(--muted)" opacity=".6"/>
+        </g>
+        <g font-family="JetBrains Mono,monospace" font-size="10" fill="var(--fg)">
+          <text x="300" y="62">context</text><text x="300" y="122">harness</text><text x="300" y="182">loops</text><text x="300" y="242">economics</text><text x="300" y="22">meetings</text>
+        </g>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="head">
+      <span class="eyebrow">Market signal</span>
+      <h2>Adoption is done. Control, cost and proof are the open problems.</h2>
+      <p class="lede">Four independent signals point at the same gap. Loom's five primitives map directly onto them.</p>
+    </div>
+    <div class="signals">
+      <div class="sig"><span class="n">Harness</span><p>Gartner's 2026 research tells engineering leaders to build the context, controls and verification that coding agents need, in an organization-owned harness.</p><span class="src"><a href="https://www.gartner.com/en/documents/8399181">Gartner, AI coding harness</a></span></div>
+      <div class="sig"><span class="n">Execution authority</span><p>Gartner frames the control plane around identity, permissions, policy enforcement, system-of-record access and auditability.</p><span class="src"><a href="https://www.gartner.com/en/newsroom/press-releases/2026-04-02-gartner-expects-most-enterprises-to-abandon-assistive-ai-for-outcome-focused-workflow-by-2028">Gartner press release, Apr 2026</a></span></div>
+      <div class="sig"><span class="n">Cost leads the list</span><p>In a survey of 636 engineering leaders, managing cost, change and complexity of AI at scale ranks as the top three challenges, with token cost first.</p><span class="src"><a href="https://jellyfish.co/blog/2026-engineering-leaders-shifting-from-ai-adoption-to-ai-accountability/">Jellyfish, 2026 (vendor survey)</a></span></div>
+      <div class="sig"><span class="n">$128k / week</span><p>One 300 to 400 engineer company's reported token spend, with some firms running no caps at all. Measurement is moving from usage to value.</p><span class="src"><a href="https://getdx.com/uploads/dx-annual-insights-2026.pdf">DX annual insights 2026 (vendor report)</a></span></div>
+      <div class="sig"><span class="n">28%</span><p>Developers who delegate whole tasks to an agent as their main way of working by June 2026, up from 7.6% in Sept 2025. Multi-agent work is becoming normal.</p><span class="src"><a href="https://newsletter.pragmaticengineer.com/p/the-impact-of-ai-on-software-engineers-2026">Pragmatic Engineer, 2026</a></span></div>
+      <div class="sig"><span class="n">Missing QC station</span><p>Gartner, BCG, Stripe and OpenAI all describe the software factory, yet commentators note verification is still under-specified.</p><span class="src"><a href="https://qa.tech/blog/ai-software-factory-verification">qa.tech commentary (secondary)</a></span></div>
+    </div>
+    <p class="note">Read these as directional. Several figures come from vendors who sell measurement or review tools. The Gartner "AI Software Factories" report itself was only visible through secondary coverage, so confirm it before quoting it publicly.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="head">
+      <span class="eyebrow">The bigger shift</span>
+      <h2>Software is becoming a service you buy by the result, shaped to one person.</h2>
+      <p class="lede">Two forces are converging. Buyers want to pay for outcomes, not seats. And AI makes software cheap enough to build for one organization or one person. Loom should serve anyone making a product this way, not only engineering teams.</p>
+    </div>
+    <div class="signals">
+      <div class="sig"><span class="n">19% / 13%</span><p>Share of services buyers and of seller agreements using outcome-based arrangements today. A Gartner analyst called the trend more buzz than reality.</p><span class="src"><a href="https://www.techtarget.com/it-strategy/news/366651390/Outcomes-based-AI-pricing-works-in-theory-but-in-practice">TechTarget coverage</a></span></div>
+      <div class="sig"><span class="n">40% by 2029</span><p>Gartner's expected share of AI-agent vendor customer-service revenue priced on outcomes.</p><span class="src"><a href="https://www.ciodive.com/news/agentic-ai-outcome-pricing-models/829023/">CIO Dive coverage</a></span></div>
+      <div class="sig"><span class="n">66%</span><p>Software buyers who require quantified financial benefit before approving AI spend.</p><span class="src"><a href="https://www.simon-kucher.com/sites/default/files/perspectives-files/2026_WP_Monetizing%20GenAI%20and%20AI%20Agents_Simon-Kucher.pdf">Simon-Kucher, 2026</a></span></div>
+      <div class="sig"><span class="n">Seats to results</span><p>Intercom moved to charging for successful AI resolutions. Early customers could not predict their monthly bill, even when the AI performed well.</p><span class="src"><a href="https://builtin.com/articles/outcome-based-pricing-ai-economy">Built In</a></span></div>
+      <div class="sig"><span class="n">Disposable apps</span><p>Gartner lists disposable applications among its Top 10 Strategic Technology Trends for 2027. The hard part moves from building apps to deciding which to retire.</p><span class="src"><a href="https://www.gartner.com/en/articles/disposable-applications-ai">Gartner</a></span></div>
+      <div class="sig"><span class="n">Cost is not the limit</span><p>a16z argues software for one person or a few friends is now limited by imagination, not by return on investment.</p><span class="src"><a href="https://a16z.com/disposable-software/">a16z, disposable software</a></span></div>
+    </div>
+    <p class="note">Outcome pricing works best when success can be measured objectively, and defining the outcome is the hard part (<a href="https://www.techtarget.com/enterprise-software/feature/Outcome-based-AI-pricing-hits-a-measurement-problem">TechTarget</a>). That is Loom's opening: an order with an acceptance test, a cost ceiling and a warranty makes an outcome measurable. Several figures reach me through secondary coverage, so verify each against its original report before publishing.</p>
+  </div>
+</section>
+
+<section id="supply-chain">
+  <div class="wrap">
+    <div class="head">
+      <span class="eyebrow">End-to-end supply chain</span>
+      <h2>Commission it, build it, store it, ship it, sell it, take it back, service it.</h2>
+      <p class="lede">A manufacturer owns the whole chain, forward and reverse. Loom models each link for any product, physical or digital, so a maker can run a real business on it instead of only a build step.</p>
+    </div>
+
+    <div class="band" style="--c:var(--warn)">
+      <h3>Plan <small>demand, capacity, sales and operations planning</small></h3>
+      <p class="mf">Forecast which outcomes will be ordered, set the token and review budget as line capacity, and decide what to make to order or to stock. Output: a weekly production plan with a cost ceiling.</p>
+    </div>
+
+    <div class="sc">
+      <div class="band" style="--c:var(--muted)">
+        <h3>Upstream <small>supply and commissioning</small></h3>
+        <div class="line2">
+          <div class="stn"><span class="step">Source</span><h3>Procure inputs</h3><p class="mf">Suppliers and incoming goods</p><p>Approve models, tools, datasets, components and templates. Score each supplier on yield, latency and cost, and keep a second source.</p><span class="kpi">supplier yield · lead time</span></div>
+          <div class="stn"><span class="step">Commission</span><h3>Stand up the factory</h3><p class="mf">Plant commissioning and line balancing</p><p>Instantiate a Factory Template, connect tools, set policy, balance stations, then prove it with a pilot batch before it takes real orders.</p><span class="kpi">pilot yield · time to release</span></div>
+        </div>
+      </div>
+
+      <div class="band" style="--c:var(--thread)">
+        <h3>Plant <small>make</small></h3>
+        <div class="line2">
+          <div class="stn"><span class="step">Assemble</span><h3>Run the line</h3><p class="mf">Assembly line and work centers</p><p>Routed steps run by humans and agents under harness policy, with work-in-progress limits and a stop-the-line cord.</p><span class="kpi">throughput · WIP</span></div>
+          <div class="stn"><span class="step">Inspect</span><h3>Quality gate</h3><p class="mf">In-line and final inspection</p><p>Run the acceptance test on every unit. A failure triggers rework, not shipment.</p><span class="kpi">first-pass yield</span></div>
+          <div class="stn"><span class="step">Package</span><h3>Finish the unit</h3><p class="mf">Packaging and labeling</p><p>Bundle the deliverable with version, manifest of inputs, docs, license and onboarding notes. Seal with a provenance record.</p><span class="kpi">pack defects</span></div>
+        </div>
+      </div>
+
+      <div class="band" style="--c:var(--ok)">
+        <h3>Downstream <small>store, move, sell</small></h3>
+        <div class="line2">
+          <div class="stn"><span class="step">Store</span><h3>Finished goods</h3><p class="mf">Warehouse and inventory</p><p>A registry of ready-to-ship builds and reusable components, with stock levels, versions and shelf life.</p><span class="kpi">stock cover · obsolescence</span></div>
+          <div class="stn"><span class="step">Distribute</span><h3>Move to the buyer</h3><p class="mf">Logistics and channels</p><p>Deploy, publish to a marketplace, expose an API or hand over directly. Track each shipment to the buyer's environment.</p><span class="kpi">on-time in-full</span></div>
+          <div class="stn"><span class="step">Sell</span><h3>Take the order</h3><p class="mf">Catalog, quote, invoice</p><p>Priced outcomes in a catalog. Bill on accepted outcomes, with a margin view per order.</p><span class="kpi">margin per outcome</span></div>
+          <div class="stn"><span class="step">Deliver</span><h3>Install and onboard</h3><p class="mf">Delivery and installation</p><p>Install into the buyer's tools, run the acceptance test in place, train the first user.</p><span class="kpi">time to accept</span></div>
+        </div>
+      </div>
+
+      <div class="band" style="--c:var(--weft)">
+        <h3>Reverse flow <small>return, service, retire</small></h3>
+        <div class="line2">
+          <div class="stn"><span class="step">Return</span><h3>Take it back</h3><p class="mf">Returns and reverse logistics</p><p>A rejected outcome opens a return order: refund, replace or rework, with cause code and cost.</p><span class="kpi">return rate · cost of returns</span></div>
+          <div class="stn"><span class="step">Service</span><h3>Keep it working</h3><p class="mf">Warranty and field service</p><p>Monitor delivered products, fix defects under warranty, schedule preventive updates, and meet the support SLA.</p><span class="kpi">warranty cost · time to fix</span></div>
+          <div class="stn"><span class="step">Retire</span><h3>Recycle and reuse</h3><p class="mf">End of life and remanufacturing</p><p>Sunset disposable software, harvest reusable components back into stock, and learn from every return.</p><span class="kpi">component reuse rate</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="band" style="--c:var(--thread);margin-top:14px">
+      <h3>Control tower <small>one live view across the chain</small></h3>
+      <p class="mf">Open orders, work in progress, finished stock, spend against ceiling, returns and warranty reserve, for every factory at once. Same view for a founder on a laptop and a finance lead at a company.</p>
+    </div>
+    <div class="feedback"><b>Closed loop</b>Returns, service data and recycled components feed Plan, Source and the Context Packs. Each unit shipped makes the next one cheaper to make.</div>
+
+    <div class="two" style="margin-top:28px">
+      <div class="panel">
+        <h3>Factory lifecycle</h3>
+        <p class="mf" style="margin-bottom:12px">Real plants are commissioned before they take orders. A Loom factory moves through the same states.</p>
+        <div class="life">
+          <span class="st s1">Designed</span><span class="ar">›</span>
+          <span class="st s2">Commissioning</span><span class="ar">›</span>
+          <span class="st s3">Pilot batch</span><span class="ar">›</span>
+          <span class="st s4">In production</span><span class="ar">›</span>
+          <span class="st s5">Maintenance</span><span class="ar">›</span>
+          <span class="st s6">Decommissioned</span>
+        </div>
+        <div class="legend" style="margin-top:14px">
+          <div><span>Installation check</span><span class="mono">tools, access, sandboxes connected</span></div>
+          <div><span>Operational check</span><span class="mono">each station passes a test run</span></div>
+          <div><span>Performance check</span><span class="mono">pilot hits yield and cost targets</span></div>
+        </div>
+        <p class="note">The three checks mirror installation, operational and performance qualification used to release regulated plants. Only a factory that passes all three accepts paid orders.</p>
+      </div>
+      <div class="panel">
+        <h3>Make to order or make to stock</h3>
+        <p class="mf" style="margin-bottom:12px">Personalized software is mostly made to order. Common parts are made to stock.</p>
+        <div class="tabs" role="tablist" aria-label="Production mode" id="modes" style="margin-bottom:12px"></div>
+        <div id="modetext" role="tabpanel" style="display:grid;gap:8px"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="head">
+      <span class="eyebrow">Manufacturing dynamics</span>
+      <h2>Borrow the mechanics that make factories predictable, across the whole chain.</h2>
+      <p class="lede">Each row is a mechanism manufacturers use to turn variable work into a repeatable, priceable result. Loom needs a first-class equivalent for each.</p>
+    </div>
+    <div class="matrix"><table class="map">
+      <thead><tr><th>Factory term</th><th>Loom object</th><th>What it makes possible</th></tr></thead>
+      <tbody>
+        <tr><td>Sales order</td><td>Outcome Order</td><td>One unit of sale with acceptance test, price, cost ceiling and warranty.</td></tr>
+        <tr><td>Bill of materials</td><td>Bill of Context</td><td>Every input listed: data, components, models, tools, templates. Enables costing and substitution.</td></tr>
+        <tr><td>Routing and work centers</td><td>Factory line and stations</td><td>The ordered steps, and which human or agent may run each.</td></tr>
+        <tr><td>Standard work (SOP)</td><td>Context Pack</td><td>The written way to build here, versioned and scored.</td></tr>
+        <tr><td>Inspection and QC gates</td><td>Verification gates</td><td>Nothing ships without passing its acceptance test.</td></tr>
+        <tr><td>First-pass yield, rework</td><td>Yield and rework rate</td><td>The main driver of margin per outcome.</td></tr>
+        <tr><td>Andon cord</td><td>Stop-the-line</td><td>Any station, human or agent, halts the order when cost or quality breaks its limit.</td></tr>
+        <tr><td>Standard cost vs actual</td><td>Cost per outcome</td><td>Quote against reality, by stage, agent and order.</td></tr>
+        <tr><td>Supplier scorecards</td><td>Model and tool scorecards</td><td>Compare vendors on yield, latency and cost, then switch without rebuilding.</td></tr>
+        <tr><td>Lot traceability</td><td>Provenance record</td><td>Audit and recall: find every order touched by a bad context or model.</td></tr>
+        <tr><td>Warranty and RMA</td><td>Remediation order</td><td>Defects after delivery become tracked work with a cost reserve.</td></tr>
+        <tr><td>Kaizen</td><td>Improvement loop</td><td>Every defect updates a Context Pack or a gate.</td></tr>
+        <tr><td>Changeover</td><td>Template switch</td><td>Re-tool a factory for a new product by swapping templates, not rebuilding.</td></tr>
+        <tr><td>Plant commissioning</td><td>Factory commissioning</td><td>Installation, operational and performance checks before a factory accepts paid orders.</td></tr>
+        <tr><td>Production planning (S&amp;OP)</td><td>Weekly production plan</td><td>Forecast orders, set token and review capacity, choose make-to-order or make-to-stock.</td></tr>
+        <tr><td>Packaging and labeling</td><td>Release package</td><td>Versioned deliverable with input manifest, docs, license and provenance seal.</td></tr>
+        <tr><td>Warehouse and finished goods</td><td>Build and component registry</td><td>Stock of ready builds and reusable parts, with versions and shelf life.</td></tr>
+        <tr><td>Distribution and logistics</td><td>Channels and delivery tracking</td><td>Deploy, marketplace, API or direct handover, tracked to the buyer's environment.</td></tr>
+        <tr><td>Returns and reverse logistics</td><td>Return order</td><td>Refund, replace or rework, with cause code feeding Plan and Source.</td></tr>
+        <tr><td>Remanufacturing and recycling</td><td>Retire and harvest</td><td>Sunset a product and return its reusable parts to stock.</td></tr>
+        <tr><td>Control tower</td><td>Live chain view</td><td>Orders, WIP, stock, spend, returns and reserve across all factories.</td></tr>
+        <tr><td>Product catalog</td><td>Outcome Catalog</td><td>Priced, repeatable outcomes a maker offers, and a buyer can order from.</td></tr>
+      </tbody></table></div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="head">
+      <span class="eyebrow">The unit of sale</span>
+      <h2>An Outcome Order makes quality, cost and price one object.</h2>
+      <p class="lede">The five production primitives describe how you make a thing. The Outcome Order is the sixth: what you sell. It is the single record a buyer, a maker and the factory all agree on.</p>
+    </div>
+    <div class="two">
+      <div class="panel">
+        <h3>An order, as a file in the repo</h3>
+        <div class="cmd">outcome:   "Weekly stock report for 3 stores,
+            in my inbox by Monday 8am"
+acceptance: tests/stock-report.spec   # pass = billable
+price:      $40 per accepted outcome
+ceiling:    $28 cost   # over this, stop the line
+sla:        99% on time
+warranty:   free rework for 14 days
+bom:        [pos-api, sheets, template:report-v3,
+             model:any]</div>
+        <p class="note">Illustrative sketch of the future spec, not a built format.</p>
+      </div>
+      <div class="panel">
+        <h3>Unit economics per accepted outcome</h3>
+        <div class="cost" role="img" aria-label="Stacked bar of cost components and margin against a $40 price">
+          <i style="width:22.5%;background:var(--thread)"></i>
+          <i style="width:7.5%;background:var(--muted)"></i>
+          <i style="width:15%;background:var(--warn)"></i>
+          <i style="width:12.5%;background:var(--weft)"></i>
+          <i style="width:10%;background:var(--surface2)"></i>
+          <i style="width:32.5%;background:var(--ok)"></i>
+        </div>
+        <div class="legend">
+          <div><span><i class="sw" style="background:var(--thread)"></i>Model tokens</span><span class="mono">$9</span></div>
+          <div><span><i class="sw" style="background:var(--muted)"></i>Compute and runners</span><span class="mono">$3</span></div>
+          <div><span><i class="sw" style="background:var(--warn)"></i>Human review</span><span class="mono">$6</span></div>
+          <div><span><i class="sw" style="background:var(--weft)"></i>Rework</span><span class="mono">$5</span></div>
+          <div><span><i class="sw" style="background:var(--surface2);border:1px solid var(--line)"></i>Warranty reserve</span><span class="mono">$4</span></div>
+          <div><span><i class="sw" style="background:var(--ok)"></i>Margin</span><span class="mono">$13 of $40</span></div>
+        </div>
+        <p class="note">Example numbers to show the shape. Raising first-pass yield, reusing templates and capping cost per order are the levers that move margin.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="head">
+      <span class="eyebrow">Landscape</span>
+      <h2>Execution tools are crowded. The multi-vendor control layer is not.</h2>
+      <p class="lede">Coding agents compete on execution. GitHub is building a multi-vendor hub. Measurement vendors report on spend. Nobody ties context, meetings, loops and economics together in one open model.</p>
+    </div>
+    <div class="mapbox">
+      <svg viewBox="0 0 760 460" role="img" aria-label="Positioning map: single-vendor to multi-vendor on the horizontal axis, execution to governance on the vertical axis">
+        <rect x="60" y="20" width="680" height="380" fill="none" stroke="var(--line)"/>
+        <line x1="400" y1="20" x2="400" y2="400" stroke="var(--line)" stroke-dasharray="4 4"/>
+        <line x1="60" y1="210" x2="740" y2="210" stroke="var(--line)" stroke-dasharray="4 4"/>
+        <rect class="gap" x="400" y="20" width="340" height="190" rx="10"/>
+        <text class="ax" x="400" y="426" text-anchor="middle">SINGLE VENDOR  ←   →  MULTI VENDOR (works across agents)</text>
+        <text class="ax" transform="translate(22 210) rotate(-90)" text-anchor="middle">EXECUTION  ←   →  GOVERNANCE</text>
+        <text class="ax" x="570" y="44" text-anchor="middle" style="fill:var(--thread)">THE OPEN GAP</text>
+        <!-- execution single -->
+        <g font-size="13">
+          <circle cx="150" cy="340" r="7" fill="var(--muted)"/><text x="164" y="344">Cursor</text>
+          <circle cx="215" cy="300" r="7" fill="var(--muted)"/><text x="229" y="304">Devin</text>
+          <circle cx="130" cy="285" r="7" fill="var(--muted)"/><text x="144" y="289">Codex</text>
+          <circle cx="190" cy="365" r="7" fill="var(--muted)"/><text x="204" y="369">Claude Code</text>
+          <!-- multi exec -->
+          <circle cx="520" cy="320" r="7" fill="var(--muted)"/><text x="534" y="324">Agent orchestrators</text>
+          <circle cx="480" cy="255" r="7" fill="var(--muted)"/><text x="494" y="259">GitHub Agent HQ</text>
+          <!-- governance -->
+          <circle cx="300" cy="140" r="7" fill="var(--muted)"/><text x="314" y="144">Jellyfish · DX</text>
+          <circle cx="250" cy="95" r="7" fill="var(--muted)"/><text x="264" y="99">Backstage · Port · Cortex</text>
+          <circle cx="330" cy="185" r="7" fill="var(--muted)"/><text x="344" y="189">Review/QA tools</text>
+          <circle cx="600" cy="175" r="7" fill="var(--muted)"/><text x="614" y="179" font-size="12">Agent governance toolkits</text>
+        </g>
+        <circle cx="610" cy="105" r="14" fill="var(--weft)"/>
+        <text x="632" y="102" font-size="16" font-weight="600" style="fill:var(--weft)">Loom</text>
+        <text x="632" y="120" font-size="11" style="fill:var(--muted)">context · meetings · loops · economics</text>
+      </svg>
+    </div>
+    <p class="note">Placement is analyst judgment for orientation, not measured data. Sources for the category shape: <a href="https://www.arcade.dev/blog/ai-coding-agent-orchestration-tools/">Arcade.dev comparison</a>, <a href="https://github.com/resources/articles/what-is-ai-agent-orchestration">GitHub overview</a>, <a href="https://www.qodo.ai/?p=23011">Qodo</a>. I did not find specifics on Factory.ai, Devin or Codex in this pass.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="head">
+      <span class="eyebrow">Personas, top down</span>
+      <h2>Makers, buyers and engineering leaders all enter through one primitive.</h2>
+      <p class="lede">Pick a role. Every persona gets a first win inside 30 days without adopting the whole model. The first four are the new product-maker and buyer roles.</p>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Personas" id="tabs"></div>
+    <div class="pcard" id="pcard" role="tabpanel"></div>
+    <div class="matrix"><table id="matrix"></table></div>
+    <p class="note">Darker squares mean the primitive is a heavier part of that persona's day. Persona definitions are hypotheses to validate with 5 to 8 interviews each before the roadmap locks.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="head">
+      <span class="eyebrow">Open core, hosted when needed</span>
+      <h2>Files in git first. Hosted only for what a repo cannot do.</h2>
+      <p class="lede">The Backstage playbook, adapted: an open core and plugin ecosystem build trust, a managed tier removes the operating burden. Spotify sells <a href="https://engineering.atspotify.com/2024/4/supercharged-developer-portals">a plugin bundle, support and a managed portal</a> on top of open Backstage. Roadie sells managed Backstage, while Port and Cortex are closed alternatives. (I read "blackstage" as Backstage. Tell me if you meant something else.)</p>
+    </div>
+    <div class="stack">
+      <div class="layer"><div class="lname"><small>Layer 5</small>Loom Cloud</div><div>Shared context across people, org-wide economics, SSO, audit retention, team dashboards.<div class="chips"><span>SSO</span><span>Audit store</span><span>Cost rollups</span><span>Hosted runners</span></div></div><span class="pill paid">hosted, paid</span></div>
+      <div class="layer"><div class="lname"><small>Layer 4</small>Marketplace</div><div>Factory templates, meeting templates, loop packs, policy packs, adapters. Community and vendor listings, with quality scores.<div class="chips"><span>Factory: SaaS squad</span><span>Meeting: sprint planning</span><span>Policy: SOC 2 pack</span><span>Catalog: weekly stock report</span><span>Product line: clinic intake</span></div></div><span class="pill mixed">open + commercial</span></div>
+      <div class="layer"><div class="lname"><small>Layer 3</small>Adapters</div><div>Plugins that connect the tools teams already run. Loom orchestrates them and replaces none.<div class="chips"><span>GitHub</span><span>Linear / Jira</span><span>Claude</span><span>Codex</span><span>Devin</span><span>Cursor</span><span>Fireflies / Otter</span><span>Notion</span><span>CI/CD</span></div></div><span class="pill open">open source</span></div>
+      <div class="layer"><div class="lname"><small>Layer 2</small>Local runtime</div><div>A CLI and daemon that runs loops, enforces harness policy and records cost on a laptop or CI. State lives as plain files in the repo.<div class="chips"><span class="mono">.loom/context/</span><span class="mono">.loom/loops/</span><span class="mono">.loom/meetings/</span><span class="mono">.loom/policy/</span><span class="mono">.loom/orders/</span><span class="mono">.loom/catalog/</span></div></div><span class="pill open">open source</span></div>
+      <div class="layer"><div class="lname"><small>Layer 1</small>Open spec</div><div>Versioned schemas for Factory Template, Context Pack, Loop Contract, Meeting Template, Harness Policy and Cost Event. This is the thing the community owns.<div class="chips"><span>JSON Schema</span><span>Conformance tests</span><span>Semver</span></div></div><span class="pill open">open, neutral</span></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="head">
+      <span class="eyebrow">Progressive adoption</span>
+      <h2>Four steps, each useful on its own.</h2>
+    </div>
+    <div class="ladder">
+      <div class="rung"><span class="who">Solo · day 1</span><h3>One context pack</h3><ul><li><code>loom init</code></li><li>One Context Pack with a quality score</li><li>One plan, act, critique loop</li></ul><div class="bar"><i style="width:25%"></i></div></div>
+      <div class="rung"><span class="who">Squad · week 2</span><h3>A real factory</h3><ul><li>Factory Template for one product</li><li>Harness policy across two agents</li><li>First meeting template with write-back</li></ul><div class="bar"><i style="width:50%"></i></div></div>
+      <div class="rung"><span class="who">Org · month 2</span><h3>Economics and governance</h3><ul><li>Cost per outcome by factory and stage</li><li>Verification gates and audit trail</li><li>Shared marketplace templates</li></ul><div class="bar"><i style="width:75%"></i></div></div>
+      <div class="rung"><span class="who">Ecosystem · ongoing</span><h3>Publish and compound</h3><ul><li>Publish templates and adapters</li><li>Benchmarks across factories</li><li>Loom builds Loom as the reference</li></ul><div class="bar"><i style="width:100%"></i></div></div>
+    </div>
+    <div class="cmd" style="margin-top:20px">$ loom init --factory saas-squad
+$ loom context score        # 0 to 100, with freshness and coverage
+$ loom loop run feature     # plan > act > critique > improve, cost recorded
+$ loom cost --by stage      # tokens and dollars per outcome</div>
+    <p class="note">Command names are a sketch of the experience to design toward, not a built CLI.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="head">
+      <span class="eyebrow">Roadmap</span>
+      <h2>Start with the spec and one dogfooded factory.</h2>
+    </div>
+    <div class="road">
+      <div class="col"><h3>Now <span class="pill open">0 to 8 weeks</span></h3><ul><li>Publish the six primitives, value stream and persona map</li><li>Outcome Order spec with acceptance test and cost ceiling</li><li>Spec v0.1 with JSON Schemas</li><li><code>loom-core</code> factory running on Loom's own repo</li><li>Context Pack scoring prototype</li><li>Interview 5 people per persona</li></ul></div>
+      <div class="col"><h3>Next <span class="pill mixed">2 to 5 months</span></h3><ul><li>Local runtime and CLI</li><li>Adapters: GitHub, Claude, Codex, Linear</li><li>Meeting template runtime with Context write-back</li><li>Cost events and a visual economics view</li><li>First 5 community factory templates</li><li>Outcome Catalog with live margin per order</li></ul></div>
+      <div class="col"><h3>Later <span class="pill paid">5 to 12 months</span></h3><ul><li>Marketplace with quality scores</li><li>Loom Cloud: shared context, SSO, audit</li><li>Policy packs for regulated teams</li><li>Cross-factory benchmarks</li><li>Conformance program for adapter authors</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="head">
+      <span class="eyebrow">Decisions for you</span>
+      <h2>Seven choices that shape the repo.</h2>
+    </div>
+    <div class="dec">
+      <div class="d"><b>Sixth primitive: Outcome Orders</b><span class="rec">Recommend: add it</span><p>Five primitives cover how you make a thing. Orders cover what you sell, with acceptance test, price, cost ceiling and warranty. Without it Loom stays a tool for builders, not a way to run a product business.</p></div>
+      <div class="d"><b>First community to serve</b><span class="rec">Recommend: solo makers and small services firms</span><p>They feel the outcome-pricing pain most and adopt fastest. Enterprises follow through the platform and finance personas.</p></div>
+      <div class="d"><b>License</b><span class="rec">Recommend: Apache-2.0 spec and runtime</span><p>Patent grant and permissive adoption suit a neutral spec. Keep hosted features closed.</p></div>
+      <div class="d"><b>Implementation language</b><span class="rec">Recommend: TypeScript runtime, language-neutral spec</span><p>Matches the plugin ecosystem you want to attract and the tools you orchestrate. The JSON Schemas let others write Python or Go runtimes.</p></div>
+      <div class="d"><b>Repo layout</b><span class="rec">Recommend: monorepo</span><p><code>spec/</code>, <code>runtime/</code>, <code>adapters/</code>, <code>factories/loom-core/</code>, <code>site/</code>. Split later when adapters need their own cadence.</p></div>
+      <div class="d"><b>Visual surface</b><span class="rec">Recommend: web app over local files</span><p>A local web UI that reads <code>.loom/</code> first, so the visual layer ships before the hosted tier exists.</p></div>
+      <div class="d"><b>Research depth</b><span class="rec">Recommend: one more pass</span><p>This pass used public search only. Next: pull the full Gartner texts, size the market, and run the persona interviews.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="head"><span class="eyebrow">Sources</span><h2>What this draft rests on</h2></div>
+    <ul class="src-list">
+      <li><a href="https://www.gartner.com/en/documents/8399181">Gartner: Build the AI Coding Harness to Scale Agentic Software Engineering</a> (abstract only)</li>
+      <li><a href="https://www.gartner.com/en/newsroom/press-releases/2026-04-02-gartner-expects-most-enterprises-to-abandon-assistive-ai-for-outcome-focused-workflow-by-2028">Gartner press release, April 2026</a></li>
+      <li><a href="https://www.gartner.com/en/documents/8076465">Gartner: 2026 Software Engineering Leaders Priority</a></li>
+      <li><a href="https://qa.tech/blog/ai-software-factory-verification">qa.tech: What Is an AI Software Factory?</a></li>
+      <li><a href="https://jellyfish.co/2026-state-of-engineering-management/">Jellyfish: 2026 State of Engineering Management</a></li>
+      <li><a href="https://getdx.com/uploads/dx-annual-insights-2026.pdf">DX: Annual insights 2026</a></li>
+      <li><a href="https://newsletter.pragmaticengineer.com/p/the-impact-of-ai-on-software-engineers-2026">Pragmatic Engineer: impact of AI on software engineers, 2026</a></li>
+      <li><a href="https://backstage.spotify.com/marketplace/">Spotify Marketplace for Backstage</a></li>
+      <li><a href="https://engineering.atspotify.com/2024/4/supercharged-developer-portals">Spotify Engineering: Supercharged developer portals</a></li>
+      <li><a href="https://dev.to/jreock/the-backstage-community-wars-have-officially-begun-210i">DEV: Backstage community wars</a> (opinion)</li>
+      <li><a href="https://www.arcade.dev/blog/ai-coding-agent-orchestration-tools/">Arcade.dev: coding agent orchestration tools</a></li>
+      <li><a href="https://github.com/resources/articles/what-is-ai-agent-orchestration">GitHub: what is AI agent orchestration</a></li>
+      <li><a href="https://www.bcg.com/publications/2025/rethinking-b2b-software-pricing-in-the-era-of-ai">BCG: rethinking B2B software pricing in the era of AI</a></li>
+      <li><a href="https://www.rsmus.com/insights/industries/technology-companies/saas-vendors-pricing-models-ai">RSM: SaaS vendors must adjust pricing models</a></li>
+      <li><a href="https://www.techtarget.com/enterprise-software/feature/Outcome-based-AI-pricing-hits-a-measurement-problem">TechTarget: outcome-based AI pricing hits a measurement problem</a></li>
+      <li><a href="https://www.gartner.com/en/documents/8368549">Gartner: malleable, agentic AI-driven software</a> (abstract)</li>
+    </ul>
+  </div>
+</section>
+<footer><div class="wrap">Loom community blueprint, draft v0.1. Market framing is a first public-search pass, not a commissioned analyst report.</div></footer>
+
+<script>
+(function(){
+var P=['Context','Harness','Loops','Economics','Meetings','Orders'];
+var personas=[
+{k:'CTO / VP Engineering',q:'Is our AI spend turning into shipped outcomes?',enter:'Economics',win:'Cost per accepted change, by team, on one existing factory.',metric:'Cost per outcome',cmd:'loom cost --by team',h:[1,2,2,3,1]},
+{k:'Platform lead',q:'How do I let every team use any agent, safely?',enter:'Harness',win:'One policy set enforced across Claude, Codex and Cursor runs.',metric:'% of agent runs under policy',cmd:'loom policy apply org-baseline',h:[2,3,1,2,0]},
+{k:'Eng manager / tech lead',q:'How do I run my squad\'s week with agents in it?',enter:'Meetings',win:'Planning meeting writes decisions straight into the squad\'s context.',metric:'Cycle time and rework',cmd:'loom meeting run sprint-planning',h:[2,1,3,1,3]},
+{k:'Staff engineer',q:'How do agents learn how we build here?',enter:'Context',win:'A scored Context Pack that cuts review rounds on agent PRs.',metric:'Context quality score',cmd:'loom context score',h:[3,1,2,0,1]},
+{k:'Product / design',q:'How does my intent reach agents without a lossy handoff?',enter:'Meetings',win:'Discovery meeting produces a spec that lands in context.',metric:'Spec-to-PR time',cmd:'loom meeting run discovery',h:[2,0,1,0,3]},
+{k:'Security / compliance',q:'Can I prove what agents did and what they could touch?',enter:'Harness',win:'Audit trail and verification gates on every run.',metric:'Unreviewed changes shipped',cmd:'loom audit export --run last',h:[1,3,1,1,0]},
+{k:'Finance / FinOps',q:'Who is spending what, and is it worth it?',enter:'Economics',win:'Spend by factory and stage tied to outcomes, not seats.',metric:'Spend variance vs plan',cmd:'loom cost --budget',h:[0,1,1,3,0]},
+{k:'Maintainer / indie',q:'Can I run a small factory on my laptop?',enter:'Context',win:'Self-hosted loom-core running a real loop in an afternoon.',metric:'Time to first loop',cmd:'loom init',h:[3,1,3,1,1]}
+];
+var ord={'CTO / VP Engineering':2,'Platform lead':0,'Eng manager / tech lead':2,'Staff engineer':0,'Product / design':3,'Security / compliance':1,'Finance / FinOps':2,'Maintainer / indie':1};
+personas.forEach(function(p){p.h.push(ord[p.k])});
+personas.unshift(
+{k:'Founder / solo maker',q:'I have a product idea. Can I reach a paying customer without a team?',enter:'Orders',win:'First outcome order accepted and paid by a real customer.',metric:'Idea to first paid outcome',cmd:'loom order new',h:[2,1,2,2,2,3]},
+{k:'Domain expert',q:'I know my business. Can I get software shaped exactly to it?',enter:'Orders',win:'A personalized tool running one workflow, accepted against my own test.',metric:'Hours saved per week',cmd:'loom order new --from clinic-intake',h:[1,1,1,1,2,3]},
+{k:'Services firm',q:'How do I move from billable hours to per-outcome pricing and keep my margin?',enter:'Economics + Orders',win:'A priced catalog of three outcomes with live margin per order.',metric:'Gross margin per outcome',cmd:'loom catalog price --outcome report',h:[2,2,2,3,1,3]},
+{k:'Outcome buyer',q:'What exactly will I get, by when, and what if it is wrong?',enter:'Orders',win:'Acceptance test and warranty visible before I pay.',metric:'Acceptance rate and time to accept',cmd:'loom order status',h:[0,0,0,1,0,3]}
+);
+var tabs=document.getElementById('tabs'),card=document.getElementById('pcard'),mx=document.getElementById('matrix');
+var cur=0;
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+function render(){
+  tabs.innerHTML='';
+  personas.forEach(function(p,i){
+    var b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.id='tab'+i;
+    b.setAttribute('aria-selected',i===cur?'true':'false');b.textContent=p.k;
+    b.addEventListener('click',function(){cur=i;render()});
+    tabs.appendChild(b);
+  });
+  var p=personas[cur];
+  card.setAttribute('aria-labelledby','tab'+cur);
+  card.innerHTML='<div class="left"><span class="eyebrow">'+esc(p.k)+' asks</span><p class="pq">'+esc(p.q)+'</p><div class="cmd">$ '+esc(p.cmd)+'</div></div>'+
+   '<div class="kv"><div><b>Enters through</b>'+esc(p.enter)+'</div><div><b>First win in 30 days</b>'+esc(p.win)+'</div><div><b>Success metric</b>'+esc(p.metric)+'</div></div>';
+  var h='<thead><tr><th>Persona</th>'+P.map(function(x){return '<th>'+x+'</th>'}).join('')+'</tr></thead><tbody>';
+  personas.forEach(function(q,i){
+    h+='<tr class="'+(i===cur?'on':'')+'"><td>'+esc(q.k)+'</td>'+q.h.map(function(v){
+      return '<td><span class="heat" style="opacity:'+(v===0?0.08:0.25+v*0.25)+'" title="'+v+' of 3"></span></td>'}).join('')+'</tr>';
+  });
+  mx.innerHTML=h+'</tbody>';
+}
+render();
+var modes={'Make to order':['Build only when a buyer orders. Fits personalized software and one-off outcomes.','Low inventory risk, longer lead time, highest personalization.','Order intake starts a work order and a cost ceiling.'],'Make to stock':['Build common parts ahead of demand. Fits templates, connectors and shared components.','Faster delivery and lower unit cost, but stock can go obsolete.','Planning sets stock levels; the registry tracks shelf life.'],'Mixed':['Stock the common 80 percent and make the personalized 20 percent to order.','Best margin for most makers. Needs a component registry and good forecasting.','Order intake assembles stocked parts, then personalizes.']};
+var modeNames=Object.keys(modes),curMode=0,mt=document.getElementById('modes'),mtx=document.getElementById('modetext');
+function renderModes(){
+  if(!mt)return;
+  mt.innerHTML='';
+  modeNames.forEach(function(n,i){var b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.setAttribute('aria-selected',i===curMode?'true':'false');b.textContent=n;b.addEventListener('click',function(){curMode=i;renderModes()});mt.appendChild(b)});
+  var d=modes[modeNames[curMode]];
+  mtx.innerHTML='<p>'+d[0]+'</p><p class="mf" style="color:var(--muted);font-size:.88rem">'+d[1]+'</p><p class="mono" style="font-size:.78rem;color:var(--thread)">'+d[2]+'</p>';
+}
+renderModes();
+var btn=document.getElementById('themebtn');
+btn.addEventListener('click',function(){
+  var r=document.documentElement,d=r.getAttribute('data-theme');
+  var sysDark=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches;
+  var now=d||(sysDark?'dark':'light');
+  r.setAttribute('data-theme',now==='dark'?'light':'dark');
+});
+})();
+</script>

@@ -1,0 +1,19 @@
+# Conforms to spec/schemas/loop-contract.schema.json.
+# Narrative: success metric = order acceptance test passes AND inspector verdict accept.
+# Escalation: on failure the loop escalates to the maintainer (comment on order issue, label order:stopped).
+kind: LoopContract
+specVersion: 0.1.0
+id: build-feature
+owner: builder
+purpose: Implement an order's change on branch order/<id>-<slug> until the acceptance test passes.
+trigger: { type: order-station, station: build }
+phases:
+  - { name: plan,     actor: planner,   policy: loom-core-harness, contextPacks: [engineering-conventions, definition-of-done] }
+  - { name: act,      actor: builder,   policy: loom-core-harness, contextPacks: [engineering-conventions, glossary] }
+  - { name: critique, actor: inspector, policy: loom-core-harness, contextPacks: [definition-of-done] }
+  - { name: improve,  actor: builder,   policy: loom-core-harness }
+exit:
+  gates: [acceptance-test, factory-yaml, cost-note]
+  onFail: escalate
+budget: { maxIterations: 3, maxCostUsd: 10, maxWallMinutes: 120 }
+metrics: [first-pass-yield, iterations, cost-per-accepted-outcome]

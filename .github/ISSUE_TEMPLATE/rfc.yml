@@ -1,0 +1,23 @@
+name: RFC (spec change)
+description: Propose a change to spec/ or an architectural decision
+title: "[rfc] "
+labels: ["rfc", "station:design"]
+body:
+  - type: textarea
+    id: problem
+    attributes: { label: Problem }
+    validations: { required: true }
+  - type: textarea
+    id: proposal
+    attributes: { label: Proposal, description: "Include schema fragments if relevant" }
+    validations: { required: true }
+  - type: dropdown
+    id: breaking
+    attributes: { label: "Breaking change?", options: ["No", "Yes, pre-1.0 minor", "Unsure"] }
+    validations: { required: true }
+  - type: textarea
+    id: alternatives
+    attributes: { label: Alternatives considered }
+  - type: textarea
+    id: examples
+    attributes: { label: Valid and invalid examples }

@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loom.dev/schemas/v1/meeting-template.schema.json",
+  "title": "Meeting Template",
+  "description": "A structured ritual mixing humans and agents. Declares which context may be loaded, which agents may attend, the agenda, required outputs, and where results are written back.",
+  "type": "object",
+  "required": ["kind", "specVersion", "id", "cadence", "participants", "requiredOutputs"],
+  "additionalProperties": false,
+  "properties": {
+    "kind": { "const": "MeetingTemplate" },
+    "specVersion": { "type": "string" },
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,62}$" },
+    "title": { "type": "string" },
+    "cadence": { "type": "string", "enum": ["weekly-planning", "daily-standup", "order-review", "quality-review", "retro", "ad-hoc"] },
+    "durationMinutes": { "type": "integer", "minimum": 5 },
+    "participants": {
+      "type": "object",
+      "required": ["roles"],
+      "additionalProperties": false,
+      "properties": {
+        "roles": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+        "allowedAgents": { "type": "array", "items": { "type": "string" }, "description": "Adapter or work-center ids permitted to attend (e.g. transcription, summarizer)." }
+      }
+    },
+    "contextRules": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "load": { "type": "array", "items": { "type": "string" }, "description": "Context pack ids loaded before the meeting." },
+        "maxSensitivity": { "type": "string", "enum": ["public", "internal", "confidential", "restricted"] },
+        "recording": { "type": "string", "enum": ["forbidden", "consent-required", "allowed"], "default": "consent-required" }
+      }
+    },
+    "agenda": { "type": "array", "items": { "type": "object", "required": ["item"], "additionalProperties": false, "properties": { "item": { "type": "string" }, "minutes": { "type": "integer" } } } },
+    "requiredOutputs": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "enum": ["decisions", "action-items", "plan-update", "order-changes", "context-updates", "risks"] }
+    },
+    "writeBack": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "targets": { "type": "array", "items": { "type": "string", "enum": ["context-pack", "plan", "orders", "tracker", "doc"] } },
+        "requiresHumanApproval": { "type": "boolean", "default": true }
+      }
+    }
+  },
+  "examples": [
+    {
+      "kind": "MeetingTemplate",
+      "specVersion": "0.1.0",
+      "id": "weekly-production-plan",
+      "title": "Weekly Production Planning",
+      "cadence": "weekly-planning",
+      "durationMinutes": 30,
+      "participants": { "roles": ["role:planner", "role:tech-lead"], "allowedAgents": ["transcriber", "claude"] },
+      "contextRules": { "load": ["loom-core-architecture"], "maxSensitivity": "internal", "recording": "consent-required" },
+      "agenda": [{ "item": "Capacity vs. open orders", "minutes": 10 }, { "item": "Quality escapes", "minutes": 10 }],
+      "requiredOutputs": ["plan-update", "decisions", "action-items"],
+      "writeBack": { "targets": ["plan", "context-pack"], "requiresHumanApproval": true }
+    }
+  ]
+}

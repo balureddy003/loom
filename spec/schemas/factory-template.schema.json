@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loom.dev/schemas/v1/factory-template.schema.json",
+  "title": "Factory Template",
+  "description": "A reusable blueprint for a Factory: its stations and routing, work centers, default loops, meetings, policies, gates, and the Outcome Catalog it can sell. Instantiated into .loom/ by `loom factory init`. Proposal-stage fields are marked in descriptions.",
+  "type": "object",
+  "required": ["kind", "specVersion", "id", "name", "version", "stations", "routing"],
+  "additionalProperties": false,
+  "properties": {
+    "kind": { "const": "FactoryTemplate" },
+    "specVersion": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?$", "description": "Loom spec semver this document conforms to." },
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,62}$" },
+    "name": { "type": "string", "minLength": 1 },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?$", "description": "Template semver." },
+    "summary": { "type": "string" },
+    "productionMode": { "type": "string", "enum": ["make-to-order", "make-to-stock", "hybrid"], "default": "make-to-order" },
+    "workCenters": {
+      "type": "array",
+      "description": "Pools of capacity (human or agent) that stations draw from.",
+      "items": {
+        "type": "object",
+        "required": ["id", "kind"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "kind": { "type": "string", "enum": ["agent", "human", "mixed"] },
+          "adapter": { "type": "string", "description": "Adapter id, e.g. claude, codex, devin." },
+          "capacityPerWeek": { "type": "integer", "minimum": 0, "description": "Order units per planning week." }
+        }
+      }
+    },
+    "stations": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "name"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "workCenter": { "type": "string" },
+          "loop": { "type": "string", "description": "Loop contract id run at this station." },
+          "policy": { "type": "string", "description": "Harness policy id applied at this station." },
+          "gates": { "type": "array", "items": { "type": "string" }, "description": "Verification gate ids that must pass to leave the station." }
+        }
+      }
+    },
+    "routing": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Directed edges between station ids. 'start' and 'done' are reserved.",
+      "items": {
+        "type": "object",
+        "required": ["from", "to"],
+        "additionalProperties": false,
+        "properties": {
+          "from": { "type": "string" },
+          "to": { "type": "string" },
+          "when": { "type": "string", "description": "Optional expression over order attributes." }
+        }
+      }
+    },
+    "meetings": { "type": "array", "items": { "type": "string" }, "description": "Meeting template ids." },
+    "contextPacks": { "type": "array", "items": { "type": "string" }, "description": "Context pack ids seeded at install." },
+    "catalog": {
+      "type": "array",
+      "description": "Outcome Catalog entries this factory offers.",
+      "items": {
+        "type": "object",
+        "required": ["id", "title"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "title": { "type": "string" },
+          "acceptanceTest": { "type": "string" },
+          "listPrice": { "type": "object", "properties": { "amount": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } }, "required": ["amount", "currency"] }
+        }
+      }
+    },
+    "commissioning": {
+      "type": "object",
+      "description": "Checks required before paid orders (installation, operational, performance).",
+      "additionalProperties": false,
+      "properties": {
+        "installation": { "type": "array", "items": { "type": "string" } },
+        "operational": { "type": "array", "items": { "type": "string" } },
+        "performance": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  },
+  "examples": [
+    {
+      "kind": "FactoryTemplate",
+      "specVersion": "0.1.0",
+      "id": "software-feature",
+      "name": "Software Feature Factory",
+      "version": "0.1.0",
+      "productionMode": "make-to-order",
+      "workCenters": [{ "id": "coders", "kind": "agent", "adapter": "claude", "capacityPerWeek": 20 }],
+      "stations": [
+        { "id": "spec", "name": "Specify", "workCenter": "coders", "loop": "spec-loop" },
+        { "id": "build", "name": "Build", "workCenter": "coders", "loop": "build-loop", "policy": "default-build", "gates": ["tests-pass"] }
+      ],
+      "routing": [{ "from": "start", "to": "spec" }, { "from": "spec", "to": "build" }, { "from": "build", "to": "done" }],
+      "commissioning": { "installation": ["adapter-auth"], "operational": ["dry-run-order"], "performance": ["first-pass-yield>=0.7"] }
+    }
+  ]
+}

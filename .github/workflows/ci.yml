@@ -1,0 +1,73 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  json-schemas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parse all JSON (schemas, examples, settings)
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, sys
+          bad = 0
+          roots = [p for p in ("spec", ".claude") if pathlib.Path(p).exists()]
+          for root in roots:
+              for f in pathlib.Path(root).rglob("*.json"):
+                  try:
+                      json.loads(f.read_text())
+                  except Exception as e:
+                      print(f"FAIL {f}: {e}"); bad += 1
+          print("json files checked under", roots)
+          sys.exit(1 if bad else 0)
+          PY
+  factories-yaml:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m pip install --quiet pyyaml
+      - name: Parse YAML, frontmatter, and referenced files
+        run: |
+          python3 - <<'PY'
+          import yaml, pathlib, sys, re
+          bad = 0
+          for f in pathlib.Path("factories").rglob("*.y*ml"):
+              try: yaml.safe_load(f.read_text())
+              except Exception as e: print(f"FAIL {f}: {e}"); bad += 1
+          md = list(pathlib.Path("factories").rglob("context/*.md")) + list(pathlib.Path(".claude").rglob("*.md"))
+          for f in md:
+              m = re.match(r"^---\n(.*?)\n---\n", f.read_text(), re.S)
+              if not m: print(f"FAIL {f}: no frontmatter"); bad += 1; continue
+              try: yaml.safe_load(m.group(1))
+              except Exception as e: print(f"FAIL {f}: {e}"); bad += 1
+          fy = pathlib.Path("factories/loom-core/factory.yaml")
+          if fy.exists():
+              d = yaml.safe_load(fy.read_text()); base = fy.parent
+              refs = [f"context/{i}.md" for i in d["contextPacks"]] + [f"meetings/{i}.yaml" for i in d["meetings"]]
+              refs += [f"loops/{s['loop']}.yaml" for s in d["stations"] if s.get("loop")]
+              refs += ["policy/harness.yaml", "policy/gates.yaml", "operations.yaml", "orders/ledger.yaml"]
+              for r in refs:
+                  if not (base / r).exists(): print(f"FAIL missing {r}"); bad += 1
+          sys.exit(1 if bad else 0)
+          PY
+  markdown-links:
+    runs-on: ubuntu-latest
+    continue-on-error: true   # non-blocking gate; see factories/loom-core/policy/gates.yaml
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check relative markdown links
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, sys
+          bad = 0
+          for f in pathlib.Path(".").rglob("*.md"):
+              if ".git/" in str(f) or "node_modules" in str(f): continue
+              for t in re.findall(r"\[[^\]]*\]\(([^)#\s]+)(?:#[^)]*)?\)", f.read_text()):
+                  if re.match(r"^[a-z]+:", t): continue
+                  if not (f.parent / t).exists(): print(f"BROKEN {f}: {t}"); bad += 1
+          sys.exit(1 if bad else 0)
+          PY

@@ -1,0 +1,22 @@
+# Conforms to spec/schemas/meeting-template.schema.json.
+# Purpose: Review a spec change or architecture decision before merge. Write back: docs/adr/NNNN-title.md, decisions-index row, RFC issue comment.
+kind: MeetingTemplate
+specVersion: 0.1.0
+id: design-review
+cadence: order-review
+durationMinutes: 45
+participants:
+  roles: [maintainer]
+  allowedAgents: [spec-author, inspector, planner]
+contextRules:
+  load: [glossary, decisions-index, spec/, docs/architecture.md, the RFC issue]
+  maxSensitivity: internal
+  recording: forbidden
+agenda:
+  - { item: Problem and proposal, minutes: 10 }
+  - { item: Compatibility and alternatives, minutes: 15 }
+  - { item: Risks and decision, minutes: 15 }
+requiredOutputs: [decisions, risks, action-items]
+writeBack:
+  targets: [doc, tracker]
+  requiresHumanApproval: true

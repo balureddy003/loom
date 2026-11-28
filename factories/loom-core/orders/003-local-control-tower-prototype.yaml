@@ -1,0 +1,25 @@
+# Conforms to spec/schemas/outcome-order.schema.json. Title, dependencies, loop and actuals are in orders/ledger.yaml.
+# Status mapping: quoted = draft or ready, accepted = commissioned into the line, delivered = merged.
+kind: OutcomeOrder
+specVersion: 0.1.0
+id: ord_000003
+factory: loom-core
+catalogItem: implement-runtime-feature
+mode: make-to-order
+outcome: "A local read-only web view that reads factory files and shows orders by station, WIP against limits, and cost against ceiling."
+acceptanceTest:
+  gates:
+    - "One documented command starts it locally and renders loom-core orders by station"
+    - "A WIP limit breach is visibly flagged using a fixture"
+    - "Cost against ceiling is shown per order from ledger actuals"
+    - "No network calls and no writes to the repo; tests pass; matches docs/ux.md or deviations are listed"
+  buyerSignoff: true
+price: { amount: 20, currency: XXX }
+costCeiling: { amount: 15, currency: XXX }
+sla: { maxCycleHours: 240 }
+warranty: { days: 30, remedy: rework }
+billOfContext:
+  - { pack: product-context, version: 0.1.0 }
+  - { pack: engineering-conventions, version: 0.1.0 }
+  - { pack: definition-of-done, version: 0.1.0 }
+status: quoted

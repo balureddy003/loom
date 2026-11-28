@@ -1,0 +1,20 @@
+# Conforms to spec/schemas/loop-contract.schema.json.
+# Rubric (manual until the runtime scores it), each 0 to 1, score is the mean, pass at 0.8:
+#   accurate (claims match repo), honest (says what is manual or unbuilt), scannable, linked (no duplication), current (freshness).
+# Escalation: score stalls two iterations -> ask the maintainer for the missing fact.
+kind: LoopContract
+specVersion: 0.1.0
+id: doc-quality
+owner: context-librarian
+purpose: Raise a document to a quality score of 0.8 or more on the five-item rubric.
+trigger: { type: manual }
+phases:
+  - { name: plan,     actor: context-librarian, policy: loom-core-harness }
+  - { name: act,      actor: builder,           policy: loom-core-harness, contextPacks: [glossary] }
+  - { name: critique, actor: inspector,         policy: loom-core-harness }
+  - { name: improve,  actor: builder,           policy: loom-core-harness }
+exit:
+  gates: [link-check, docs-lint]
+  onFail: escalate
+budget: { maxIterations: 3, maxCostUsd: 1.5, maxWallMinutes: 45 }
+metrics: [iterations, cost-per-accepted-outcome]

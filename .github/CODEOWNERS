@@ -1,0 +1,6 @@
+# TODO: replace @TODO-founder with the real GitHub handle or team before enabling branch protection.
+*                                   @TODO-founder
+/spec/                              @TODO-founder
+/factories/loom-core/policy/        @TODO-founder
+/.github/                           @TODO-founder
+/.claude/settings.json              @TODO-founder

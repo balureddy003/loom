@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loom.dev/schemas/v1/return-order.schema.json",
+  "title": "Return Order",
+  "description": "A buyer or internal claim that a delivered outcome failed its acceptance test or warranty. Triggers rework, refund, or credit and feeds root-cause analysis back into context packs, gates, and loops.",
+  "type": "object",
+  "required": ["kind", "specVersion", "id", "order", "reason", "requestedRemedy", "status", "openedAt"],
+  "additionalProperties": false,
+  "properties": {
+    "kind": { "const": "ReturnOrder" },
+    "specVersion": { "type": "string" },
+    "id": { "type": "string", "pattern": "^ret_[0-9a-z]{6,}$" },
+    "order": { "type": "string", "description": "Outcome Order id being returned." },
+    "openedAt": { "type": "string", "format": "date-time" },
+    "reason": { "type": "string", "enum": ["failed-acceptance", "defect-in-warranty", "missed-sla", "scope-mismatch", "security-issue", "other"] },
+    "description": { "type": "string" },
+    "evidence": { "type": "array", "items": { "type": "string" }, "description": "Links or paths to failing tests, logs, or screenshots." },
+    "withinWarranty": { "type": "boolean" },
+    "requestedRemedy": { "type": "string", "enum": ["rework", "refund", "credit"] },
+    "status": { "type": "string", "enum": ["opened", "triaged", "approved", "rework-in-progress", "resolved", "rejected"] },
+    "rootCause": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "category": { "type": "string", "enum": ["bad-context", "weak-gate", "loop-design", "agent-error", "ambiguous-order", "supplier", "unknown"] },
+        "notes": { "type": "string" },
+        "followUps": { "type": "array", "items": { "type": "string" }, "description": "Ids of context-pack updates, gate changes, or new orders raised." }
+      }
+    },
+    "costOfRework": { "type": "object", "properties": { "amount": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } }, "required": ["amount", "currency"] }
+  },
+  "examples": [
+    {
+      "kind": "ReturnOrder",
+      "specVersion": "0.1.0",
+      "id": "ret_0001ab",
+      "order": "ord_0001ab",
+      "openedAt": "2026-12-02T14:00:00Z",
+      "reason": "defect-in-warranty",
+      "description": "loom init fails when .loom/ already exists.",
+      "evidence": ["ci://runs/8841"],
+      "withinWarranty": true,
+      "requestedRemedy": "rework",
+      "status": "triaged",
+      "rootCause": { "category": "weak-gate", "notes": "No idempotency test.", "followUps": ["gate:init-idempotent"] }
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+# Conforms to spec/schemas/outcome-order.schema.json. Title, dependencies, loop and actuals are in orders/ledger.yaml.
+# Status mapping: quoted = draft or ready, accepted = commissioned into the line, delivered = merged.
+kind: OutcomeOrder
+specVersion: 0.1.0
+id: ord_000001
+factory: loom-core
+catalogItem: implement-spec-schema
+mode: make-to-order
+outcome: "spec/ holds v0.1 JSON Schemas for the eight core concepts with valid and invalid examples, README and changelog, tagged spec-v0.1.0."
+acceptanceTest:
+  gates:
+    - "All schemas in spec/schemas parse and are valid JSON Schema 2020-12"
+    - "Each schema has at least 2 valid and 2 invalid examples under spec/examples that behave as labelled"
+    - "factories/loom-core files validate against their schemas, or deviations are listed in the PR"
+    - "human-review-spec: maintainer approval recorded on the PR"
+  buyerSignoff: true
+price: { amount: 13, currency: XXX }
+costCeiling: { amount: 10, currency: XXX }
+sla: { maxCycleHours: 120 }
+warranty: { days: 30, remedy: rework }
+billOfContext:
+  - { pack: product-context, version: 0.1.0 }
+  - { pack: engineering-conventions, version: 0.1.0 }
+  - { pack: definition-of-done, version: 0.1.0 }
+  - { pack: glossary, version: 0.1.0 }
+status: quoted

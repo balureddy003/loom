@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loom.dev/schemas/v1/harness-policy.schema.json",
+  "title": "Harness Policy",
+  "description": "Rules the Agent Harness enforces on any agent regardless of vendor: tool and path permissions, sandbox, network, secrets, budgets, verification gates, and observability. Default is deny.",
+  "type": "object",
+  "required": ["kind", "specVersion", "id", "defaultEffect", "sandbox"],
+  "additionalProperties": false,
+  "properties": {
+    "kind": { "const": "HarnessPolicy" },
+    "specVersion": { "type": "string" },
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,62}$" },
+    "description": { "type": "string" },
+    "defaultEffect": { "type": "string", "enum": ["deny", "ask"], "description": "Applied when no rule matches. 'allow' is intentionally not permitted." },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["effect", "action"],
+        "additionalProperties": false,
+        "properties": {
+          "effect": { "type": "string", "enum": ["allow", "ask", "deny"] },
+          "action": { "type": "string", "enum": ["fs.read", "fs.write", "shell.exec", "net.request", "tool.call", "git.push", "secret.use", "spend"] },
+          "match": { "type": "string", "description": "Glob or pattern over the action target." },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "sandbox": {
+      "type": "object",
+      "required": ["type"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "type": "string", "enum": ["none", "process", "container", "vm"] },
+        "network": { "type": "string", "enum": ["none", "allowlist", "full"], "default": "none" },
+        "networkAllowlist": { "type": "array", "items": { "type": "string" } },
+        "fsRoots": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "secrets": { "type": "array", "items": { "type": "string" }, "description": "Secret handles (never values) the agent may request." },
+    "budgets": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "maxCostUsdPerRun": { "type": "number", "minimum": 0 },
+        "maxTokensPerRun": { "type": "integer", "minimum": 0 },
+        "maxWallMinutes": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "gates": { "type": "array", "items": { "type": "string" }, "description": "Verification gate ids required before output is accepted." },
+    "observability": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "traceLevel": { "type": "string", "enum": ["events", "tool-calls", "full"], "default": "tool-calls" },
+        "redact": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  },
+  "examples": [
+    {
+      "kind": "HarnessPolicy",
+      "specVersion": "0.1.0",
+      "id": "default-build",
+      "defaultEffect": "deny",
+      "rules": [
+        { "effect": "allow", "action": "fs.read", "match": "**" },
+        { "effect": "allow", "action": "fs.write", "match": "src/**" },
+        { "effect": "ask", "action": "git.push", "match": "origin/*" },
+        { "effect": "deny", "action": "fs.write", "match": ".loom/policy/**", "reason": "Agents may not edit policy." }
+      ],
+      "sandbox": { "type": "container", "network": "allowlist", "networkAllowlist": ["registry.npmjs.org", "api.github.com"] },
+      "secrets": ["github-token-scoped"],
+      "budgets": { "maxCostUsdPerRun": 3, "maxWallMinutes": 45 },
+      "gates": ["tests-pass"],
+      "observability": { "traceLevel": "tool-calls", "redact": ["secrets"] }
+    }
+  ]
+}
