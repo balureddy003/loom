@@ -266,3 +266,12 @@ At the maintainer's request the validator moves from Python to Node, to match AD
 - The CI job installs with `npm ci` after `actions/setup-node`, not pip. The venv prerequisite is no longer needed. `node_modules/` must be in `.gitignore`.
 - Commands in the checklist above that say `.venv/bin/python spec/validate.py` become `node spec/validate.mjs`.
 - Pin the Node version in CI to a current LTS, and record the minimum version in `package.json` `engines`.
+
+## Close-out (estimate)
+
+- Accepted 2026-11-28. Ledger state moves from `in-progress` to `accepted`; `actuals` stay as recorded, about 8.5 of 10 units and 4 iterations, an estimate from token use rather than a measurement.
+- Delivered: valid and invalid examples for all eight schemas (32 files under `spec/examples/`), `spec/validate.mjs` (Ajv, draft 2020-12; `node spec/validate.mjs` exits 0), the `json-schemas` CI job from `docs/releases/ci-spec-examples.diff`, `docs/releases/spec-v0.1.0.md`, and `CHANGELOG.md`. The `$id` host is still the `loom.dev` placeholder, as the release notes say.
+- The three branches `order/ord_000001-examples`, `-instances` and `-release-notes` are merged into `main`. No pull-request number is cited: this repository's history holds only #1 to #4, so no merge record exists for them here.
+- The order file's `status` snapshot stays `quoted`, as ord_000003 and ord_000010 do; the ledger is the workflow state. If the file should track it too, that is a small convention decision, not this close-out.
+- Not part of this order: `scripts/make-manual-kit.sh` carries no order of its own and its two known defects are fixed in PR #5.
+
