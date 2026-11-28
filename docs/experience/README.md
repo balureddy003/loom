@@ -8,7 +8,7 @@ All targets are hypotheses until tested with real people. The simulated reviews 
 |---|---|---|
 | Strategic | [01-strategic.md](01-strategic.md) | One screen shows whether AI spend is turning into outcomes |
 | Operational | [02-operational.md](02-operational.md) | Run the week, see what is stuck, stop the line without hunting |
-| Maker | [03-maker.md](03-maker.md) | First accepted outcome within hours, with no new vocabulary |
+| Maker | [03-maker.md](03-maker.md) | First accepted outcome within 60 minutes of signup, with no new vocabulary |
 | Buyer | [04-buyer.md](04-buyer.md) | Know what I get, by when, and what happens if it is wrong |
 | Assurance | [05-assurance.md](05-assurance.md) | Evidence arrives without being asked for |
 

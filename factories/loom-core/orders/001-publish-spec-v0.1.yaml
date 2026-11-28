@@ -1,18 +1,24 @@
 # Conforms to spec/schemas/outcome-order.schema.json. Title, dependencies, loop and actuals are in orders/ledger.yaml.
 # Status mapping: quoted = draft or ready, accepted = commissioned into the line, delivered = merged.
+# Rescoped 2026-11-28. The eight schemas and the spec README already exist and validate. What remains is
+# examples, a validator that checks them, a CI job proposal, and release notes.
+# Ceiling: this order's own costCeiling overrides the catalog default (see operations.yaml economics.ceilingRule).
 kind: OutcomeOrder
 specVersion: 0.1.0
 id: ord_000001
 factory: loom-core
 catalogItem: implement-spec-schema
 mode: make-to-order
-outcome: "spec/ holds v0.1 JSON Schemas for the eight core concepts with valid and invalid examples, README and changelog, tagged spec-v0.1.0."
+outcome: "The v0.1 spec ships with valid and invalid examples for all eight schemas, a validator that checks them and the loom-core factory files, a CI job proposal that runs it, and release notes, so a maintainer can tag spec-v0.1.0."
 acceptanceTest:
   gates:
-    - "All schemas in spec/schemas parse and are valid JSON Schema 2020-12"
-    - "Each schema has at least 2 valid and 2 invalid examples under spec/examples that behave as labelled"
-    - "factories/loom-core files validate against their schemas, or deviations are listed in the PR"
-    - "human-review-spec: maintainer approval recorded on the PR"
+    - "Before the work: `ls spec/examples` fails because the folder does not exist, and validate.py has no --examples mode; record both in the PR"
+    - "After the work: `python3 spec/validate.py --examples` exits 0. Each of the 8 schemas has at least 2 valid and 2 invalid example files under spec/examples/<schema>/valid and /invalid, and the run prints the counts"
+    - "Every invalid example fails for the reason in its filename (for example missing-kind.json), and no invalid example passes"
+    - "`python3 spec/validate.py --instances factories/loom-core` exits 0. Files whose kind starts with x- are skipped and listed"
+    - "A spec-examples job is proposed as a diff to .github/workflows/ci.yml in the PR; a maintainer applies it, because agents cannot edit workflows"
+    - "docs/releases/spec-v0.1.0.md lists the eight schemas, how to validate, and the known gaps: extensions, event envelope, verification gate, client"
+    - "human-review-spec: maintainer approval recorded on the PR; the maintainer creates tag spec-v0.1.0 after merge"
   buyerSignoff: true
 price: { amount: 13, currency: XXX }
 costCeiling: { amount: 10, currency: XXX }

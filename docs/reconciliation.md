@@ -69,3 +69,5 @@ Five simulated reviewers (agency, offshore outsourcer, product studio, regulated
 13. **Market figures.** Verify every statistic in the blueprint against its original source before public use. Gartner's factory report was seen only through secondary coverage.
 14. **Hypothesis targets.** The 12-month targets in vision and roadmap are placeholders until interviews happen.
 15. **Two audiences.** Decided 2026-11-28: one system, narrow public door. See [company-os.md](company-os.md#what-we-say-publicly-and-when).
+16. **Delivery surface for the first value journey.** Decided 2026-11-28: a thin hosted onboarding app with runs in the user's GitHub repo. See [ADR-018](adr/ADR-018-thin-hosted-first-value-slice.md). This pulls a thin hosted slice ahead of full Cloud.
+17. **Sequence of the first value journey.** Decided 2026-11-28: after the v0.1 alpha (M4), not after M5. See [roadmap.md](roadmap.md) and [PRD-001](prd/PRD-001-first-value-journey.md).

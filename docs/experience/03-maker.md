@@ -8,7 +8,7 @@ Solo founder, domain expert who is not an engineer, staff engineer, open-source 
 
 ## Promise
 
-First accepted outcome within hours, with no new vocabulary.
+First accepted outcome within 60 minutes of signup, with no new vocabulary.
 
 ## Today
 
@@ -48,7 +48,7 @@ Three nouns: **order**, **context**, **cost**. Verbs: init, score, run, accept. 
 | Install to `loom init` complete | 3 minutes (P50) | Moderated test |
 | First Context score | 5 minutes | Moderated test |
 | First order drafted with an acceptance test | 15 minutes | Moderated test |
-| First accepted outcome with cost shown | 4 hours (P50) | Task 1 in [ux.md](../ux.md) |
+| First accepted outcome with cost shown | 60 minutes from signup (founder standard; see [PRD-001](../prd/PRD-001-first-value-journey.md)) | Task 1 in [ux.md](../ux.md) |
 | Domain expert completes first meeting write-back | 20 minutes from invite | Task 5 in [ux.md](../ux.md) |
 | Single Ease Question | 5.5 of 7 or higher | Post-task survey |
 | Onboarding completion | To be measured | Opt-in telemetry |

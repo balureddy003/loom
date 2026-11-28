@@ -209,12 +209,12 @@ error LOOM-E014  cost ceiling reached on ord_001 ($12.00)
 | Install to `loom init` complete | 3 min |
 | Init to first Context score | 5 min |
 | First order drafted with acceptance test | 15 min |
-| First accepted outcome with cost shown | 4 h (solo maker, a day at worst) |
+| First accepted outcome with cost shown | 60 min from signup (founder standard in PRD-001). The earlier target was 4 h |
 | Control tower shows something true | 10 min |
 | Domain expert completes first meeting write-back | 20 min from invite |
 | Buyer understands and accepts a quote | 5 min |
 
-Onboarding is a checklist inside the Control tower, not a modal tour. Three steps: score context, draft an order, run it. It is dismissible and resumable. Every empty state offers one primary action and one example. Sample data is always labelled Example and removable in one command (`loom example clear`).
+The web first-value journey is specified in [prd/PRD-001-first-value-journey.md](prd/PRD-001-first-value-journey.md). Its targets (signup under 90 seconds, first Context Pack under 15 minutes, first accepted order under 60 minutes) are the founder standard and replace the 4 h figure. Onboarding is a checklist inside the Control tower, not a modal tour. Three steps: score context, draft an order, run it. It is dismissible and resumable. Every empty state offers one primary action and one example. Sample data is always labelled Example and removable in one command (`loom example clear`).
 
 ## 7. Visual language
 

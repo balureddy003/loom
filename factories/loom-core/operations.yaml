@@ -24,6 +24,7 @@ economics:
   capacity:
     tokenBudgetPerWeek: { units: 100, note: "TODO calibrate against real API usage" }
   costCeilingPerOrderDefault: 15
+  ceilingRule: "An order's own costCeiling overrides the catalog ceiling and the default. A loop budget (maxCostUsd) caps one loop run; an order may use several runs. Stop-the-line fires on the order ceiling."
   tracking:
     now: "Cost note in each PR plus actuals in orders/ledger.yaml; estimates marked as estimates"
     later: "runtime emits CostEvent records (spec/schemas/cost-event.schema.json)"

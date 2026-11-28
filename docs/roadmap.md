@@ -57,6 +57,7 @@ Owner roles: **Spec** = spec editor, **RT** = runtime lead, **UX** = control-tow
 | M2 | Runtime skeleton | `loom init`, `loom validate`, `loom order new`, state in `.loom/`, event log | A fresh machine goes from `npm i` to a valid `.loom/` in under 5 minutes (timed in CI); 80% unit coverage on state code | RT |
 | M3 | loom-core dogfood loop | Order moves Plan, Assemble (Claude Code), Inspect, Package using a GitHub repo; cost recorded per station | 10 consecutive real `loom-core` backlog items are shipped as Outcome Orders; every one has a cost record and a gate result; first-pass yield reported | RT |
 | M4 | **v0.1 public alpha** | See "v0.1 definition of done" | All v0.1 criteria below met; announcement published | Founder |
+| MS | Loom Start: the first value journey | Thin hosted onboarding app: landing, GitHub login and App, repo from template, run in the user's repo with their own key, cost meter, acceptance, dashboard that reads the repo. Depends on M2, M3 (cost records), M4 (one test gate and one ceiling halt) and the spike ord_000005. Not on the rest of M5. Specified in [PRD-001](prd/PRD-001-first-value-journey.md) and [ADR-018](adr/ADR-018-thin-hosted-first-value-slice.md) | 5 new makers: median signup to first accepted order under 60 minutes and at least 3 of 5 finish unaided; landing to signup under 90 seconds; first Context Pack under 15 minutes; the hosted service holds no model keys and no workspace state beyond login **[H]** | Founder / UX |
 | M5 | Gates and economics (v0.2) | Verification gates (tests, lint, human approval), stop-the-line, cost ceilings, token ledger, standard vs actual cost | An order that exceeds its ceiling halts automatically in a test; `loom cost report` reconciles to provider invoices within 5% on 20 orders **[H: 5% is achievable]** | RT |
 | M6 | Commissioning and control tower v0 (v0.3) | Factory lifecycle states, three qualification checks, pilot batch; local web control tower reading `.loom/` | A new factory cannot accept a paid order until all three checks pass (test); control tower shows orders, WIP, spend vs ceiling with no server beyond localhost | UX / RT |
 | M7 | Adapters and meetings (v0.4) | Adapter SDK; Linear and Jira adapters; Fireflies/Otter ingest; Meeting Templates produce Outcome Orders | 3 first-party adapters pass the adapter conformance suite; a meeting transcript fixture produces a valid order with an acceptance test; 2 third-party adapters exist | RT / Comm |
@@ -116,6 +117,11 @@ flowchart TD
   M7 --> M8
   M7 --> M9[M9 Marketplace beta]
   M8 --> M9
+  M2 --> MS[MS Loom Start first value journey]
+  M3 --> MS
+  M4 --> MS
+  SP[Spike ord_000005] --> MS
+  MS -. design partners .-> M10
   M5 --> M10[M10 Loom Cloud private beta]
   M6 --> M10
   M8 --> M11[M11 v1.0]
@@ -125,7 +131,7 @@ flowchart TD
   M4 -. design partners .-> M10
 ```
 
-Critical path: M0, M1, M2, M3, M4, M5, M6, M8, M11. Marketplace and Cloud hang off the critical path on purpose; slipping them does not slip 1.0.
+Critical path: M0, M1, M2, M3, M4, M5, M6, M8, M11. Loom Start (MS) is top priority for the product experience and follows the v0.1 alpha (M4). It needs the cost records from M3 and one test gate and one ceiling halt from M4, plus a new live cost meter built inside the journey. It does not wait for the rest of M5 (decided 2026-11-28, D9 in PRD-001). Marketplace and Cloud hang off the critical path on purpose; slipping them does not slip 1.0.
 
 ## Community plan
 

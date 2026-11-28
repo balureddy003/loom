@@ -15,5 +15,5 @@ phases:
 exit:
   gates: [schema-validity, examples, human-review-spec]
   onFail: escalate
-budget: { maxIterations: 4, maxCostUsd: 5, maxWallMinutes: 180 }
+budget: { maxIterations: 4, maxCostUsd: 5, maxWallMinutes: 180 }   # per loop run; an order may use several runs within its own ceiling
 metrics: [first-pass-yield, iterations, escape-rate]
