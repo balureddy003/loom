@@ -23,6 +23,18 @@ Flags: `--root <dir>` (folder that contains `factories/`, default the current di
 
 Check everything: `npm run test:tower` (typecheck, lint, tests). The interface tests drive a real headless Chromium: run `npx playwright install chromium` once, or set `PLAYWRIGHT_CHROMIUM` to an existing binary. Inside `runtime/`: `npm test`, `npm run typecheck`, `npm run lint`, `npm run generate` (types from the schemas into `src/generated/`, gitignored, and a test fails if they are stale).
 
+## The command line
+
+```
+npm run loom -- validate factories/loom-core     # this repository's factory
+npm run loom -- validate .                       # everything under the current directory
+npm run loom -- help
+```
+
+`loom validate <path>` is a front door over `spec/validate.mjs --instances`: one validator, not two. It compiles every schema and its embedded examples, then checks every factory, order, ledger and context file under the path against the schema for its `kind`. Exit codes: **0** all valid, **1** validation failed (the output names the file and each failing field), **2** bad usage.
+
+It lives in `bin/` rather than `src/` on purpose: the rules in `eslint.config.js` and `test/safety.test.ts` forbid process and file-system APIs under `src/`, so the server cannot shell out. A command line is not the server.
+
 ## Endpoints
 
 All are `GET`, under `/api/v1`, and return JSON that validates against `schemas/api/<name>.schema.json`. Errors are `{ "error": { "code", "message" } }` (`error.schema.json`).

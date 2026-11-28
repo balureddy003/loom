@@ -1,5 +1,8 @@
 # Conforms to spec/schemas/outcome-order.schema.json. Title, dependencies, loop and actuals are in orders/ledger.yaml.
 # Status mapping: quoted = draft or ready, accepted = commissioned into the line, delivered = merged.
+# Narrowed on 2026-11-28: the package scaffold this order also asked for was delivered by ord_000003
+# (reader and local API), which built runtime/ for real. What remained was the `loom validate` command,
+# so the file name, the price and the ceiling now describe that. Plan: 002-plan.md.
 kind: OutcomeOrder
 specVersion: 0.1.0
 id: ord_000002
@@ -14,8 +17,8 @@ acceptanceTest:
     - "loom validate on a fixture with a missing required field exits 1 and names the field"
     - "typecheck and lint pass; runtime/README documents install and usage"
   buyerSignoff: true
-price: { amount: 13, currency: XXX }
-costCeiling: { amount: 10, currency: XXX }
+price: { amount: 4, currency: XXX }
+costCeiling: { amount: 3, currency: XXX }
 sla: { maxCycleHours: 120 }
 warranty: { days: 30, remedy: rework }
 billOfContext:
