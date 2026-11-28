@@ -1,6 +1,11 @@
-# TODO: replace @TODO-founder with the real GitHub handle or team before enabling branch protection.
+# Review owners. A second maintainer should be added once one exists, so changes to guardrails get an independent reviewer.
 *                                   @balureddy003
 /spec/                              @balureddy003
 /factories/loom-core/policy/        @balureddy003
 /.github/                           @balureddy003
-/.claude/settings.json              @balureddy003
+/.claude/                           @balureddy003
+/CLAUDE.md                          @balureddy003
+/GOVERNANCE.md                      @balureddy003
+/CONTRIBUTING.md                    @balureddy003
+/CODE_OF_CONDUCT.md                 @balureddy003
+/LICENSE                            @balureddy003

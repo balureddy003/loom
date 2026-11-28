@@ -50,6 +50,17 @@ One operating system, many factories. Existing tools stay and are harnessed, not
 
 A support or reliability factory with no customers has nothing to measure, so Phase 1 should start those factories only after the first outside users exist.
 
+## What we say publicly, and when
+
+| Claim | Allowed when |
+|---|---|
+| Cost per accepted outcome and reusable factory templates for product work | Now, once the public-readiness gate passes, with real numbers from `loom-core` and not before the cost-event slice exists |
+| "This function runs on Loom" for any non-product function | One factory for that function has run on our own company for at least 8 weeks, its loops sit at the supervised level or above on evidence, its context score trends up, and cost per accepted outcome including human minutes is recorded [H] |
+| A public template for a function factory | The claim above holds, plus a written case with the numbers and the failures |
+| "Autonomous" for any loop | The autonomous level's evidence in the table below is met |
+
+Until a claim is allowed, say "assisted and strongly process-driven". Simulated reviews and market figures are never offered as proof.
+
 ## Operating principles, and how each is enforced
 
 | Principle | Mechanism in the repo | Gap today |
@@ -127,7 +138,7 @@ The 13-stage chain in the [roadmap](roadmap.md) and [architecture](architecture.
 These are proposals. Nothing in the vision, roadmap or spec has been edited.
 
 1. **Primitive count. Decided 2026-11-28:** five primitives, as the founder drew them, and one unit of work. The Outcome Order is a core spec object that every factory moves and all five primitives act on, so a campaign, a support resolution and a feature are all orders. It is not a sixth primitive, and the primitive list stays closed: new ideas become objects.
-2. **Two audiences.** Loom is both the company's own operating system and a product for outside makers and firms. The simulated reviewers wanted something narrower (cost evidence, reusable templates) than a company OS. Keep the public message narrow and treat "every function as a factory" as the long-term thesis.
+2. **Two audiences. Decided 2026-11-28:** one system, narrow public door. The public message is product work: cost evidence and reusable templates. "Every function as a factory" is the long-term thesis, shared as templates only after we have proven it on ourselves.
 3. **Internal first. Decided 2026-11-28:** the repo is private through Phase 0 and goes public when the [public-readiness gate](roadmap.md#public-readiness-gate) passes. The roadmap's M0 now says "private repo".
 4. **Factory definition.** Broaden "factory" to any function with context, harness, loops, economics and meetings. Keep the supply-chain stages as the product factory's template.
 5. **Autonomy labels.** Add an `autonomyLevel` field to the loop contract through an RFC. Until then, record it in the factory sidecar.

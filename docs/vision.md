@@ -38,6 +38,15 @@ Factory Templates sit above the primitives and package a complete working setup,
 
 **Supply chain.** Loom models the chain in plain steps: Plan (weekly production plan, with token and review budget as capacity), Source (approve and score models, tools, data, templates), Commission (prove a factory with installation, operational and performance checks before it takes paid orders), Assemble, Inspect (acceptance tests, first-pass yield), Package (release package with manifest and provenance), Store (build and component registry), Distribute, Sell (Outcome Catalog, billing on accepted outcomes), Deliver and install, Return (return orders with cause codes), Service (warranty and SLA), Retire and recycle (harvest reusable components). A control tower shows all of it at once. Work is make-to-order when personalized and make-to-stock when common. Loom builds Loom as the factory `loom-core`.
 
+## Where this goes
+
+Loom has two audiences and one system. Decided 2026-11-28: **one system, narrow public door.**
+
+- **Today, the public message** covers product work only: know what each agent-built result cost, and prove it passed your check, using reusable factory templates for small makers and services firms.
+- **Next, the same model for every function.** Marketing, sales, customer success, reliability and operations run as factories on the same primitives and the same unit of work. We prove each one on ourselves first. See [company-os.md](company-os.md).
+- **How outsiders get there.** A function factory becomes a public template only after it has run on our own company and met the evidence bar in [company-os.md](company-os.md#what-we-say-publicly-and-when).
+- **Why.** The simulated reviewers wanted cost evidence and reusable templates, not a company operating system. A broader public claim would also outrun what we can show.
+
 ## Who it is for
 
 The first community is solo makers and small services firms. They feel the pain of unpredictable cost and unproven quality most directly, they can adopt without procurement, and they will share templates. Enterprises follow through platform and finance personas once the spec has proven itself in small teams.

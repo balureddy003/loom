@@ -18,6 +18,21 @@ Loom wins by being the neutral, open layer that makes agent work accountable: an
 
 The original draft put Cloud and marketplace in "Later (5-12 months)". I keep them there but gate them on signals (see below) instead of dates.
 
+## Internal factories track
+
+Decided 2026-11-28. Alongside the outside-user phases, our own company runs more factories, one at a time, each gated on evidence. They are internal until they meet the bar in [company-os.md](company-os.md#what-we-say-publicly-and-when).
+
+| Factory | Starts when | First loop | Becomes a public template when |
+|---|---|---|---|
+| Product (`loom-core`) | Now | Build-feature, spec-change, doc-quality | Cost evidence and a pilot batch exist (M3 onward) |
+| Marketing | First outside users exist | Product insight to narrative, with a no-unverified-claim gate | 8 weeks running at the supervised level or above [H] |
+| Customer success and support | First outside users exist | Intake, triage, resolve, then update context | 8 weeks, with resolved cases feeding context updates [H] |
+| Sales | Repeatable demand exists; founder-led until then | Qualify to quote, with cost evidence | Demand repeats |
+| Reliability and SLA | First external users depend on us | Monitor, respond, postmortem as an order | After a real incident cycle |
+| Scale and operations | Team or usage growth | Capacity and budget review | Last |
+
+A support or reliability factory with no customers has nothing to measure, so none starts early.
+
 ## Public-readiness gate
 
 Decided 2026-11-28: the repo is private through Phase 0 and goes public only when every item below passes. Going public later is easy. Going private after being public is not, because of forks and caches.

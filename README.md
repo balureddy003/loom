@@ -1,6 +1,8 @@
 # Loom
 
-**The open factory OS for making any product with agents.** Loom runs the product supply chain the way a manufacturer does, from order to warranty, and sells the outcome instead of the seat.
+**Know what each agent-built result cost, and prove it passed your check.** Loom is an open factory OS for product work. It runs the supply chain the way a manufacturer does, from order to warranty, and sells the outcome instead of the seat.
+
+Longer term, the same model runs every function of a company, proven on ourselves first. See [docs/company-os.md](docs/company-os.md).
 
 Status: **pre-alpha, design phase.** This repository holds the vision, architecture, UX, roadmap, a draft spec and the first factory (`loom-core`). The runtime does not exist yet.
 

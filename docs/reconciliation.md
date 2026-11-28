@@ -68,3 +68,4 @@ Five simulated reviewers (agency, offshore outsourcer, product studio, regulated
 12. **Calibration.** Budget unit, weekly capacity, per-order ceiling and the first-pass yield target are placeholders.
 13. **Market figures.** Verify every statistic in the blueprint against its original source before public use. Gartner's factory report was seen only through secondary coverage.
 14. **Hypothesis targets.** The 12-month targets in vision and roadmap are placeholders until interviews happen.
+15. **Two audiences.** Decided 2026-11-28: one system, narrow public door. See [company-os.md](company-os.md#what-we-say-publicly-and-when).
