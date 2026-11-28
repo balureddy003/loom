@@ -88,6 +88,48 @@ A static factory floor served by the same process as the API, on the same port: 
 
 Motion and parity with the HTML prototype are order ord_000012, not this one.
 
+## Templates (`loom template`, order ord_000009)
+
+A template is a folder that `loom template instantiate` turns into a working factory. Code: `bin/lib/template.mjs` (outside `src/`, because it writes files; `src/` stays read-only). Manifest schema: `spec/schemas/template-manifest.schema.json` (proposal stage). First template: `factories/templates/manual-lite/`.
+
+### Author a template
+
+```
+factories/templates/<name>/
+  template.yaml     # the manifest
+  files/            # body files, copied to the same relative path in the target
+```
+
+```yaml
+kind: factory            # only "factory" exists in v0
+specVersion: 0.1.0
+name: my-template        # same as the folder name
+version: 0.1.0
+parameters:              # at most 12; types string, integer, boolean, enum; every parameter has a default
+  - { name: id, type: string, default: my-factory }
+  - { name: mode, type: enum, default: make-to-order, values: [make-to-order, hybrid] }
+files: [factory.yaml]
+```
+
+In a body file write `{{ name }}`. Quote it in YAML (`id: "{{ id }}"`) so the file stays valid YAML. Substitution is plain replacement of declared parameters, in one pass: no conditionals, no loops, no expressions, and a value is never rescanned. A placeholder for an undeclared name is an error, and so is a declared parameter that is never used or a listed file that is missing. A literal `{{ ... }}` therefore cannot appear in a body file.
+
+`extends` is allowed by the schema but reserved: `instantiate` refuses a template that sets it until order ord_000013.
+
+```
+node bin/loom.mjs template validate ../factories/templates/manual-lite
+```
+
+### Instantiate a template
+
+```
+node bin/loom.mjs template instantiate manual-lite ./my-factory --param id=my-factory --param wipLimit=3
+node bin/loom.mjs validate ./my-factory
+```
+
+`<template>` is a name under `factories/templates/` or a path. Options: `--param key=value` (repeat), `--allow-non-empty`. Exit 0 done, 1 refused (nothing written), 2 bad usage. From code: `instantiate({ templateDir, target, params, allowNonEmpty })` returns the relative paths written.
+
+Safety, each covered by a test: all checks run before the first write; a target that is not empty is refused unless allowed; an existing file is never overwritten (the whole run is refused); listed paths that are absolute, contain `..` or a backslash are refused; symbolic links in the template, in the target or below it are refused; string values may not contain a double quote, backslash, `{{`, `}}`, a control character or newline, and are limited to 200 characters. No network and no process is used. Body files are text, up to 1 MB each. `loom validate` on a folder that holds a template body will flag it, because the unfilled placeholders are not valid yet: validate templates with `loom template validate`. `id` is a free string in the manifest: instantiate does not enforce the factory id pattern (`^[a-z][a-z0-9-]{1,62}$`), and `loom validate` on the output catches a bad id. Enforcing it is a follow-up for ord_000013.
+
 ## Layout
 
-`src/reader/` (load-factory, load-ledger, load-orders, load-packs, view, validate, derive, index), `src/api/` (server, routes, project, openapi, ui), `src/bin/tower.ts`, `web/` (index.html, app.css, src/ compiled to dist/), `schemas/`, `scripts/generate.mjs`, `test/` with fixtures `loom-core-annotated`, `wip-breach`, `factory-b`, `broken-order`, `hostile-text`.
+`src/reader/` (load-factory, load-ledger, load-orders, load-packs, view, validate, derive, index), `src/api/` (server, routes, project, openapi, ui), `src/bin/tower.ts`, `web/` (index.html, app.css, src/ compiled to dist/), `bin/` (loom.mjs, lib/template.mjs), `schemas/`, `scripts/generate.mjs`, `test/` with fixtures `loom-core-annotated`, `wip-breach`, `factory-b`, `broken-order`, `hostile-text`.

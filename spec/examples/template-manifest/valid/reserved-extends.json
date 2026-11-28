@@ -1,0 +1,8 @@
+{
+  "kind": "factory",
+  "specVersion": "0.1.0",
+  "name": "child-template",
+  "version": "0.1.0",
+  "extends": "manual-lite",
+  "files": ["factory.yaml"]
+}

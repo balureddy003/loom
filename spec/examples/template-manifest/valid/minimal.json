@@ -1,0 +1,7 @@
+{
+  "kind": "factory",
+  "specVersion": "0.1.0",
+  "name": "minimal",
+  "version": "0.1.0",
+  "files": ["factory.yaml"]
+}
