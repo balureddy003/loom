@@ -1,0 +1,9 @@
+{
+  "kind": "LoopContract",
+  "specVersion": "0.1.0",
+  "id": "tiny-loop",
+  "owner": "role:tech-lead",
+  "phases": [{ "name": "plan", "actor": "coders" }, { "name": "act", "actor": "coders" }],
+  "exit": { "gates": ["tests-pass"] },
+  "budget": { "maxIterations": 1 }
+}

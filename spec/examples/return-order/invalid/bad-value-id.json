@@ -1,0 +1,10 @@
+{
+  "kind": "ReturnOrder",
+  "specVersion": "0.1.0",
+  "id": "RET-1",
+  "order": "ord_000001",
+  "openedAt": "2026-12-02T14:00:00Z",
+  "reason": "other",
+  "requestedRemedy": "credit",
+  "status": "opened"
+}

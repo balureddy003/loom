@@ -7,7 +7,11 @@ The Loom spec defines the file formats and event shapes that every Loom runtime,
 ```
 spec/
   README.md
-  validate.py                      # validates schemas and their examples
+  validate.mjs                     # validates schemas, their embedded examples, and the fixture files
+  examples/
+    <schema-name>/
+      valid/*.json                 # must validate (typical.json, minimal.json, ...)
+      invalid/*.json               # must fail, for the reason in the file name
   schemas/
     factory-template.schema.json   # factory blueprint: stations, routing, work centers, catalog
     outcome-order.schema.json      # what is bought: outcome, acceptance test, price, ceiling, SLA, warranty, bill of context
@@ -48,13 +52,36 @@ Semver applies to the spec as a whole.
 # with the Loom CLI (planned)
 loom validate .loom/
 
-# standalone: check that every schema is valid and its examples conform
-python3 -m venv .venv && .venv/bin/pip install jsonschema
-.venv/bin/python spec/validate.py
-
 # any 2020-12 validator works, for example ajv
 npx ajv-cli validate --spec=draft2020 -s spec/schemas/outcome-order.schema.json -d my-order.json
 ```
+
+## Validating
+
+Needs Node 20 or newer. From the repo root:
+
+```sh
+npm install
+node spec/validate.mjs              # every schema compiles; embedded examples validate
+node spec/validate.mjs --examples   # also check spec/examples/<schema>/{valid,invalid}/*.json
+```
+
+Both exit 0 on success and 1 on any failure. An unknown flag exits 1 with usage text.
+
+`--examples` prints one line per schema with the valid and invalid file counts. It fails if a schema has fewer than 2 valid or fewer than 2 invalid files, or if a folder under `examples/` does not match a `<name>.schema.json` file.
+
+### Invalid-file naming
+
+Each file in `invalid/` is named `<defect>-<subject>.json`, where `<subject>` is the kebab-case form of a property name (`max-iterations` means `maxIterations`). The validator checks that the file fails for exactly that reason and no other: a file that fails for a different reason, or for more than one reason, is itself a failure. Use one defect per file.
+
+| Defect | Expected Ajv error |
+|---|---|
+| `missing-<prop>` | `required` with `missingProperty` equal to the property |
+| `wrong-type-<prop>` | `type` at a path ending in the property |
+| `extra-<prop>` | `additionalProperties` with `additionalProperty` equal to the property |
+| `bad-value-<prop>` | one of `enum`, `const`, `pattern`, `minimum`, `exclusiveMinimum`, `maximum`, `minLength`, `minItems`, `format` at a path ending in the property |
+
+Examples use the placeholder currency `XXX` and contain no real data.
 
 ## Conformance (proposal)
 

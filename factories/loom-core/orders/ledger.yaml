@@ -4,7 +4,7 @@ kind: x-OrderLedger
 specVersion: 0.1.0
 factory: loom-core
 orders:
-  - { id: ord_000001, file: 001-publish-spec-v0.1.yaml, title: "Ship spec v0.1 examples, validator and release notes", state: ready, dependsOn: [], loop: spec-change, slaNote: "5 working days", actuals: { costUnits: null, iterations: null, estimated: true } }
+  - { id: ord_000001, file: 001-publish-spec-v0.1.yaml, title: "Ship spec v0.1 examples, validator and release notes", state: in-progress, dependsOn: [], loop: spec-change, slaNote: "5 working days", actuals: { costUnits: 5.5, iterations: 2, estimated: true } }
   - { id: ord_000002, file: 002-scaffold-runtime-loom-validate.yaml, title: "Scaffold runtime package with loom validate", state: draft, dependsOn: [ord_000001], loop: build-feature, slaNote: "5 working days after ord_000001 accepted", actuals: { costUnits: null, iterations: null, estimated: true } }
   - { id: ord_000003, file: 003-local-control-tower-prototype.yaml, title: "Ship the local control tower prototype", state: draft, dependsOn: [ord_000002], loop: build-feature, slaNote: "10 working days after ord_000002 accepted", actuals: { costUnits: null, iterations: null, estimated: true } }
   - { id: ord_000004, file: 004-first-value-journey.yaml, title: "First Value Journey (parent order, top priority; slice after PRD decision D1)", state: draft, dependsOn: [ord_000001, ord_000002, ord_000005], loop: build-feature, slaNote: "placeholder until sliced and re-quoted", actuals: { costUnits: null, iterations: null, estimated: true } }

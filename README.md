@@ -42,7 +42,7 @@ The supply chain it models: Plan, Source, Commission, Assemble, Inspect, Package
 
 | Path | Purpose |
 |---|---|
-| `spec/` | Draft JSON Schemas (2020-12) for the core objects, and `validate.py` |
+| `spec/` | Draft JSON Schemas (2020-12) for the core objects, valid and invalid examples, and `validate.mjs` |
 | `factories/` | Factory Templates. `factories/loom-core/` is the factory that builds Loom |
 | `.claude/` | Claude Code subagents, slash commands and conservative permissions |
 | `.github/` | CI, the Claude Code workflow, issue forms for Outcome Orders and RFCs |

@@ -1,0 +1,7 @@
+{
+  "kind": "HarnessPolicy",
+  "specVersion": "0.1.0",
+  "id": "allow-all",
+  "defaultEffect": "allow",
+  "sandbox": { "type": "container" }
+}

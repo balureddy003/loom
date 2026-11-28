@@ -1,0 +1,16 @@
+{
+  "specVersion": "0.1.0",
+  "id": "01JF8Z3K2Q9X5M7N4P6R8T0V1W",
+  "ts": "2026-11-28T09:15:30Z",
+  "factory": "loom-core",
+  "order": "ord_0001ab",
+  "station": "build",
+  "loop": "build-loop",
+  "iteration": 2,
+  "agent": "claude:sonnet",
+  "category": "inference",
+  "usage": { "inputTokens": 48200, "outputTokens": 6100, "cachedTokens": 30000, "latencyMs": 21400 },
+  "amount": 0.42,
+  "currency": "XXX",
+  "source": "metered"
+}
