@@ -49,7 +49,7 @@ A twin is a projection of what really happened, plus a way to ask questions of i
 
 - Every view says what it is "as of" and where it came from. Real, estimated and simulated are labelled differently.
 - Simulations are never mixed with real data on the same view. The sample run is labelled "Example, not your data".
-- Nothing moves on screen unless something really happened, except in a clearly labelled replay or sample.
+- Motion follows [motion.md](motion.md): real events, recorded history, a labelled simulation, or presence animation that implies no data. Nothing implies throughput that is not happening.
 - What-if results show their inputs and their uncertainty. When there is too little data, the screen says so and does not guess.
 - Every visual fact has a text equivalent, so the floor works for keyboard and screen-reader users and at phone width. On a phone the line runs top to bottom. Motion respects the reduced-motion setting.
 

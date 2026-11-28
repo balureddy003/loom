@@ -1,24 +1,28 @@
 # Conforms to spec/schemas/outcome-order.schema.json. Title, dependencies, loop and actuals are in orders/ledger.yaml.
-# Status mapping: quoted = draft or ready, accepted = commissioned into the line, delivered = merged.
+# Order 003 is now "003a": the reader and local API. The interface is order 010 (003b). Split on 2026-11-28 because the
+# plan estimated about 17 units against the old ceiling of 15, and the fully animated requirement adds more. See 003-plan.md.
+# The file name is kept so existing references still resolve. Price and ceiling are re-quoted placeholder budget units.
 kind: OutcomeOrder
 specVersion: 0.1.0
 id: ord_000003
 factory: loom-core
 catalogItem: implement-runtime-feature
 mode: make-to-order
-outcome: "A local read-only web view that reads factory files and shows orders by station, WIP against limits, and cost against ceiling."
+outcome: "A read-only local HTTP JSON API serves the plain factory files (orders, stations, work in progress, cost against ceiling, context packs) through one reader module, with every response described by a JSON Schema, so the interface, a CLI, an MCP server and other clients can all use the same data."
 acceptanceTest:
   gates:
-    - "One documented command starts it locally and renders loom-core orders by station"
-    - "A WIP limit breach is visibly flagged using a fixture"
-    - "Cost against ceiling is shown per order from ledger actuals"
-    - "The interface reads through a local HTTP JSON API, with responses described by JSON Schemas, so web, mobile and MCP clients can reuse it"
-    - "No network calls beyond localhost and no writes to the repo; tests pass"
-    - "Matches the approved prototype docs/prototype/control-tower.html and docs/ux.md, or deviations are listed; works at phone width and with the keyboard"
+    - "One documented command starts a server bound to localhost that serves GET /api/v1 routes for the factory, stations, orders, one order, cost and context packs, read from loom-core"
+    - "Every response validates against its JSON Schema (draft 2020-12), and an OpenAPI 3.1 document is generated from those schemas"
+    - "A single reader module is the only code that reads the factory files, so a CLI and an MCP server can reuse it"
+    - "Optional ledger fields (station, waitingFor, summary, gates, needsHuman, history) are documented under runtime/schemas, and a missing value is returned as derived or unknown, never invented"
+    - "A fixture with three orders at the build station (limit 2) is reported as a work-in-progress breach in the API data"
+    - "A second fixture factory is served correctly, proving no factory is hard-coded"
+    - "Read-only and local-only are proven: only GET routes exist, a Host-header check rejects non-local hosts, a test shows the working tree is unchanged after requests, and no network call leaves localhost"
+    - "Tests pass, typecheck and lint pass, and runtime/README documents each endpoint and how to run it"
   buyerSignoff: true
-price: { amount: 20, currency: XXX }
-costCeiling: { amount: 15, currency: XXX }
-sla: { maxCycleHours: 240 }
+price: { amount: 10, currency: XXX }
+costCeiling: { amount: 8, currency: XXX }
+sla: { maxCycleHours: 120 }
 warranty: { days: 30, remedy: rework }
 billOfContext:
   - { pack: product-context, version: 0.1.0 }
