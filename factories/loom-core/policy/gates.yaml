@@ -35,7 +35,7 @@ gates:
     blocking: false
   - id: acceptance-test
     appliesTo: ["orders"]
-    check: the order's acceptance_test evidence is in the PR
+    check: the order's acceptanceTest evidence is in the PR
     ciJob: null
     performedBy: inspector
     blocking: true

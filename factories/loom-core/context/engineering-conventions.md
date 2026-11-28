@@ -4,14 +4,14 @@ specVersion: 0.1.0
 id: engineering-conventions
 version: 0.1.0
 title: "Engineering conventions"
-owner: "@TODO-founder"
+owner: "@balureddy003"
 sources:
   - { type: file, ref: CLAUDE.md, sensitivity: public }
   - { type: file, ref: factories/loom-core/policy/gates.yaml, sensitivity: public }
   - { type: file, ref: spec/README.md, sensitivity: public }
 quality: { score: 0.0, evaluatedAt: "2026-11-28T00:00:00Z" }   # 0.0 = not yet scored; run /context-score
 freshness: { reviewedAt: "2026-11-28T00:00:00Z", maxAgeDays: 30 }
-writeBack: { mode: propose, reviewers: ["@TODO-founder"] }
+writeBack: { mode: propose, reviewers: ["@balureddy003"] }
 ---
 # Engineering conventions
 
@@ -23,7 +23,7 @@ Monorepo: spec/, runtime/ (TypeScript), adapters/, factories/, site/, docs/. Sta
 - Every schema change ships with valid and invalid examples in spec/examples.
 - YAML: 2-space indent, camelCase keys (matching spec/schemas), no tabs, quote strings that look like numbers or booleans.
 - Markdown: ATX headings, one H1, relative links, wrap nothing hard.
-- Context Packs: frontmatter with owner, version, freshness, quality_checklist.
+- Context Packs: frontmatter with owner, version, freshness and quality, plus a Quality checklist section in the body (the schema has no field for it yet).
 
 ## TypeScript (when runtime/ exists)
 Strict mode, ESM, no default exports, schema-first types generated from spec, tests beside code, Node LTS.

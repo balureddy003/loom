@@ -1,0 +1,167 @@
+# Loom GitHub Project (v2) field definitions. Source of truth for docs/project-management.md and scripts/gh-project-setup.sh.
+# kind: builtin  = exists on every project or comes from the repo; cannot be created by `gh project field-create`.
+# kind: custom   = created by the script. `gh project field-create` takes names only: option colors and
+#                  descriptions below must be set once in the web UI (field settings), see docs/project-management.md.
+# data_type values are those accepted by `gh project field-create --data-type` (TEXT|SINGLE_SELECT|DATE|NUMBER).
+# Iteration fields are NOT supported by `gh project field-create`; the Roadmap uses the Milestone field instead.
+project:
+  title: Loom
+  description: "Roadmap, features, bugs, research, RFCs and returns for Loom, run as Loom runs work."
+  visibility: public   # set in the UI (Settings > Visibility); the CLI cannot do it here
+fields:
+  - name: Status
+    kind: builtin
+    data_type: SINGLE_SELECT
+    note: "Built-in field, used as the STATION. Rename or replace its default options (Todo, In Progress, Done) in the UI. Built-in workflows write to it."
+    options:
+      - { name: Inbox, color: GRAY, description: "New, untriaged" }
+      - { name: Plan, color: BLUE, description: "Acceptance test, ceiling and trace IDs being set; WIP-limited" }
+      - { name: Design, color: PURPLE, description: "Research, PRD, ARD, prototype (see Design stage)" }
+      - { name: Build, color: GREEN, description: "Work in progress; WIP limit applies" }
+      - { name: Inspect, color: YELLOW, description: "Independent verdict pending" }
+      - { name: Package, color: BLUE, description: "Changelog, provenance, release notes" }
+      - { name: Release, color: BLUE, description: "Tagged or merged and announced" }
+      - { name: Service, color: ORANGE, description: "Returns, warranty, post-release defects" }
+      - { name: Done, color: GREEN, description: "Accepted and closed" }
+  - name: Milestone
+    kind: builtin
+    data_type: MILESTONE
+    note: "Repo milestones M0..M11 (created by the script). Add as a visible field in the UI. Drives the Roadmap grouping."
+  - name: Type
+    kind: custom
+    data_type: SINGLE_SELECT
+    options:
+      - { name: Feature, color: GREEN, description: "Needs PRD requirement ID and persona level" }
+      - { name: Bug, color: RED, description: "Defect; use Return order if against an accepted order" }
+      - { name: Spike, color: BLUE, description: "Time-boxed, output is a decision" }
+      - { name: RFC, color: PURPLE, description: "Spec change proposal" }
+      - { name: Research, color: PINK, description: "Insight work, R-ids" }
+      - { name: Return order, color: ORANGE, description: "Bug filed against an accepted order (warranty)" }
+      - { name: Chore, color: GRAY, description: "Maintenance, tooling, housekeeping" }
+  - name: Priority
+    kind: custom
+    data_type: SINGLE_SELECT
+    options:
+      - { name: P0, color: RED, description: "Needed for the milestone to exit" }
+      - { name: P1, color: ORANGE, description: "Important" }
+      - { name: P2, color: YELLOW, description: "Nice or later" }
+  - name: Size
+    kind: custom
+    data_type: SINGLE_SELECT
+    options:
+      - { name: S, color: GREEN, description: "Under 1 day" }
+      - { name: M, color: YELLOW, description: "1-3 days" }
+      - { name: L, color: ORANGE, description: "3-8 days" }
+  - name: Epic
+    kind: custom
+    data_type: SINGLE_SELECT
+    options:
+      - { name: Spec, color: BLUE }
+      - { name: Runtime, color: BLUE }
+      - { name: CLI, color: BLUE }
+      - { name: Adapters, color: BLUE }
+      - { name: Control tower UI, color: BLUE }
+      - { name: Economics, color: BLUE }
+      - { name: Outcome Orders, color: BLUE }
+      - { name: Commissioning, color: BLUE }
+      - { name: Meetings, color: BLUE }
+      - { name: Marketplace, color: BLUE }
+      - { name: Docs/Community, color: BLUE }
+      - { name: Loom Cloud, color: BLUE }
+  - name: Persona level
+    kind: custom
+    data_type: SINGLE_SELECT
+    note: "From docs/experience/README.md. Required for Type=Feature before leaving Plan."
+    options:
+      - { name: Strategic, color: PURPLE, description: "One screen shows whether AI spend turns into outcomes" }
+      - { name: Operational, color: PURPLE, description: "Run the week, see what is stuck, stop the line" }
+      - { name: Maker, color: PURPLE, description: "First accepted outcome within hours" }
+      - { name: Buyer, color: PURPLE, description: "Know what I get, by when, and what if wrong" }
+      - { name: Assurance, color: PURPLE, description: "Evidence arrives without being asked" }
+      - { name: None, color: GRAY, description: "Internal work with no persona (chores, infra)" }
+  - name: Design stage
+    kind: custom
+    data_type: SINGLE_SELECT
+    note: "Only meaningful while Status=Design. From docs/experience/lifecycle.md."
+    options:
+      - { name: Research, color: PINK, description: "Evidence board and journey map" }
+      - { name: Define, color: PURPLE, description: "Visual PRD" }
+      - { name: Architect, color: PURPLE, description: "Visual ARD" }
+      - { name: Prototype, color: PURPLE, description: "Clickable prototype tested with 5 people" }
+      - { name: Not needed, color: GRAY, description: "Exempt (chore, bug fix); say why in the issue" }
+  - name: Experience criterion met
+    kind: custom
+    data_type: SINGLE_SELECT
+    note: "Yes/No gate. Must be Yes (or N/A) before Inspect passes for a Feature."
+    options:
+      - { name: "Yes", color: GREEN, description: "Experience criterion passed in a test" }
+      - { name: "No", color: RED, description: "Failed or not yet tested" }
+      - { name: N/A, color: GRAY, description: "No user-facing surface" }
+  - name: Trace IDs
+    kind: custom
+    data_type: TEXT
+    note: "Comma-separated, from lifecycle.md: R-, P-, A-, T-, O- ids. Example: R-03, P-12, T-12a, ORD-004."
+  - name: Cost ceiling
+    kind: custom
+    data_type: NUMBER
+    note: "Budget units, same units as factories/loom-core/factory.yaml. Mirrors the order's cost_ceiling."
+  - name: Actual cost
+    kind: custom
+    data_type: NUMBER
+    note: "Budget units, entered by the packager from the cost record. Empty until Package."
+  - name: Order state
+    kind: custom
+    data_type: SINGLE_SELECT
+    note: "Mirrors the order:* labels and factories/loom-core/orders/ledger.yaml."
+    options:
+      - { name: draft, color: GRAY }
+      - { name: ready, color: BLUE, description: "Acceptance test and ceiling set" }
+      - { name: in-progress, color: GREEN }
+      - { name: in-inspection, color: YELLOW }
+      - { name: accepted, color: GREEN }
+      - { name: returned, color: ORANGE }
+      - { name: stopped, color: RED, description: "Stop-the-line triggered" }
+  - name: Owner role
+    kind: custom
+    data_type: SINGLE_SELECT
+    note: "Role hat, not a person. Matches the roadmap owner roles."
+    options:
+      - { name: Founder, color: GRAY }
+      - { name: Spec, color: BLUE }
+      - { name: RT, color: GREEN, description: "Runtime lead" }
+      - { name: UX, color: PURPLE }
+      - { name: Comm, color: PINK, description: "Community lead" }
+      - { name: GTM, color: ORANGE }
+      - { name: Agent, color: YELLOW, description: "An agent holds the work, a human reviews" }
+  - name: Severity
+    kind: custom
+    data_type: SINGLE_SELECT
+    note: "Bugs and return orders only. See triage rules."
+    options:
+      - { name: S0, color: RED, description: "Stop the line" }
+      - { name: S1, color: ORANGE, description: "Major, no workaround" }
+      - { name: S2, color: YELLOW, description: "Minor, workaround exists" }
+      - { name: S3, color: GRAY, description: "Cosmetic or docs" }
+  - name: Blocked
+    kind: custom
+    data_type: SINGLE_SELECT
+    note: "A single-select instead of a checkbox because the CLI cannot create checkbox fields. Reason goes in a comment."
+    options:
+      - { name: "Yes", color: RED }
+      - { name: "No", color: GRAY }
+  - name: Needs human
+    kind: custom
+    data_type: SINGLE_SELECT
+    note: "Set when an agent or maintainer needs a human decision: spec, policy, release, ceiling breach. Mirrors label needs-human-approval."
+    options:
+      - { name: "Yes", color: RED }
+      - { name: "No", color: GRAY }
+  - name: Start date
+    kind: custom
+    data_type: DATE
+    note: "Optional; gives the Roadmap timeline a bar."
+  - name: Target date
+    kind: custom
+    data_type: DATE
+    note: "Optional; the milestone due date is used when empty."
+built_in_fields_used: [Title, Assignees, Labels, Linked pull requests, Reviewers, Repository, Parent issue, Sub-issues progress]

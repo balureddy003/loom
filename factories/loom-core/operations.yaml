@@ -3,7 +3,7 @@
 kind: x-FactoryOperations
 specVersion: 0.1.0
 factory: loom-core
-owner: "@TODO-founder"
+owner: "@balureddy003"
 
 lifecycle:
   state: Commissioning   # Designed, Commissioning, Pilot batch, In production, Maintenance, Decommissioned

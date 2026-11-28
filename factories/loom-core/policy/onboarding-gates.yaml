@@ -1,0 +1,302 @@
+# Onboarding gates for a Loom factory.
+# Source of truth for docs/onboarding.md and docs/onboarding.html.
+# Sidecar file: the spec has no OnboardingGate schema yet (see docs/reconciliation.md).
+# All thresholds and targets are hypotheses until tested with real people.
+kind: x-OnboardingGates
+specVersion: "0.1"
+profiles:
+  - id: lite
+    name: Lite
+    for: Solo maker, domain expert
+  - id: studio
+    name: Studio
+    for: Small services firm, product studio, SaaS team
+  - id: enterprise
+    name: Enterprise
+    for: Regulated or large delivery firm
+rules:
+  - Every gate applies in every profile. A profile changes thresholds and depth, never whether a gate exists.
+  - A gate passes only on recorded evidence. A claim without evidence does not pass.
+  - Gates expire and re-run on triggers; passing once is not passing forever.
+  - A waiver is time-boxed, needs a named approver who is not the requester, and is recorded as an event.
+  - Gates marked noWaiver cannot be waived by anyone.
+  - Bypass attempts are blocked, logged and counted.
+reverification:
+  - Context pack freshness date passes (default 30 days)
+  - Harness policy changes
+  - A new agent, model or adapter is added
+  - A cost ceiling is changed
+  - First-pass yield drops below target for 3 orders in a row
+  - Spec major version changes
+waivers:
+  maxDays: 14
+  approver: A named human who is not the requester
+  recorded: Waiver event with reason, scope, approver and expiry
+  visible: Shown in the control tower and counted in the readiness score
+  expiry: Automatic; the gate re-runs and blocks when the waiver ends
+gates:
+  - id: G0
+    name: Identity and access
+    stage: Designed
+    qualification: Installation
+    question: Who is acting, in what role, and with whose authority?
+    requirements:
+      - Verified GitHub identity for every human
+      - Persona level and role recorded
+      - Repository access matches role
+      - Each agent has its own identity; no agent runs on a human token
+    check: "`loom doctor identity` confirms authentication, resolves roles, and finds no agent on a human credential"
+    evidence:
+      - IdentityVerified event with actor, role and level
+    monitor:
+      - Failed authentication
+      - Accounts with no role
+      - An agent acting under a human token
+    measures:
+      - name: Time to verified identity
+        target: Under 2 minutes
+      - name: Actors with a recorded role
+        target: 100%
+    thresholds:
+      lite: GitHub login and self-declared persona level
+      studio: Roles drawn from CODEOWNERS and repository permissions
+      enterprise: SSO with roles synced from the identity provider
+    failure: Blocked. Fix the identity or role; nothing downstream can run.
+    noWaiver: true
+    enforcement:
+      today: GitHub authentication, CODEOWNERS, branch rules. Agent identity is by convention only.
+      withRuntime: Identity events written by the runtime and checked by the gate runner
+  - id: G1
+    name: Environment
+    stage: Designed
+    qualification: Installation
+    question: Is the tooling installed, connected and safe to run?
+    requirements:
+      - CLI and runtime at a supported version
+      - Tools connected through adapters using credential handles, never raw secrets in files
+      - Sandbox configured for agent runs
+      - Repository holds a valid .loom directory
+    check: "`loom doctor` is green and a secret scan of the repository is clean"
+    evidence:
+      - InstallationQualified event with versions and adapters
+    monitor:
+      - Version drift
+      - Secret-scan findings
+      - Adapter connection failures
+    measures:
+      - name: Install to init
+        target: 3 minutes (P50)
+      - name: Doctor passes on first try
+        target: To be measured
+    thresholds:
+      lite: CLI installed and repository initialized
+      studio: Adds a tracker adapter and a sandbox profile
+      enterprise: Adds model-provider and region allowlists
+    failure: Blocked with the failing check named and a one-line fix.
+    noWaiver: false
+    waiverScope: Optional adapters only. A secret-scan finding can never be waived.
+    enforcement:
+      today: CI secret scan and schema checks. Installation checks are manual.
+      withRuntime: "`loom doctor` as a required check"
+  - id: G2
+    name: Context
+    stage: Commissioning
+    qualification: Operational
+    question: Does the factory know how this team builds?
+    requirements:
+      - At least one Context Pack with owner, version and freshness date
+      - Conventions and definition of done present
+      - Quality score at or above the profile threshold
+    check: Context score computed and the pack frontmatter validates against the schema
+    evidence:
+      - ContextScored event with score and pack version
+    monitor:
+      - Freshness expiry
+      - Score drops after changes
+      - Contradictions between packs
+    measures:
+      - name: Install to first Context score
+        target: 5 minutes
+      - name: Median pack score
+        target: To be measured
+    thresholds:
+      lite: Score 50 or higher
+      studio: Score 70 or higher
+      enterprise: Score 80 or higher, with a named reviewer
+    failure: Blocked with the lowest-scoring items and a suggested fix to approve.
+    noWaiver: false
+    waiverScope: A score shortfall only, up to 14 days.
+    enforcement:
+      today: Manual rubric run by the context-librarian agent. No mechanical block.
+      withRuntime: Scoring in the gate runner
+  - id: G3
+    name: Policy and harness
+    stage: Commissioning
+    qualification: Operational
+    question: What may agents do, and who must approve?
+    requirements:
+      - Default-deny harness policy in force
+      - Human approval required for push, spend and secret use
+      - Separation of duties defined
+      - Allowed tools listed per agent identity
+      - A deny test proves the policy blocks what it should
+    check: Policy validates against the schema, contains no allow-all rule, and its deny tests pass
+    evidence:
+      - PolicyApplied event with policy hash
+      - PolicyTestPassed event
+    monitor:
+      - Denied and asked actions
+      - Drift from the committed policy hash
+      - Policy edits without an approver
+    measures:
+      - name: Agent runs under policy
+        target: 100%
+      - name: Policy tests passing
+        target: 100%
+    thresholds:
+      lite: Default-deny and approval for push
+      studio: Adds spend approval and per-client rules
+      enterprise: Adds region, model-provider and data-class rules
+    failure: Blocked. Agents cannot run until the policy passes.
+    noWaiver: true
+    enforcement:
+      today: ".claude/settings.json, CODEOWNERS and required reviews. The policy is not mechanically evaluated."
+      withRuntime: Policy engine evaluates every tool call; the gate runner re-checks the hash
+  - id: G4
+    name: Economics
+    stage: Commissioning
+    qualification: Operational
+    question: Will we know what each outcome costs before we accept it?
+    requirements:
+      - Budget unit and currency set
+      - Cost ceiling on every catalog item or order
+      - Stop-the-line rule defined
+      - Cost capture verified with a test event
+      - Human minutes recorded, or marked not applicable
+    check: A synthetic cost event round-trips into the cost report, and every order has a ceiling
+    evidence:
+      - CostCaptureVerified event
+    monitor:
+      - Spend against ceiling
+      - Missing cost events
+      - Ceiling breaches
+    measures:
+      - name: Orders with cost visible before acceptance
+        target: Over 90%
+      - name: Cost-event coverage
+        target: To be measured
+    thresholds:
+      lite: One default ceiling
+      studio: Per-item ceilings and a margin target
+      enterprise: Per-client budgets with alerts
+    failure: Blocked. Orders cannot start without a ceiling.
+    noWaiver: false
+    waiverScope: Margin target only, up to 7 days. A missing ceiling cannot be waived.
+    enforcement:
+      today: PR cost note and the order ledger. Manual and bypassable.
+      withRuntime: Cost meter enforces the ceiling and stops the line
+  - id: G5
+    name: First order and acceptance test
+    stage: Commissioning
+    qualification: Operational
+    question: Is the outcome defined well enough for a stranger to check it?
+    requirements:
+      - Outcome statement in plain words
+      - Acceptance test a stranger could run
+      - Bill of context listing every input
+      - SLA stated
+      - The test fails before the work starts
+    check: The acceptance test runs and fails on an empty implementation, and the order validates against the schema
+    evidence:
+      - OrderDrafted event
+      - AcceptanceTestBaselined event
+    monitor:
+      - Orders with no test
+      - Tests that can never fail
+      - Time spent in draft
+    measures:
+      - name: Draft order with test
+        target: 15 minutes
+      - name: Orders with an executable test
+        target: 100%
+    thresholds:
+      lite: One executable check
+      studio: Checks plus a margin read from the quote
+      enterprise: Checks plus a mapped control
+    failure: Blocked. An order without a runnable test cannot enter production.
+    noWaiver: true
+    enforcement:
+      today: Order form and PR template. Whether the test can fail is checked by the inspector, by hand.
+      withRuntime: Gate runner executes the baseline run
+  - id: G6
+    name: Pilot batch and inspection
+    stage: Pilot batch
+    qualification: Performance
+    question: Does the line produce accepted work at an acceptable cost?
+    requirements:
+      - Run the pilot batch through the full line
+      - Inspector is independent of the builder
+      - A human approver other than the builder signs the release
+      - First-pass yield meets the target
+      - Cost stays within the ceiling
+    check: Yield and cost computed from events, and builder, inspector and approver are different identities
+    evidence:
+      - PilotCompleted event with yield and cost
+      - ApprovalSigned event bound to the change digest
+    monitor:
+      - Self-approval attempts
+      - Yield trend
+      - Rework rate
+    measures:
+      - name: First accepted outcome
+        target: 4 hours (P50, Lite)
+      - name: First-pass yield
+        target: 0.6 or higher (placeholder)
+      - name: Pilot completion rate
+        target: To be measured
+    thresholds:
+      lite: 1 pilot order
+      studio: 3 pilot orders
+      enterprise: 5 pilot orders with a named assessor
+    failure: Blocked. Rework, adjust, and run another pilot order.
+    noWaiver: true
+    waiverScope: Independence cannot be waived. The yield target may be waived once, up to 14 days.
+    enforcement:
+      today: PR review, CODEOWNERS and the inspector agent. The inspector is an agent, so independence is partial.
+      withRuntime: Separation of duties enforced on signed approvals
+  - id: G7
+    name: Release and operate
+    stage: In production
+    qualification: Release
+    question: Is it safe to take paid orders, and can we serve and recover them?
+    requirements:
+      - Release package with manifest, docs, licence and provenance
+      - Delivery channel defined
+      - Warranty, SLA and return path defined
+      - Monitoring on
+      - All earlier gates current and not expired
+    check: Package validates, provenance is present, and every earlier gate is current
+    evidence:
+      - ReleasePackaged event
+      - FactoryReleased event recording who decided
+    monitor:
+      - Gate expiry
+      - Warranty claims
+      - Return rate
+      - Re-verification triggers
+    measures:
+      - name: Onboarding completion
+        target: To be measured
+      - name: Time to In production
+        target: To be measured
+      - name: Return rate
+        target: To be measured
+    thresholds:
+      lite: Release note and a return contact
+      studio: Adds a warranty window and an SLA
+      enterprise: Adds an evidence bundle and retention
+    failure: Blocked. The factory stays in Pilot batch.
+    noWaiver: true
+    enforcement:
+      today: Release process is manual. Branch protection and required checks are the only mechanical guard.
+      withRuntime: Factory state moves only on a recorded decision with all gates current

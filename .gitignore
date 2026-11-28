@@ -1,0 +1,25 @@
+# OS and editor
+.DS_Store
+.idea/
+.vscode/
+
+# Python and Node tooling
+.venv/
+venv/
+__pycache__/
+*.pyc
+node_modules/
+dist/
+coverage/
+
+# Secrets and local config: never commit
+.env
+.env.*
+*.pem
+*.key
+secrets/
+.claude/settings.local.json
+
+# Loom local, derived state (the .loom directory itself is tracked)
+.loom/cache/
+.loom/tmp/

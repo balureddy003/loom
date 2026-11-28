@@ -1,0 +1,61 @@
+# STAGED COPY. Intended location: .github/workflows/project-automation.yml
+# (the authoring session was not permitted to write into .github/workflows/; owner: `cp` it there and commit).
+#
+# Adds every new issue and pull request to the Loom GitHub Project (v2).
+#
+# SETUP (one time, owner action; nothing here creates secrets):
+#   1. Create a token that can write to the Project:
+#        - Fine-grained PAT: resource owner = the user or org that owns the Project;
+#          Account/Organization permission "Projects" = Read and write
+#          (for a user-owned Project the fine-grained option may not be offered; use a classic PAT);
+#          Repository access = this repository; Repository permissions Issues and Pull requests = Read.
+#        - Classic PAT: scope `project` (add `repo` only if the repository is private).
+#      The default GITHUB_TOKEN cannot write to Projects v2, which is why a PAT or GitHub App token is required.
+#   2. Add it as repository secret LOOM_PROJECT_TOKEN.
+#   3. Add repository variable LOOM_PROJECT_URL, e.g. https://github.com/users/balureddy003/projects/1
+#      (an org project looks like https://github.com/orgs/<org>/projects/1).
+# Until both exist this workflow is a no-op (it does not fail).
+#
+# TODO(owner): enable the built-in project workflows in the UI (docs/project-management.md, "Automation").
+# Action: actions/add-to-project@v2 (verified via the GitHub API: tag v2 exists, node24 runtime;
+# inputs used: project-url, github-token).
+name: Project automation
+
+on:
+  issues:
+    types: [opened, reopened, transferred]
+  pull_request_target:
+    types: [opened, reopened, ready_for_review]
+
+# No repository permissions needed: the PAT does the project write; GITHUB_TOKEN is not used.
+permissions: {}
+
+concurrency:
+  group: project-add-${{ github.event.issue.number || github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  add-to-project:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      # Booleans only; the secret value is never echoed. Both are 'false' when absent.
+      HAS_TOKEN: ${{ secrets.LOOM_PROJECT_TOKEN != '' }}
+      HAS_URL: ${{ vars.LOOM_PROJECT_URL != '' }}
+    steps:
+      - name: Skip notice when not configured
+        if: ${{ env.HAS_TOKEN != 'true' || env.HAS_URL != 'true' }}
+        run: echo "LOOM_PROJECT_TOKEN secret or LOOM_PROJECT_URL variable not set; nothing to do."
+
+      # pull_request_target uses base-branch code; this job never checks out or runs PR content.
+      # No issue or PR text (title, body, branch name) is passed to any shell step.
+      - name: Add to project
+        if: ${{ env.HAS_TOKEN == 'true' && env.HAS_URL == 'true' }}
+        uses: actions/add-to-project@v2
+        with:
+          project-url: ${{ vars.LOOM_PROJECT_URL }}
+          github-token: ${{ secrets.LOOM_PROJECT_TOKEN }}
+
+# Field sync (Priority, Size, Epic, Type from labels) is intentionally not automated here: it needs GraphQL
+# field and option ids. Run `scripts/gh-project-setup.sh --sync-fields --apply` after triage instead
+# (see docs/project-management.md, "Automation").

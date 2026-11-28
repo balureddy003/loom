@@ -4,13 +4,13 @@ specVersion: 0.1.0
 id: glossary
 version: 0.1.0
 title: "Glossary"
-owner: "@TODO-founder"
+owner: "@balureddy003"
 sources:
   - { type: file, ref: spec/README.md, sensitivity: public }
   - { type: file, ref: docs/vision.md, sensitivity: public }
 quality: { score: 0.0, evaluatedAt: "2026-11-28T00:00:00Z" }   # 0.0 = not yet scored; run /context-score
 freshness: { reviewedAt: "2026-11-28T00:00:00Z", maxAgeDays: 60 }
-writeBack: { mode: propose, reviewers: ["@TODO-founder"] }
+writeBack: { mode: propose, reviewers: ["@balureddy003"] }
 ---
 # Glossary
 

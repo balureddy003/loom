@@ -29,7 +29,9 @@ The supply chain it models: Plan, Source, Commission, Assemble, Inspect, Package
 6. [docs/reviews/synthesis.md](docs/reviews/synthesis.md): simulated reviews from five types of software company, with the changes they point to
 7. [docs/adopt-extend-differentiate.md](docs/adopt-extend-differentiate.md): what Loom adopts from open source, how it stays customizable, and what is uniquely its own
 8. [docs/experience/](docs/experience/README.md): five persona-level experience briefs and the visual-first design lifecycle (research, PRD, ARD), with templates in [docs/templates/](docs/templates/)
-9. [docs/reconciliation.md](docs/reconciliation.md): open conflicts between the above and decisions waiting on a human
+9. [docs/onboarding.md](docs/onboarding.md): the eight onboarding gates, with a [visual page](docs/onboarding.html)
+10. [docs/founder-guide.md](docs/founder-guide.md): how a co-founder starts, day by day, from the readiness reviews
+11. [docs/reconciliation.md](docs/reconciliation.md): open conflicts between the above and decisions waiting on a human
 
 ## Repo map
 

@@ -1,0 +1,188 @@
+<title>Loom Onboarding Gates</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: lifecycle ribbon with eight gates on one track, profile switch, gate detail, example funnel, enforcement reality. */
+:root{
+  --bg:#f5f6f9; --surface:#ffffff; --surface2:#eceef4; --line:#d8dce8;
+  --fg:#161a2b; --muted:#5a6078;
+  --thread:#4b3fe0; --weft:#e0573b; --ok:#1f8a5b; --warn:#b7791f; --stop:#c23030;
+  --f-display:'Bricolage Grotesque','Inter',system-ui,sans-serif;
+  --f-body:'Inter',system-ui,-apple-system,sans-serif;
+  --f-mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1020; --surface:#171a30; --surface2:#1f2340; --line:#2c3158;
+  --fg:#eceefa; --muted:#9aa0c4; --thread:#8e86ff; --weft:#ff8062; --ok:#4fc995; --warn:#e3b04f; --stop:#ff7a7a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1020; --surface:#171a30; --surface2:#1f2340; --line:#2c3158;
+  --fg:#eceefa; --muted:#9aa0c4; --thread:#8e86ff; --weft:#ff8062; --ok:#4fc995; --warn:#e3b04f; --stop:#ff7a7a; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.55}
+.wrap{max-width:1080px;margin-inline:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0}
+header.top{padding-top:calc(env(safe-area-inset-top,0px) + 36px);padding-bottom:20px;position:relative}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;line-height:1.1;margin:0}
+h1{font-size:clamp(2rem,5vw,3.2rem);letter-spacing:-.02em;font-weight:700}
+h2{font-size:1.5rem;font-weight:700}
+h3{font-size:1.05rem;font-weight:700}
+p{margin:0}
+.lede{color:var(--muted);max-width:64ch;font-size:1.05rem;margin-top:12px}
+.eyebrow{font-family:var(--f-mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--thread)}
+.themebtn{position:absolute;right:0;top:calc(env(safe-area-inset-top,0px) + 12px);font-family:var(--f-mono);font-size:.75rem;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:4px 10px;cursor:pointer}
+button:focus-visible{outline:2px solid var(--thread);outline-offset:2px}
+section{padding-block:28px;border-top:1px solid var(--line)}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-top:16px}
+.rule{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.88rem;color:var(--muted)}
+.rule b{display:block;color:var(--fg);font-family:var(--f-mono);font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px}
+
+/* ribbon */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;background:var(--surface);overflow:hidden;margin:12px 0 18px}
+.seg button{font:inherit;font-size:.85rem;border:0;background:transparent;color:var(--fg);padding:7px 16px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--thread);color:var(--bg)}
+.profile-for{font-size:.85rem;color:var(--muted);margin-left:12px}
+.life{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:6px}
+.life div{font-family:var(--f-mono);font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:2px solid var(--line);padding-bottom:4px}
+.track{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+@media(max-width:760px){.track{grid-template-columns:repeat(4,1fr)}.life{display:none}}
+.gate{font:inherit;text-align:left;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:10px;cursor:pointer;display:grid;gap:4px;min-width:0;position:relative}
+.gate .id{font-family:var(--f-mono);font-size:.72rem;color:var(--thread)}
+.gate .nm{font-size:.82rem;font-weight:600;line-height:1.25}
+.gate .q{font-family:var(--f-mono);font-size:.62rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.gate[aria-selected=true]{border-color:var(--thread);box-shadow:0 0 0 2px var(--thread)}
+.gate.nowaiver::after{content:"";position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--weft)}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:.78rem;color:var(--muted);margin-top:10px}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--weft);margin-right:6px}
+
+/* detail */
+.detail{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:clamp(16px,3vw,26px);margin-top:16px;display:grid;gap:18px}
+.dhead{display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;justify-content:space-between}
+.badge{font-family:var(--f-mono);font-size:.7rem;border-radius:999px;padding:3px 10px;border:1px solid var(--line);white-space:nowrap}
+.badge.nw{color:var(--stop);border-color:var(--stop)}
+.badge.w{color:var(--warn);border-color:var(--warn)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+@media(max-width:760px){.cols{grid-template-columns:1fr}}
+.blk{min-width:0}
+.blk b{display:block;font-family:var(--f-mono);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:500;margin-bottom:4px}
+.blk ul{margin:0;padding-left:18px;display:grid;gap:3px;font-size:.9rem}
+.check{font-family:var(--f-mono);font-size:.8rem;background:var(--surface2);border-radius:8px;padding:10px 12px;overflow-x:auto}
+.thr{border-left:4px solid var(--thread);padding:8px 12px;background:var(--surface2);border-radius:0 8px 8px 0}
+.measure{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:4px 0;font-size:.9rem}
+.measure span:last-child{font-family:var(--f-mono);font-size:.8rem;color:var(--thread);text-align:right}
+.enf{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:760px){.enf{grid-template-columns:1fr}}
+.enf div{border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:.85rem}
+.enf .today{border-color:var(--warn)}
+.enf .later{border-color:var(--ok)}
+.enf b{display:block;font-family:var(--f-mono);font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;margin-bottom:3px}
+.enf .today b{color:var(--warn)}.enf .later b{color:var(--ok)}
+
+/* funnel */
+.funnel{display:grid;gap:6px;margin-top:14px}
+.frow{display:grid;grid-template-columns:140px 1fr 90px;gap:12px;align-items:center;font-size:.85rem}
+@media(max-width:560px){.frow{grid-template-columns:90px 1fr 70px}}
+.frow .bar{height:16px;border-radius:4px;background:var(--surface2);overflow:hidden}
+.frow .bar i{display:block;height:100%;background:var(--thread)}
+.frow .v{font-family:var(--f-mono);font-size:.75rem;color:var(--muted);text-align:right}
+.note{font-size:.8rem;color:var(--muted);margin-top:10px;max-width:80ch}
+.tag-ex{font-family:var(--f-mono);font-size:.68rem;color:var(--warn);border:1px solid var(--warn);border-radius:999px;padding:2px 8px;margin-left:8px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px}
+@media(max-width:760px){.two{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;min-width:0}
+.card ul{margin:8px 0 0;padding-left:18px;font-size:.88rem;color:var(--muted);display:grid;gap:3px}
+.card dl{margin:8px 0 0;display:grid;gap:6px;font-size:.88rem}
+.card dt{font-family:var(--f-mono);font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.card dd{margin:0}
+.tablewrap{overflow-x:auto;margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:.84rem}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--f-mono);font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:500}
+tr:last-child td{border-bottom:0}
+footer{padding-block:24px;color:var(--muted);font-size:.8rem;border-top:1px solid var(--line)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<header class="top">
+  <div class="wrap" style="position:relative">
+    <button class="themebtn" id="themebtn" type="button">theme</button>
+    <span class="eyebrow">Loom onboarding</span>
+    <h1>Eight gates from first install to first paid order</h1>
+    <p class="lede">Every layer is gated, monitored and measured. A gate passes only on recorded evidence, and nobody skips one. Pick a profile and a gate to see its rules.</p>
+    <div class="rules" id="rules"></div>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <div class="seg" id="profiles" role="group" aria-label="Profile"></div><span class="profile-for" id="profilefor"></span>
+    <div class="life"><div>Designed</div><div>Commissioning</div><div>Pilot batch</div><div>In production</div></div>
+    <div class="track" id="track" role="tablist" aria-label="Gates"></div>
+    <div class="legend"><span><i></i>No waiver allowed</span><span>Installation: G0, G1</span><span>Operational: G2 to G5</span><span>Performance: G6</span><span>Release: G7</span></div>
+    <div class="detail" id="detail" role="tabpanel"></div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>What management sees <span class="tag-ex">Example data</span></h2>
+    <p class="note">The control tower shows an onboarding funnel for every factory: how many get through each gate, how long each takes, and where people stall. These numbers are made up to show the shape.</p>
+    <div class="funnel" id="funnel"></div>
+    <div class="two">
+      <div class="card"><h3>Measured at every gate</h3><ul><li>Conversion: share that passes</li><li>Time in gate, P50 and P90</li><li>First-try pass rate</li><li>Waivers requested and granted</li><li>Blocked bypass attempts</li><li>Questions asked per gate</li></ul></div>
+      <div class="card"><h3>Re-verification triggers</h3><ul id="rev"></ul></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Waivers, and what really stops a bypass</h2>
+    <div class="two">
+      <div class="card"><h3>Waiver rules</h3><dl id="waivers"></dl></div>
+      <div class="card"><h3>An honest limit</h3><p style="font-size:.9rem;color:var(--muted);margin-top:8px">Until the Loom runtime exists, most gates are enforced by GitHub required checks, CODEOWNERS and agent permission settings, with manual attestation for the rest. A repository admin can still override a GitHub rule. The table shows which gates are mechanical today and which wait for the runtime.</p></div>
+    </div>
+    <div class="tablewrap"><table id="enf"><thead><tr><th>Gate</th><th>Enforced today</th><th>With the runtime</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</section>
+<footer><div class="wrap">Source of truth: factories/loom-core/policy/onboarding-gates.yaml. Thresholds and targets are hypotheses until tested with real people.</div></footer>
+
+<script>
+(function(){
+var D=/*DATA*/null;
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+function code(s){return esc(s).replace(/`([^`]+)`/g,'<code>$1</code>')}
+var prof=D.profiles[0].id, cur=0;
+var rules=document.getElementById('rules');
+rules.innerHTML=D.rules.map(function(r,i){return '<div class="rule"><b>Rule '+(i+1)+'</b>'+esc(r)+'</div>'}).join('');
+var pEl=document.getElementById('profiles'),pf=document.getElementById('profilefor'),tr=document.getElementById('track'),dt=document.getElementById('detail');
+function render(){
+  pEl.innerHTML='';
+  D.profiles.forEach(function(p){var b=document.createElement('button');b.type='button';b.textContent=p.name;b.setAttribute('aria-pressed',p.id===prof?'true':'false');b.addEventListener('click',function(){prof=p.id;render()});pEl.appendChild(b)});
+  pf.textContent='For: '+D.profiles.filter(function(p){return p.id===prof})[0].for;
+  tr.innerHTML='';
+  D.gates.forEach(function(g,i){
+    var b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.setAttribute('aria-selected',i===cur?'true':'false');
+    b.className='gate'+(g.noWaiver?' nowaiver':'');
+    b.innerHTML='<span class="id">'+g.id+'</span><span class="nm">'+esc(g.name)+'</span><span class="q">'+esc(g.qualification)+'</span>';
+    b.addEventListener('click',function(){cur=i;render()});
+    tr.appendChild(b);
+  });
+  var g=D.gates[cur];
+  var li=function(a){return '<ul>'+a.map(function(x){return '<li>'+code(x)+'</li>'}).join('')+'</ul>'};
+  var waiver=g.noWaiver?'<span class="badge nw">No waiver</span>':'<span class="badge w">Waiver: '+esc(g.waiverScope||'limited')+'</span>';
+  dt.innerHTML='<div class="dhead"><div><span class="eyebrow">'+g.id+' · '+esc(g.stage)+' · '+esc(g.qualification)+' check</span><h2>'+esc(g.name)+'</h2><p style="color:var(--muted);margin-top:4px">'+esc(g.question)+'</p></div>'+waiver+'</div>'+
+   '<div class="thr"><b style="font-family:var(--f-mono);font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block">Threshold for '+esc(D.profiles.filter(function(p){return p.id===prof})[0].name)+'</b>'+esc(g.thresholds[prof])+'</div>'+
+   '<div class="cols"><div class="blk"><b>Required</b>'+li(g.requirements)+'</div><div class="blk"><b>Evidence recorded</b>'+li(g.evidence)+'<b style="margin-top:12px">Monitored</b>'+li(g.monitor)+'</div></div>'+
+   '<div class="blk"><b>Automated check</b><div class="check">'+code(g.check)+'</div></div>'+
+   '<div class="cols"><div class="blk"><b>Measured (hypothesis targets)</b>'+g.measures.map(function(m){return '<div class="measure"><span>'+esc(m.name)+'</span><span>'+esc(m.target)+'</span></div>'}).join('')+'</div><div class="blk"><b>If it fails</b><p style="font-size:.9rem">'+esc(g.failure)+'</p></div></div>'+
+   '<div class="enf"><div class="today"><b>Enforced today</b>'+code(g.enforcement.today)+'</div><div class="later"><b>With the runtime</b>'+code(g.enforcement.withRuntime)+'</div></div>';
+}
+render();
+var ex=[100,92,85,78,70,64,52,47],ti=['2 min','3 min','8 min','12 min','20 min','3 h','1 day','2 days'];
+document.getElementById('funnel').innerHTML=D.gates.map(function(g,i){return '<div class="frow"><span>'+g.id+' '+esc(g.name)+'</span><div class="bar"><i style="width:'+ex[i]+'%"></i></div><span class="v">'+ex[i]+'% · '+ti[i]+'</span></div>'}).join('');
+document.getElementById('rev').innerHTML=D.reverification.map(function(r){return '<li>'+esc(r)+'</li>'}).join('');
+var w=D.waivers;
+document.getElementById('waivers').innerHTML=[['Maximum length',w.maxDays+' days'],['Approver',w.approver],['Recorded as',w.recorded],['Visible',w.visible],['Expiry',w.expiry]].map(function(x){return '<div><dt>'+x[0]+'</dt><dd>'+esc(x[1])+'</dd></div>'}).join('');
+document.querySelector('#enf tbody').innerHTML=D.gates.map(function(g){return '<tr><td>'+g.id+' '+esc(g.name)+'</td><td>'+code(g.enforcement.today)+'</td><td>'+code(g.enforcement.withRuntime)+'</td></tr>'}).join('');
+document.getElementById('themebtn').addEventListener('click',function(){var r=document.documentElement,d=r.getAttribute('data-theme'),sys=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches,now=d||(sys?'dark':'light');r.setAttribute('data-theme',now==='dark'?'light':'dark')});
+})();
+</script>

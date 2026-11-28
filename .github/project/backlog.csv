@@ -1,0 +1,61 @@
+id,title,description,epic,priority,size,milestone,type,labels
+LOOM-001,"Spec repo layout, versioning and stability labels","Set up spec/, schema folder, semver and experimental/beta/stable labels",Spec,P0,S,M1,Feature,epic:spec;P0;size:S;type:feature
+LOOM-002,Outcome Order schema,"Acceptance test, price, cost ceiling, warranty, state machine",Spec,P0,M,M1,Feature,epic:spec;P0;size:M;type:feature
+LOOM-003,Bill of Context schema,"Lists data, components, models, tools, templates an order uses",Spec,P0,M,M1,Feature,epic:spec;P0;size:M;type:feature
+LOOM-004,Context Pack schema,Versioned standard work with score fields and changelog,Spec,P0,M,M1,Feature,epic:spec;P0;size:M;type:feature
+LOOM-005,"Station, Gate and Factory schemas","Routing, who may run a step, gates, lifecycle states",Spec,P0,L,M1,Feature,epic:spec;P0;size:L;type:feature
+LOOM-006,Cost Record schema,"Tokens, money and time per station, agent and order",Spec,P0,M,M1,Feature,epic:spec;P0;size:M;type:feature
+LOOM-007,`.loom/` file layout spec,"Directory conventions, event log format, state files",Spec,P0,M,M1,Feature,epic:spec;P0;size:M;type:feature
+LOOM-008,Conformance test suite v0,Fixtures plus a runner that any implementation can run,Spec,P1,L,M1,Feature,epic:spec;P1;size:L;type:feature
+LOOM-009,RFC template and shepherd workflow,"Template, labels and automation for RFC PRs",Spec,P1,S,M0,Chore,epic:spec;P1;size:S;type:chore;good-first-issue
+LOOM-010,Harness policy schema,"Permissions, tool allowlists, stop-the-line limits",Spec,P1,M,M5,Feature,epic:spec;P1;size:M;type:feature
+LOOM-011,"Reverse-flow objects (Return, Remediation, Retire)","Model returns, warranty reserve and retirement",Spec,P1,L,M8,Feature,epic:spec;P1;size:L;type:feature
+LOOM-012,Spec 1.0 stabilization review,Freeze stable objects and write migration notes,Spec,P1,M,M8,Feature,epic:spec;P1;size:M;type:feature
+LOOM-013,Monorepo and build tooling,"TypeScript workspace, lint, test, release scripts",Runtime,P0,M,M0,Chore,epic:runtime;P0;size:M;type:chore
+LOOM-014,State store over `.loom/` files,"Read, write and lock plain-file state with validation",Runtime,P0,L,M2,Feature,epic:runtime;P0;size:L;type:feature
+LOOM-015,Append-only event log,Every state change recorded for audit and replay,Runtime,P0,M,M2,Feature,epic:runtime;P0;size:M;type:feature
+LOOM-016,Order state machine,Move orders through stations with guards,Runtime,P0,L,M3,Feature,epic:runtime;P0;size:L;type:feature
+LOOM-017,Station runner for agent steps,Invoke an agent (Claude Code first) with context and limits,Runtime,P0,L,M3,Feature,epic:runtime;P0;size:L;type:feature
+LOOM-018,Gate engine,"Run test-command and human-approval gates, route to rework",Runtime,P0,L,M5,Feature,epic:runtime;P0;size:L;type:feature
+LOOM-019,Stop-the-line and cost ceiling enforcement,Halt an order when cost or quality limit breaks,Runtime,P0,M,M5,Feature,epic:runtime;P0;size:M;type:feature
+LOOM-020,Context Pack loader and Bill of Context resolver,Assemble inputs for each station from versioned packs,Runtime,P1,L,M3,Feature,epic:runtime;P1;size:L;type:feature
+LOOM-021,Provenance record and lot traceability,"Seal each output with inputs, models and hashes",Runtime,P1,L,M8,Feature,epic:runtime;P1;size:L;type:feature
+LOOM-022,`loom init` and `loom validate`,Scaffold a factory and validate it against the spec,CLI,P0,M,M2,Feature,epic:cli;P0;size:M;type:feature
+LOOM-023,`loom order new|list|show`,Create and inspect Outcome Orders,CLI,P0,M,M2,Feature,epic:cli;P0;size:M;type:feature
+LOOM-024,`loom run` and `loom status`,Run an order and show station progress,CLI,P0,M,M3,Feature,epic:cli;P0;size:M;type:feature
+LOOM-025,`loom cost report`,"Standard versus actual cost by stage, agent and order",CLI,P1,M,M5,Feature,epic:cli;P1;size:M;type:feature
+LOOM-026,`loom commission` command,Run the three qualification checks and a pilot batch,CLI,P1,L,M6,Feature,epic:cli;P1;size:L;type:feature
+LOOM-027,Adapter SDK and manifest format,"Interface, capability declaration, spec-range declaration",Adapters,P0,L,M7,Feature,epic:adapters;P0;size:L;type:feature
+LOOM-028,GitHub adapter,"Repos, PRs, issues and checks as stations and gates",Adapters,P0,L,M3,Feature,epic:adapters;P0;size:L;type:feature
+LOOM-029,Claude Code adapter,Run Claude Code as an agent with harness policy,Adapters,P0,L,M3,Feature,epic:adapters;P0;size:L;type:feature
+LOOM-030,Adapter conformance test kit,Shared tests every adapter must pass,Adapters,P1,M,M7,Feature,epic:adapters;P1;size:M;type:feature
+LOOM-031,Linear adapter,Sync issues to Outcome Orders and status back,Adapters,P1,M,M7,Feature,epic:adapters;P1;size:M;type:feature
+LOOM-032,Jira adapter,Sync issues to Outcome Orders and status back,Adapters,P1,M,M7,Feature,epic:adapters;P1;size:M;type:feature
+LOOM-033,CI/CD adapter (GitHub Actions),Use CI results as gate evidence,Adapters,P1,M,M5,Feature,epic:adapters;P1;size:M;type:feature
+LOOM-034,Control tower shell reading `.loom/`,"Localhost web app, no server dependency",Control tower UI,P1,L,M6,Feature,epic:control-tower-ui;P1;size:L;type:feature
+LOOM-035,Orders and WIP board,"Open orders, stations, queue and age",Control tower UI,P1,M,M6,Feature,epic:control-tower-ui;P1;size:M;type:feature
+LOOM-036,Spend versus ceiling panel,Live cost against ceilings and standard cost,Control tower UI,P1,M,M6,Feature,epic:control-tower-ui;P1;size:M;type:feature
+LOOM-037,Token ledger and price table,"Per-model prices, versioned, used to cost every step",Economics,P0,M,M5,Feature,epic:economics;P0;size:M;type:feature
+LOOM-038,Standard cost and variance calculation,Quote versus actual with variance reasons,Economics,P1,M,M5,Feature,epic:economics;P1;size:M;type:feature
+LOOM-039,Order intake from issue or form,Turn a request into a valid order with acceptance test,Outcome Orders,P0,M,M3,Feature,epic:outcome-orders;P0;size:M;type:feature
+LOOM-040,Acceptance test authoring helper,Guided creation of testable acceptance criteria,Outcome Orders,P1,M,M5,Feature,epic:outcome-orders;P1;size:M;type:feature
+LOOM-041,Warranty and remediation flow,Post-delivery defects become tracked orders with reserve,Outcome Orders,P2,L,M8,Feature,epic:outcome-orders;P2;size:L;type:feature
+LOOM-042,`loom-core` factory definition,"Define the factory that builds Loom, with real stations and gates",Commissioning,P0,L,M3,Feature,epic:commissioning;P0;size:L;type:feature
+LOOM-043,Factory Template format and 3 starter templates,"Solo maker, small services firm, open-source project",Commissioning,P1,L,M6,Feature,epic:commissioning;P1;size:L;type:feature
+LOOM-044,"Installation, operational and performance checks",The three qualification checks as runnable tests,Commissioning,P1,L,M6,Feature,epic:commissioning;P1;size:L;type:feature
+LOOM-045,Meeting Template schema and runner,"Agenda, inputs and outputs that create orders",Meetings,P1,M,M7,Feature,epic:meetings;P1;size:M;type:feature
+LOOM-046,Fireflies and Otter transcript ingest,Parse transcripts into decisions and candidate orders,Meetings,P1,M,M7,Feature,epic:meetings;P1;size:M;type:feature
+LOOM-047,Git-based listing index,"Repo of YAML listings, no service to run",Marketplace,P1,S,M7,Feature,epic:marketplace;P1;size:S;type:feature;good-first-issue
+LOOM-048,Signing and provenance on install,Verify publisher and contents before install,Marketplace,P1,L,M9,Feature,epic:marketplace;P1;size:L;type:feature
+LOOM-049,Registry service and `loom install`,Search and install by name,Marketplace,P2,L,M9,Feature,epic:marketplace;P2;size:L;type:feature
+LOOM-050,Quickstart (under 15 minutes),Measured with 5 people before v0.1,Docs/Community,P0,M,M4,Feature,epic:docs-community;P0;size:M;type:feature
+LOOM-051,Concept pages for the six primitives,One page and one example each,Docs/Community,P0,M,M4,Feature,epic:docs-community;P0;size:M;type:feature
+LOOM-052,Good-first-issue seeding (10 issues),"Written with files, tests and mentor named",Docs/Community,P0,S,M1,Chore,epic:docs-community;P0;size:S;type:chore;good-first-issue
+LOOM-053,"Discord or Matrix, Discussions and labels setup",Channels and triage rules,Docs/Community,P1,S,M0,Chore,epic:docs-community;P1;size:S;type:chore;good-first-issue
+LOOM-054,Security policy and private reporting,"SECURITY.md, contact, disclosure timeline",Docs/Community,P1,S,M0,Chore,epic:docs-community;P1;size:S;type:chore;good-first-issue
+LOOM-055,`loom-core` public build log,Biweekly post with cost and yield numbers,Docs/Community,P1,S,M3,Chore,epic:docs-community;P1;size:S;type:chore
+LOOM-056,Cloud boundary rule and design-partner program,Publish what is never gated; recruit 5 partners,Loom Cloud,P1,S,M6,Research,epic:loom-cloud;P1;size:S;type:research
+LOOM-057,SSO and org model,"SAML/OIDC, orgs and roles",Loom Cloud,P2,L,M10,Feature,epic:loom-cloud;P2;size:L;type:feature
+LOOM-058,Audit log export,Tamper-evident export of events across factories,Loom Cloud,P2,L,M10,Feature,epic:loom-cloud;P2;size:L;type:feature
+LOOM-059,Cost rollups across factories,Shared ledger view for teams and finance,Loom Cloud,P2,L,M10,Feature,epic:loom-cloud;P2;size:L;type:feature
+LOOM-060,Hosted runners,Run stations on managed workers with isolation,Loom Cloud,P2,L,M10,Feature,epic:loom-cloud;P2;size:L;type:feature

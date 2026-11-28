@@ -19,3 +19,47 @@ other:
   - { name: "rfc", color: "5319e7", description: "Spec change proposal" }
   - { name: "needs-human-approval", color: "b60205", description: "Spec, policy or release" }
   - { name: "bug", color: "d73a4a", description: "Defect" }
+# --- Added for project management (docs/project-management.md). Milestones are real GitHub milestones, not labels. ---
+types:
+  - { name: "type:feature", color: "0e8a16", description: "Feature (needs PRD requirement ID and persona level)" }
+  - { name: "type:spike", color: "c2e0c6", description: "Time-boxed investigation, output is a decision or note" }
+  - { name: "type:research", color: "bfdadc", description: "Research insight work (R-ids)" }
+  - { name: "type:chore", color: "ededed", description: "Maintenance, tooling, docs housekeeping" }
+  - { name: "type:return-order", color: "d93f0b", description: "Bug filed against an accepted order (warranty)" }
+priority:
+  - { name: "P0", color: "b60205", description: "Needed for the milestone to exit" }
+  - { name: "P1", color: "d93f0b", description: "Important" }
+  - { name: "P2", color: "fbca04", description: "Nice or later" }
+size:
+  - { name: "size:S", color: "c5def5", description: "Under 1 day" }
+  - { name: "size:M", color: "9ec5ee", description: "1-3 days" }
+  - { name: "size:L", color: "5b9bd5", description: "3-8 days" }
+severity:
+  - { name: "severity:S0", color: "b60205", description: "Stop the line: data loss, wrong cost or gate result, security" }
+  - { name: "severity:S1", color: "d93f0b", description: "Major: core flow broken, no workaround" }
+  - { name: "severity:S2", color: "fbca04", description: "Minor: workaround exists" }
+  - { name: "severity:S3", color: "c2e0c6", description: "Cosmetic or docs" }
+epics:
+  - { name: "epic:spec", color: "1d76db", description: "Epic: Spec" }
+  - { name: "epic:runtime", color: "1d76db", description: "Epic: Runtime" }
+  - { name: "epic:cli", color: "1d76db", description: "Epic: CLI" }
+  - { name: "epic:adapters", color: "1d76db", description: "Epic: Adapters" }
+  - { name: "epic:control-tower-ui", color: "1d76db", description: "Epic: Control tower UI" }
+  - { name: "epic:economics", color: "1d76db", description: "Epic: Economics" }
+  - { name: "epic:outcome-orders", color: "1d76db", description: "Epic: Outcome Orders" }
+  - { name: "epic:commissioning", color: "1d76db", description: "Epic: Commissioning" }
+  - { name: "epic:meetings", color: "1d76db", description: "Epic: Meetings" }
+  - { name: "epic:marketplace", color: "1d76db", description: "Epic: Marketplace" }
+  - { name: "epic:docs-community", color: "1d76db", description: "Epic: Docs/Community" }
+  - { name: "epic:loom-cloud", color: "1d76db", description: "Epic: Loom Cloud" }
+persona:
+  - { name: "persona:strategic", color: "d4c5f9", description: "Strategic persona level" }
+  - { name: "persona:operational", color: "d4c5f9", description: "Operational persona level" }
+  - { name: "persona:maker", color: "d4c5f9", description: "Maker persona level" }
+  - { name: "persona:buyer", color: "d4c5f9", description: "Buyer persona level" }
+  - { name: "persona:assurance", color: "d4c5f9", description: "Assurance persona level" }
+flags:
+  - { name: "blocked", color: "b60205", description: "Waiting on something named in a comment" }
+  - { name: "needs-triage", color: "ededed", description: "New, not yet triaged" }
+  - { name: "good-first-issue", color: "7057ff", description: "Small, bounded, mentor named" }
+  - { name: "help-wanted", color: "008672", description: "Contributors welcome" }
