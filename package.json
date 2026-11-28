@@ -2,8 +2,12 @@
   "name": "loom",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=20" },
-  "workspaces": ["runtime"],
+  "engines": {
+    "node": ">=20"
+  },
+  "workspaces": [
+    "runtime"
+  ],
   "scripts": {
     "validate": "node spec/validate.mjs",
     "test": "bash scripts/test-suite.sh",
@@ -11,7 +15,7 @@
     "test:kit": "bash scripts/test-suite.sh test_kit_generation.sh",
     "test:schema": "bash scripts/test-suite.sh test_schema_examples.mjs",
     "test:journey": "bash scripts/test-suite.sh test_journey.sh",
-    "tower": "tsx runtime/src/bin/tower.ts",
+    "tower": "npm run build:web -w runtime && tsx runtime/src/bin/tower.ts",
     "test:tower": "npm run typecheck -w runtime && npm run lint -w runtime && npm test -w runtime"
   },
   "devDependencies": {

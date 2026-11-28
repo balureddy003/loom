@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Factory floor</title>
+<link rel="stylesheet" href="/ui/app.css">
+<script type="module" src="/ui/js/main.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <h1 id="title">Factory floor</h1>
+  <p id="subtitle" class="muted">Loading the local API…</p>
+  <p id="status" class="status" role="status"></p>
+</header>
+<main id="main">
+  <section id="modes" aria-labelledby="modes-title">
+    <h2 id="modes-title">Views</h2>
+    <ul id="modes-list" class="modes"></ul>
+  </section>
+  <section id="floor" aria-labelledby="floor-title">
+    <h2 id="floor-title">Stations</h2>
+    <div id="stations" class="stations"></div>
+    <p id="wip" class="wip"></p>
+  </section>
+  <section id="bins-section" aria-labelledby="bins-title">
+    <h2 id="bins-title">Bins</h2>
+    <div id="bins" class="stations"></div>
+  </section>
+  <div class="lists">
+    <section id="needs" aria-labelledby="needs-title">
+      <h2 id="needs-title">Needs a human</h2>
+      <ul id="needs-list" class="plain"></ul>
+    </section>
+    <section id="cost" aria-labelledby="cost-title">
+      <h2 id="cost-title">Cost against ceiling</h2>
+      <ul id="cost-list" class="plain"></ul>
+    </section>
+  </div>
+</main>
+<dialog id="drawer" aria-labelledby="drawer-title">
+  <div class="drawer-head">
+    <h2 id="drawer-title">Order</h2>
+    <button id="drawer-close" type="button">Close</button>
+  </div>
+  <div id="drawer-body"></div>
+</dialog>
+</body>
+</html>

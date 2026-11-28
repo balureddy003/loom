@@ -26,4 +26,5 @@ secrets/
 
 # Runtime workspace: generated output
 runtime/dist/
+runtime/web/dist/
 runtime/src/generated/

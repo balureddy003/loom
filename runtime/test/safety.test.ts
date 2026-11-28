@@ -14,9 +14,12 @@ const sourceFiles = (d: string): string[] =>
 describe("read-only and local-only (acceptance 7)", () => {
   it("only GET routes exist (enumerated from Fastify)", () => {
     const { routes } = server(fixture("factory-b"), "factory-b");
-    expect(routes.length).toBe(ROUTES.length);
     expect(routes.every((r) => r.startsWith("GET "))).toBe(true);
-    expect(routes.sort()).toEqual(ROUTES.map((r) => `GET /api/v1${r.path}`).sort());
+    const api = routes.filter((r) => r.startsWith("GET /api/v1"));
+    expect(api.sort()).toEqual(ROUTES.map((r) => `GET /api/v1${r.path}`).sort());
+    // The interface (order ord_000011) is served by the same process: GET only, an allowlist of paths.
+    const ui = routes.filter((r) => !r.startsWith("GET /api/v1"));
+    expect(ui.sort()).toEqual(["GET /", "GET /ui", "GET /ui/", "GET /ui/app.css", "GET /ui/js/:file"]);
   });
 
   it("POST, PUT, PATCH, DELETE and HEAD are refused and OPTIONS sends no CORS headers", async () => {
@@ -30,6 +33,8 @@ describe("read-only and local-only (acceptance 7)", () => {
     expect(head.statusCode).toBe(405);
     const opt = await app.inject({ method: "OPTIONS", url: "/api/v1/orders", headers: { origin: "http://evil.example" } });
     expect(opt.statusCode).toBe(405);
+    const uiPost = await app.inject({ method: "POST", url: "/ui/", payload: {} });
+    expect(uiPost.statusCode).toBe(405);
   });
 
   it("sends no CORS headers on any route", async () => {

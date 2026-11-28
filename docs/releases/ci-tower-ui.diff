@@ -1,0 +1,17 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -71,3 +71,13 @@ jobs:
+                   if not (f.parent / t).exists(): print(f"BROKEN {f}: {t}"); bad += 1
+           sys.exit(1 if bad else 0)
+           PY
++  tower-ui:
++    runs-on: ubuntu-latest
++    steps:
++      - uses: actions/checkout@v7
++      - uses: actions/setup-node@v4
++        with:
++          node-version: 22
++      - run: npm ci
++      - run: npx playwright install --with-deps chromium
++      - run: npm run test:tower
