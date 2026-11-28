@@ -16,6 +16,7 @@
     "test:schema": "bash scripts/test-suite.sh test_schema_examples.mjs",
     "test:journey": "bash scripts/test-suite.sh test_journey.sh",
     "tower": "npm run build:web -w runtime && tsx runtime/src/bin/tower.ts",
+    "loom": "node runtime/bin/loom.mjs",
     "test:tower": "npm run typecheck -w runtime && npm run lint -w runtime && npm test -w runtime"
   },
   "devDependencies": {

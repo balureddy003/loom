@@ -9,6 +9,7 @@
   },
   "scripts": {
     "generate": "node scripts/generate.mjs",
+    "loom": "node bin/loom.mjs",
     "start": "npm run build:web && tsx src/bin/tower.ts",
     "typecheck": "npm run generate && npm run build:web && tsc --noEmit",
     "lint": "eslint .",
