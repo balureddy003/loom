@@ -28,7 +28,7 @@ jobs:
       id-token: write
       # TODO: add `actions: read` only if Claude should read CI results (also set additional_permissions).
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 1
       - uses: anthropics/claude-code-action@v1

@@ -9,7 +9,7 @@ jobs:
   json-schemas:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Parse all JSON (schemas, examples, settings)
         run: |
           python3 - <<'PY'
@@ -28,7 +28,7 @@ jobs:
   factories-yaml:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: python3 -m pip install --quiet pyyaml
       - name: Parse YAML, frontmatter, and referenced files
         run: |
@@ -58,7 +58,7 @@ jobs:
     runs-on: ubuntu-latest
     continue-on-error: true   # non-blocking gate; see factories/loom-core/policy/gates.yaml
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Check relative markdown links
         run: |
           python3 - <<'PY'
