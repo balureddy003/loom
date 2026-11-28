@@ -13,7 +13,7 @@ TARGET="${1:-}"
 NAME="${2:-my-product}"
 
 if [ -z "$TARGET" ] || [ "$TARGET" = "-h" ] || [ "$TARGET" = "--help" ]; then
-  sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'
   exit 0
 fi
 [ -d "$TARGET" ] || { echo "error: $TARGET is not a directory" >&2; exit 1; }
@@ -169,8 +169,13 @@ Do not tag, push or merge. List the human steps: you review the diff, accept, co
 EOF
 
 # ---------- CLAUDE.md ----------
+# Never touch a CLAUDE.md the project already had: the kit writes CLAUDE.loom.md beside it. A CLAUDE.md
+# whose first line is the kit's own heading came from an earlier run, so reuse it and let put() skip it;
+# otherwise a second run would leave a stray CLAUDE.loom.md next to the file the kit itself wrote.
 CLAUDE_PATH="$TARGET/CLAUDE.md"
-[ -e "$CLAUDE_PATH" ] && CLAUDE_PATH="$TARGET/CLAUDE.loom.md"
+if [ -e "$CLAUDE_PATH" ] && ! head -n 1 "$CLAUDE_PATH" 2>/dev/null | grep -qx '# Working here with the manual Loom loop'; then
+  CLAUDE_PATH="$TARGET/CLAUDE.loom.md"
+fi
 put "$CLAUDE_PATH" <<'EOF'
 # Working here with the manual Loom loop
 

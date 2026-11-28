@@ -95,12 +95,10 @@ section "second run is idempotent (no overwrite, no extras)"
 out2="$(bash "$KIT" "$scratch1" acme 2>&1)"
 assert_eq "0" "$?" "second run exits 0"
 assert_contains "skip (already exists)" "$out2" "second run reports skips"
-# Defect 2 from the previous audit: a second run must not introduce CLAUDE.loom.md
-# when CLAUDE.md was already written. The test fails until the bug is fixed.
-# Marked KNOWN while the bug is open so regressions on unrelated items still turn red.
+# The kit wrote CLAUDE.md on the first run; a second run must skip it, not add CLAUDE.loom.md beside it.
 if [ -f "$scratch1/CLAUDE.loom.md" ]; then
-  known "second run creates CLAUDE.loom.md when CLAUDE.md already exists" \
-        "make-manual-kit.sh: pre-existing defect (around line 173, see script comments); regression test exists"
+  fail "second run does not create CLAUDE.loom.md when CLAUDE.md already exists" \
+       "found $scratch1/CLAUDE.loom.md; the kit must reuse a CLAUDE.md it wrote itself"
 else
   pass "second run does not create CLAUDE.loom.md when CLAUDE.md already exists"
 fi
@@ -108,6 +106,22 @@ before="$(wc -c < "$scratch1/factories/acme/orders/ledger.yaml")"
 bash "$KIT" "$scratch1" acme >/dev/null 2>&1
 after="$(wc -c < "$scratch1/factories/acme/orders/ledger.yaml")"
 assert_eq "$before" "$after" "ledger.yaml byte size unchanged after rerun"
+
+section "a project's own CLAUDE.md is never touched"
+ownclaude="$(scratch own-claude)"
+printf '# House rules\n\nOur own file. Keep it.\n' > "$ownclaude/CLAUDE.md"
+out="$(bash "$KIT" "$ownclaude" acme 2>&1)"
+assert_eq "0" "$?" "run against an existing CLAUDE.md exits 0"
+assert_contains "created: CLAUDE.loom.md" "$out" "kit writes its guidance to CLAUDE.loom.md"
+assert_eq "# House rules
+
+Our own file. Keep it." "$(cat "$ownclaude/CLAUDE.md")" "the project's CLAUDE.md is unchanged"
+out="$(bash "$KIT" "$ownclaude" acme 2>&1)"
+assert_eq "0" "$?" "second run beside a project CLAUDE.md exits 0"
+assert_eq "# House rules
+
+Our own file. Keep it." "$(cat "$ownclaude/CLAUDE.md")" "the project's CLAUDE.md is still unchanged"
+assert_true "second run still has one CLAUDE.loom.md" test -f "$ownclaude/CLAUDE.loom.md"
 
 section "factory name validation"
 
@@ -169,11 +183,9 @@ assert_file_exists "$sdir/factories/ok-name/factory.yaml"
 section "--help must be clean"
 out="$(bash "$KIT" --help 2>&1)"
 assert_contains "Usage:" "$out" "--help prints usage banner"
-# Defect #1 from the audit: line 16 is `sed -n '2,10p'` but line 10 is
-# `set -euo pipefail`, so the help text ends with that line. Marked KNOWN.
+# The help text is the comment block, lines 2 to 9; line 10 is `set -euo pipefail`, which is not help.
 if printf '%s' "$out" | grep -qF "set -euo pipefail"; then
-  known "--help leaks the 'set -euo pipefail' line" \
-        "make-manual-kit.sh: pre-existing defect (#1); use sed -n '2,9p' instead of '2,10p'"
+  fail "--help does not leak the 'set -euo pipefail' interpreter line" "help output ends with the set line"
 else
   pass "--help does not leak the 'set -euo pipefail' interpreter line"
 fi
