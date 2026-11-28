@@ -134,3 +134,36 @@ ul.gates { padding-left: 18px; margin: 4px 0; font-size: 0.9rem; }
   body { padding: 12px; }
   .stations { grid-template-columns: 1fr; }
 }
+
+/* Motion (ord_000012). Only transform and opacity animate. Real moves are scripted (Web Animations); presence is CSS. */
+.motion { margin: 8px 0 0; font-size: 0.85rem; }
+.motion select { font: inherit; margin-left: 6px; }
+.lamp { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--line); margin-right: 6px; }
+[data-lamp="go"] .lamp { background: var(--accent); animation: breathe 3.2s ease-in-out infinite; }
+[data-lamp="warn"] .lamp { background: var(--warn); animation: breathe 1.4s ease-in-out infinite; }
+[data-lamp="stop"] .lamp { background: var(--stop); animation: blink 0.8s steps(2) infinite; }
+@keyframes breathe { 50% { opacity: 0.4; } }
+@keyframes blink { 50% { opacity: 0.15; } }
+.order { position: relative; transition: transform 0.15s ease; }
+.order:hover { transform: translateY(-2px); }
+.order:active { transform: scale(0.97); }
+.order.gliding { z-index: 2; }
+.belt { position: relative; height: 4px; overflow: hidden; margin: 0 0 12px; border-radius: 2px; background: var(--line); }
+.belt i { position: absolute; inset: 0 auto 0 0; width: 20%; background: var(--accent); opacity: 0; }
+.belt[data-flow="true"] i { opacity: 0.8; animation: flow 1s linear infinite; }
+@keyframes flow { from { transform: translateX(-100%); } to { transform: translateX(500%); } }
+dialog[open] { animation: drawer-in 0.34s cubic-bezier(0.2, 0.7, 0.2, 1); }
+@keyframes drawer-in { from { opacity: 0; transform: translateX(24px); } }
+.changes-title { font-size: 0.95rem; margin: 16px 0 6px; }
+#changes { font-size: 0.85rem; }
+:root[data-motion="calm"] .lamp,
+:root[data-motion="calm"] .belt i { animation: none; }
+:root[data-motion="off"] *,
+:root[data-motion="off"] *::before,
+:root[data-motion="off"] *::after,
+:root[data-hidden="true"] *,
+:root[data-hidden="true"] *::before,
+:root[data-hidden="true"] *::after { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

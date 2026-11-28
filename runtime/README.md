@@ -86,7 +86,22 @@ A static factory floor served by the same process as the API, on the same port: 
 - No inline script, no inline handler, no eval, no external URL. Order text enters the page through `textContent` only, and the response carries a Content-Security-Policy that forbids the rest.
 - Works at phone width (390 pixels, no horizontal scroll) and by keyboard alone.
 
-Motion and parity with the HTML prototype are order ord_000012, not this one.
+
+## Motion (`/ui/`, order ord_000012)
+
+The floor polls the local API (every 5 seconds; `?pollMs=` between 250 and 60000) and animates only what a poll shows has really changed: an order that is in a different station than in the last response glides there, and a line in the "Changes detected" list (an `aria-live` region) says, for example, `ord_000001 moved from Build to Inspect, detected at 09:05:03`. It says "detected at", with the browser's clock, because the API is a snapshot and cannot say when a change happened. Polling stops while the tab is hidden and resumes with one poll on return.
+
+| Setting | What moves |
+|---|---|
+| **Full** (default when the system has no preference) | Entrance of the stations, lamp breathing and blinking, hover lift, drawer slide, a 700 ms glide for a real move and the belt flowing only while it runs |
+| **Calm** | Entrance, hover and a 333 ms slide for a real move. No loops: no lamp breathing, no belt |
+| **Off** | Nothing. Every change is still announced in text |
+
+- The control is the Motion menu in the header. The choice is stored in `localStorage` under `loom.motion.v1` (no cookie, no network).
+- A system "reduce motion" preference forces Calm and turns every CSS animation and transition off; a real move then gets only a 333 ms fade. Full is disabled in the menu while it is set. Off always means none.
+- Only `transform` and `opacity` animate, nothing cycles faster than 333 ms (a test reads the CSS and the scripted animations), and presence motion (entrance, hover, lamp) is not tied to counts or throughput. The simulated feed is not built and stays off.
+- Tests: `web.motion.e2e.test.ts` (polling, announcements, settings, hidden tab), `motion.test.ts` (rules), `parity.e2e.test.ts` (data, DOM signature, computed styles, deviations).
+- Screenshots: `npm run test:shots -w runtime` compares the floor at 1180 and 390 pixels, animations disabled, against a baseline recorded on the same platform and browser build. Record one with `UPDATE_SHOTS=1`. It is not part of `npm test` or CI. Differences from the prototype are in [docs/releases/ord_000012-deviations.md](../docs/releases/ord_000012-deviations.md).
 
 ## Templates (`loom template`, order ord_000009)
 

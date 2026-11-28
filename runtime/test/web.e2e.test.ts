@@ -270,6 +270,8 @@ describe("the drawer and the keyboard (C6, C12)", () => {
     try {
       await s.page.goto(s.base + "/ui/");
       await rendered(s.page);
+      // The entrance animation (ord_000012) starts at opacity 0, which axe reads as low contrast. Check the settled page.
+      await s.page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished)));
       const results = await new AxeBuilder({ page: s.page }).analyze();
       const bad = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id + ": " + v.help);
       expect(bad).toEqual([]);

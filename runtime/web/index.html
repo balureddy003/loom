@@ -13,6 +13,12 @@
   <h1 id="title">Factory floor</h1>
   <p id="subtitle" class="muted">Loading the local API…</p>
   <p id="status" class="status" role="status"></p>
+  <p class="motion"><label for="motion-setting">Motion</label>
+    <select id="motion-setting">
+      <option value="full">Full</option>
+      <option value="calm">Calm</option>
+      <option value="off">Off</option>
+    </select></p>
 </header>
 <main id="main">
   <section id="modes" aria-labelledby="modes-title">
@@ -21,8 +27,11 @@
   </section>
   <section id="floor" aria-labelledby="floor-title">
     <h2 id="floor-title">Stations</h2>
+    <div id="belt" class="belt" aria-hidden="true" data-flow="false"><i></i></div>
     <div id="stations" class="stations"></div>
     <p id="wip" class="wip"></p>
+    <h3 id="changes-title" class="changes-title">Changes detected</h3>
+    <ul id="changes" class="plain" aria-live="polite" aria-relevant="additions" aria-labelledby="changes-title"></ul>
   </section>
   <section id="bins-section" aria-labelledby="bins-title">
     <h2 id="bins-title">Bins</h2>
