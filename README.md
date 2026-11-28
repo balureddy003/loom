@@ -36,7 +36,8 @@ The supply chain it models: Plan, Source, Commission, Assemble, Inspect, Package
 10. [docs/founder-guide.md](docs/founder-guide.md): how a co-founder starts, day by day, from the readiness reviews
 11. [docs/company-os.md](docs/company-os.md): Loom as the company's own operating system: phases, founder control plane, autonomy levels and scorecard
 12. [docs/build-path.md](docs/build-path.md): the shortest path to a usable local interface, in five orders
-13. [docs/reconciliation.md](docs/reconciliation.md): open conflicts between the above and decisions waiting on a human
+13. [docs/surfaces.md](docs/surfaces.md) and [docs/experience/factory-floor-twin.md](docs/experience/factory-floor-twin.md): web, mobile, MCP and API surfaces, and the factory-floor digital twin, with a [clickable prototype](docs/prototype/control-tower.html)
+14. [docs/reconciliation.md](docs/reconciliation.md): open conflicts between the above and decisions waiting on a human
 
 ## Repo map
 

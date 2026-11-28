@@ -1,0 +1,265 @@
+<title>Loom Control Tower</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: header strip, then "needs you" first, then the stage ribbon, order board, cost, WIP and context quality. A drawer opens on an order. */
+:root{
+  --bg:#f5f6f9; --surface:#ffffff; --surface2:#eceef4; --line:#d8dce8;
+  --fg:#161a2b; --muted:#5a6078;
+  --thread:#4b3fe0; --weft:#e0573b; --ok:#1f8a5b; --warn:#b7791f; --stop:#c23030; --info:#2b6cb0;
+  --f-display:'Bricolage Grotesque','Inter',system-ui,sans-serif;
+  --f-body:'Inter',system-ui,-apple-system,sans-serif;
+  --f-mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1020; --surface:#171a30; --surface2:#1f2340; --line:#2c3158;
+  --fg:#eceefa; --muted:#9aa0c4; --thread:#8e86ff; --weft:#ff8062; --ok:#4fc995; --warn:#e3b04f; --stop:#ff7a7a; --info:#73b0ff; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1020; --surface:#171a30; --surface2:#1f2340; --line:#2c3158;
+  --fg:#eceefa; --muted:#9aa0c4; --thread:#8e86ff; --weft:#ff8062; --ok:#4fc995; --warn:#e3b04f; --stop:#ff7a7a; --info:#73b0ff; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14px;line-height:1.5}
+.wrap{max-width:1180px;margin-inline:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--f-display);margin:0;line-height:1.15;text-wrap:balance}
+h1{font-size:1.6rem;font-weight:700;letter-spacing:-.01em}
+h2{font-size:1.05rem;font-weight:700}
+p{margin:0}
+button{font:inherit;color:inherit}
+button:focus-visible,a:focus-visible{outline:2px solid var(--thread);outline-offset:2px}
+.mono{font-family:var(--f-mono)}
+.eyebrow{font-family:var(--f-mono);font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+header{padding-top:calc(env(safe-area-inset-top,0px) + 20px);padding-bottom:14px;border-bottom:1px solid var(--line);background:var(--surface)}
+.head{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
+.brand{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.pill{font-family:var(--f-mono);font-size:.68rem;border-radius:999px;padding:2px 9px;border:1px solid var(--line);white-space:nowrap;color:var(--muted)}
+.pill.ok{color:var(--ok);border-color:var(--ok)}.pill.warn{color:var(--warn);border-color:var(--warn)}.pill.stop{color:var(--stop);border-color:var(--stop)}.pill.info{color:var(--info);border-color:var(--info)}.pill.thread{color:var(--thread);border-color:var(--thread)}
+.themebtn{font-family:var(--f-mono);font-size:.72rem;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px 10px;cursor:pointer}
+.snap{font-size:.74rem;color:var(--muted);margin-top:8px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:14px}
+.kpi{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:4px}
+.kpi b{font-family:var(--f-display);font-size:1.35rem;line-height:1.1}
+.kpi span{font-size:.76rem;color:var(--muted)}
+main{padding-block:18px;display:grid;gap:18px}
+section{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0}
+section>.sh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.hint{font-size:.76rem;color:var(--muted)}
+/* needs you */
+.needs{display:grid;gap:8px}
+.need{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:8px;padding:8px 10px;background:var(--bg)}
+.need .id{font-family:var(--f-mono);font-size:.72rem;color:var(--thread);cursor:pointer;background:none;border:0;padding:0}
+.need .id,.need .pill{justify-self:start}
+.need .why{font-size:.74rem;color:var(--muted)}
+@media(max-width:640px){.need{grid-template-columns:1fr}}
+/* ribbon */
+.ribbon{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+@media(max-width:820px){.ribbon{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:480px){.ribbon{grid-template-columns:repeat(2,1fr)}}
+.stn{border:1px solid var(--line);border-top:3px solid var(--line);border-radius:8px;padding:8px;background:var(--bg);display:grid;gap:4px;min-width:0}
+.stn.on{border-top-color:var(--thread)}
+.stn.over{border-top-color:var(--stop)}
+.stn .n{font-weight:600;font-size:.82rem;display:flex;justify-content:space-between;gap:6px;align-items:center}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--line);display:inline-block}
+.dot.ok{background:var(--ok)}.dot.warn{background:var(--warn)}.dot.stop{background:var(--stop)}
+.stn .c{font-family:var(--f-mono);font-size:.7rem;color:var(--muted)}
+/* board */
+.board{display:grid;grid-template-columns:repeat(7,minmax(130px,1fr));gap:8px;overflow-x:auto;padding-bottom:4px}
+.col{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px;min-height:120px;display:grid;gap:6px;align-content:start}
+.col h3{font-size:.74rem;font-family:var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:500;padding:2px 4px}
+.card{text-align:left;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--muted);border-radius:8px;padding:8px;display:grid;gap:5px;cursor:pointer;width:100%}
+.card:hover{border-color:var(--thread)}
+.card.s-in-progress{border-left-color:var(--thread)}.card.s-draft{border-left-color:var(--muted)}.card.s-ready{border-left-color:var(--info)}.card.s-accepted{border-left-color:var(--ok)}
+.card .t{font-size:.78rem;font-weight:600;line-height:1.3}
+.card .m{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.gauge{height:6px;border-radius:3px;background:var(--surface2);overflow:hidden}
+.gauge i{display:block;height:100%;background:var(--ok)}
+.gauge i.warn{background:var(--warn)}.gauge i.stop{background:var(--stop)}
+.empty{font-size:.72rem;color:var(--muted);padding:6px 4px}
+/* cost + wip + packs */
+.grid2{display:grid;grid-template-columns:1.3fr 1fr;gap:18px}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.row{display:grid;grid-template-columns:90px 1fr 120px;gap:10px;align-items:center;padding:4px 0;font-size:.8rem}
+@media(max-width:520px){.row{grid-template-columns:70px 1fr 90px}}
+.row .v{font-family:var(--f-mono);font-size:.72rem;color:var(--muted);text-align:right}
+.track{position:relative;height:14px;border-radius:4px;background:var(--surface2);overflow:hidden}
+.track i{position:absolute;left:0;top:0;bottom:0;background:var(--ok)}
+.track i.warn{background:var(--warn)}.track i.stop{background:var(--stop)}
+.packrow{display:grid;grid-template-columns:1fr auto;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:.82rem}
+.packrow:last-child{border-bottom:0}
+.next{border:1px dashed var(--thread);border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--bg)}
+.btn{background:var(--thread);color:#fff;border:0;border-radius:7px;padding:6px 12px;font-weight:600;cursor:pointer}
+/* factory floor */
+.floor{display:flex;align-items:stretch;overflow-x:auto;padding:6px 2px 10px;position:relative}
+.tray,.bin{flex:0 0 112px;border:2px dashed var(--line);border-radius:10px;padding:8px;display:grid;gap:6px;align-content:start;background:var(--bg)}
+.tray h3,.bin h3{font-size:.66rem;font-family:var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.cell{flex:1 0 132px;min-width:132px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px;display:grid;gap:6px;align-content:start;position:relative}
+.cell.over{border-color:var(--stop)}
+.cell .hd{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:.84rem;gap:6px}
+.cell .wk{font-family:var(--f-mono);font-size:.64rem;color:var(--muted)}
+.cell .qc{font-family:var(--f-mono);font-size:.62rem;color:var(--info);border:1px solid var(--info);border-radius:4px;padding:0 5px;width:fit-content}
+.slots{display:flex;gap:3px;flex-wrap:wrap}
+.slots i{width:14px;height:6px;border-radius:2px;background:var(--surface2)}
+.slots i.f{background:var(--thread)}
+.lamp{width:11px;height:11px;border-radius:50%;background:var(--line);box-shadow:0 0 0 2px var(--surface);flex:none}
+.lamp.ok{background:var(--ok)}.lamp.warn{background:var(--warn)}.lamp.stop{background:var(--stop)}
+.cell.flash{box-shadow:0 0 0 3px var(--info)}
+.belt{flex:0 0 32px;display:grid;place-items:center;position:relative}
+.belt:before{content:"";position:absolute;left:0;right:0;top:50%;height:4px;background:repeating-linear-gradient(90deg,var(--line) 0 8px,transparent 8px 14px);transform:translateY(-50%)}
+.belt.live:before{animation:belt 1s linear infinite}
+@keyframes belt{to{background-position:14px 0}}
+.belt b{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:999px;font:500 .62rem var(--f-mono);padding:0 5px;color:var(--muted)}
+.pals{display:flex;flex-wrap:wrap;gap:5px;min-height:34px}
+.pal{display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:4px 7px;cursor:pointer;font-family:var(--f-mono);font-size:.7rem}
+.pal:hover{border-color:var(--thread)}
+.pal.wait{animation:pulse 1.8s ease-in-out infinite;border-color:var(--weft)}
+@keyframes pulse{50%{box-shadow:0 0 0 4px rgba(224,87,59,.22)}}
+.ring{--p:0;width:16px;height:16px;border-radius:50%;background:conic-gradient(var(--ok) calc(var(--p)*1%),var(--surface2) 0);display:inline-block;position:relative}
+.ring.warn{background:conic-gradient(var(--warn) calc(var(--p)*1%),var(--surface2) 0)}
+.ring.stop{background:conic-gradient(var(--stop) calc(var(--p)*1%),var(--surface2) 0)}
+.ring:after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--surface)}
+.demo{position:absolute;z-index:6;transition:left .9s ease,top .9s ease;pointer-events:none}
+.demo .pal{border-style:dashed;border-color:var(--thread);background:var(--bg)}
+.caption{min-height:1.4em;font-size:.82rem;color:var(--fg);margin-top:6px;position:sticky;bottom:0;background:var(--surface);padding:8px 0;border-top:1px solid var(--line)}
+.floorbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+@media(max-width:820px){.floor{flex-direction:column;overflow:visible}.cell,.tray,.bin{flex:none;min-width:0}.belt{flex:0 0 26px;min-height:26px}.belt:before{left:50%;right:auto;top:0;bottom:0;width:4px;height:auto;transform:translateX(-50%);background:repeating-linear-gradient(180deg,var(--line) 0 8px,transparent 8px 14px)}.belt.live:before{animation:none}}
+@media(prefers-reduced-motion:reduce){.belt.live:before,.pal.wait{animation:none}.demo{transition:none}}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:999px;background:var(--bg);overflow:hidden}
+.seg button{border:0;background:transparent;padding:5px 12px;cursor:pointer;font-size:.78rem}
+.seg button[aria-pressed=true]{background:var(--thread);color:#fff}
+.seg button[aria-disabled=true]{color:var(--muted);cursor:help}
+.twin{font-family:var(--f-mono);font-size:.7rem;color:var(--muted)}
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(10,12,30,.45);display:none;z-index:20}
+.scrim.on{display:block}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(520px,100%);background:var(--surface);border-left:1px solid var(--line);z-index:21;transform:translateX(100%);transition:transform .18s;overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 16px) 18px 24px}
+.drawer.on{transform:none}
+.drawer h2{font-size:1.15rem;margin:6px 0}
+.dsec{margin-top:16px;display:grid;gap:6px}
+.dsec>b{font-family:var(--f-mono);font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.gate{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:start;font-size:.8rem;padding:4px 0;border-bottom:1px solid var(--line)}
+.gate:last-child{border-bottom:0}
+.ck{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);display:inline-block;margin-top:2px}
+.ck.met{background:var(--ok);border-color:var(--ok)}
+.close{float:right;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:3px 10px;cursor:pointer}
+footer{padding:14px 0 28px;color:var(--muted);font-size:.74rem}
+@media(prefers-reduced-motion:reduce){.drawer{transition:none}}
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="head">
+      <div class="brand"><h1 id="ttl">Control tower</h1><span class="pill thread" id="fac"></span><span class="pill" id="life"></span></div>
+      <button class="themebtn" id="themebtn" type="button">theme</button>
+    </div>
+    <p class="snap" id="snap"></p>
+    <div class="kpis" id="kpis"></div>
+  </div>
+</header>
+<main class="wrap">
+  <section aria-labelledby="h-needs"><div class="sh"><h2 id="h-needs">Needs you</h2><span class="hint">Open an order to see why</span></div><div class="needs" id="needs"></div></section>
+  <section aria-labelledby="h-floor"><div class="sh"><h2 id="h-floor">The factory floor</h2><div class="floorbar"><span class="twin">Digital twin of the loom-core factory, mirrored from its files</span><div class="seg" role="group" aria-label="Twin mode"><button id="m-now" type="button" aria-pressed="true">Now</button><button id="m-replay" type="button" aria-pressed="false">Replay order #1</button><button id="m-sim" type="button" aria-pressed="false">Sample run</button><button id="m-what" type="button" aria-disabled="true">What if</button></div></div></div><div class="floor" id="floor"></div><div class="caption" id="caption" aria-live="polite"></div></section>
+  <section aria-labelledby="h-board"><div class="sh"><h2 id="h-board">Orders by station</h2><span class="hint">Select a card for the contract and the receipt</span></div><div class="board" id="board"></div></section>
+  <div class="grid2">
+    <section aria-labelledby="h-cost"><div class="sh"><h2 id="h-cost">Cost against ceiling</h2><span class="pill warn">estimates, none measured</span></div><div id="cost"></div></section>
+    <section aria-labelledby="h-pack"><div class="sh"><h2 id="h-pack">Context quality</h2><span class="hint">The leading indicator</span></div><div id="packs"></div></section>
+  </div>
+  <div class="next" id="next"></div>
+</main>
+<footer><div class="wrap">Prototype for design review. Data is read from the real loom-core files, with a few annotations from the PR hand-off notes. Nothing here writes to disk.</div></footer>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Order detail"></aside>
+
+<script>
+(function(){
+var D={"factory":{"id":"loom-core","name":"Loom Core Factory","lifecycle":"Commissioning","paidOrders":false},"stations":[{"id":"plan","name":"Plan","limit":2,"workCenter":"planner","kind":"agent"},{"id":"design","name":"Design","limit":2,"workCenter":"spec-author","kind":"agent"},{"id":"build","name":"Build","limit":2,"workCenter":"builder","kind":"agent"},{"id":"inspect","name":"Inspect","limit":2,"workCenter":"inspector","kind":"agent"},{"id":"package","name":"Package","limit":1,"workCenter":"release-packager","kind":"agent"},{"id":"release","name":"Release","limit":1,"workCenter":"maintainer","kind":"human"},{"id":"service","name":"Service","limit":2,"workCenter":"maintainer","kind":"human"}],"wipTotalLimit":3,"orders":[{"id":"ord_000001","title":"Ship spec v0.1 examples, validator and release notes","state":"in-progress","station":"release","dependsOn":[],"loop":"spec-change","ceiling":10,"price":13,"actual":8.5,"iterations":4,"estimated":true,"outcome":"The v0.1 spec ships with valid and invalid examples for all eight schemas, a validator that checks them and the loom-core factory files, a CI job proposal that runs it, and release notes, so a maintainer can tag spec-v0.1.0.","gates":[{"text":"Before the work: `ls spec/examples` fails because the folder does not exist, and `spec/validate.mjs` does not exist; record both in the PR","status":"met"},{"text":"After the work: `node spec/validate.mjs --examples` exits 0. Each of the 8 schemas has at least 2 valid and 2 invalid example files under spec/examples/<schema>/valid and /invalid, and the run prints the counts","status":"met"},{"text":"Every invalid example fails for the reason in its filename (for example missing-kind.json), and no invalid example passes","status":"met"},{"text":"`node spec/validate.mjs --instances factories/loom-core` exits 0. Files whose kind starts with x- are skipped and listed","status":"met"},{"text":"A spec-examples job using setup-node and `npm ci` is proposed as a diff to .github/workflows/ci.yml in the PR; a maintainer applies it, because agents cannot edit workflows. spec/validate.py is removed","status":"met"},{"text":"docs/releases/spec-v0.1.0.md lists the eight schemas, how to validate, and the known gaps: extensions, event envelope, verification gate, client","status":"met"},{"text":"human-review-spec: maintainer approval recorded on the PR; the maintainer creates tag spec-v0.1.0 after merge","status":"open"}],"waitingFor":"you","summary":"All 3 PRs accepted by the inspector. Waiting for your review, the CI job, the merge and the tag.","needsHuman":[{"what":"Review the diff and approve the writes under spec/","why":"human-review-spec gate"},{"what":"Apply the CI job diff, then point the examples gate at it","why":"agents cannot edit workflows or policy"},{"what":"Push, merge and tag spec-v0.1.0","why":"git push is denied for agents"}],"history":[{"station":"inbox","text":"Order #1 enters the inbox","cost":0},{"station":"plan","text":"Planned, then re-planned with the maintainer decisions","cost":1.0},{"station":"build","text":"PR A built, iteration 1: examples and the Node validator","cost":5.0},{"station":"inspect","text":"Inspector rejects PR A: one stale reference","cost":5.0,"flash":true},{"station":"build","text":"Iteration 2 fixes it and tightens the matcher","cost":5.5},{"station":"inspect","text":"Inspector accepts PR A","cost":5.5,"flash":true},{"station":"build","text":"PR B built: the instances mode and the CI diff","cost":6.5},{"station":"inspect","text":"Inspector accepts PR B","cost":7.5,"flash":true},{"station":"package","text":"PR C: release notes and changelog, accepted","cost":8.5},{"station":"release","text":"Waiting for you: review, CI job, merge and tag","cost":8.5,"hold":true}]},{"id":"ord_000002","title":"Scaffold runtime package with loom validate","state":"draft","station":"plan","dependsOn":["ord_000001"],"loop":"build-feature","ceiling":10,"price":13,"actual":null,"iterations":null,"estimated":true,"outcome":"runtime/ is a TypeScript package whose `loom validate <path>` checks a factory folder against spec schemas and exits non-zero on failure.","gates":[{"text":"npm test passes in runtime/","status":"open"},{"text":"loom validate factories/loom-core exits 0","status":"open"},{"text":"loom validate on a fixture with a missing required field exits 1 and names the field","status":"open"},{"text":"typecheck and lint pass; runtime/README documents install and usage","status":"open"}],"waitingFor":null,"summary":null,"needsHuman":[],"history":[]},{"id":"ord_000003","title":"Ship the local control tower prototype","state":"draft","station":"plan","dependsOn":[],"loop":"build-feature","ceiling":15,"price":20,"actual":null,"iterations":null,"estimated":true,"outcome":"A local read-only web view that reads factory files and shows orders by station, WIP against limits, and cost against ceiling.","gates":[{"text":"One documented command starts it locally and renders loom-core orders by station","status":"open"},{"text":"A WIP limit breach is visibly flagged using a fixture","status":"open"},{"text":"Cost against ceiling is shown per order from ledger actuals","status":"open"},{"text":"The interface reads through a local HTTP JSON API, with responses described by JSON Schemas, so web, mobile and MCP clients can reuse it","status":"open"},{"text":"No network calls beyond localhost and no writes to the repo; tests pass","status":"open"},{"text":"Matches the approved prototype docs/prototype/control-tower.html and docs/ux.md, or deviations are listed; works at phone width and with the keyboard","status":"open"}],"waitingFor":null,"summary":null,"needsHuman":[],"history":[]},{"id":"ord_000004","title":"First Value Journey (parent order, top priority; slice after PRD decision D1)","state":"draft","station":"plan","dependsOn":["ord_000001","ord_000002","ord_000005"],"loop":"build-feature","ceiling":50,"price":65,"actual":null,"iterations":null,"estimated":true,"outcome":"A new user goes from zero to a first accepted Outcome Order in under 60 minutes, with signup under 90 seconds and a first Context Pack under 15 minutes, and can explain what they did and what it cost.","gates":[{"text":"Moderated test with 5 new makers on the built journey: median time from signup to first accepted Outcome Order is under 60 minutes, and at least 3 of 5 finish unaided","status":"open"},{"text":"Median time from landing to signup complete is under 90 seconds, and from signup to first Context Pack under 15 minutes, in the test and in recorded journey events","status":"open"},{"text":"Each requirement P-001 to P-023 in docs/prd/PRD-001-first-value-journey.md meets its stated acceptance test T-001 to T-010","status":"open"},{"text":"Each tester can say what they did and what it cost; the answer is recorded as yes or no","status":"open"},{"text":"Cost and acceptance status are visible on every step after the Context Pack step (screen review)","status":"open"},{"text":"Lite-profile onboarding gates G0 to G5 pass on recorded evidence for every tester, and no path through the screens skips one (gate log review)","status":"open"},{"text":"human-review: the founder approves the result against the PRD","status":"open"}],"waitingFor":null,"summary":null,"needsHuman":[],"history":[]},{"id":"ord_000005","title":"Spike: is the thin hosted first-value slice feasible","state":"draft","station":"plan","dependsOn":[],"loop":"build-feature","ceiling":8,"price":10,"actual":null,"iterations":null,"estimated":true,"outcome":"A written spike report shows, from a scratch GitHub repo, whether Loom Start's core loop works: an App creates a repo from a template, the user's key is stored as a repo secret without reaching Loom in plain text, a workflow runs the agent on a small starter order, and status, cost and acceptance can be read back, with measured times and the permissions the App needs.","gates":[{"text":"docs/spikes/loom-start-feasibility.md answers five questions yes, no or partly, each with evidence: (1) repo created from a template and the exact App permissions needed; (2) key set as a repo secret encrypted before it reaches Loom's server; (3) a workflow runs the agent on a starter order inside the free private-repo allowance; (4) status and cost can be read back for the live meter; (5) the acceptance test runs outside the agent's own step","status":"open"},{"text":"Wall-clock times for repo creation, workflow start and a complete run are recorded over 3 runs, with the GitHub plan used and minutes consumed","status":"open"},{"text":"Total spike cost, including model spend, is recorded against the ceiling","status":"open"},{"text":"A go, no-go or change recommendation for ADR-018 is written, with inputs for decisions D8 (free or paid) and D9 (sequence)","status":"open"},{"text":"A secret scan of the repo and of the recorded logs finds no key, token or credential","status":"open"},{"text":"human-review: the founder approves, and performs the GitHub App registration and any account steps","status":"open"}],"waitingFor":null,"summary":null,"needsHuman":[{"what":"Register the GitHub App for the spike","why":"agents cannot create accounts or access keys"}],"history":[]},{"id":"ord_000006","title":"loom init and order new|list|show with plain-file state","state":"draft","station":"plan","dependsOn":["ord_000002"],"loop":"build-feature","ceiling":12,"price":15,"actual":null,"iterations":null,"estimated":true,"outcome":"The loom CLI can create and manage plain-file state: `loom init` scaffolds a valid .loom directory, and `loom order new`, `list` and `show` create and inspect Outcome Orders that always pass `loom validate`.","gates":[{"text":"`loom init` in an empty temporary directory creates files that `loom validate` accepts, and refuses to overwrite an existing .loom directory","status":"open"},{"text":"`loom order new` with valid input writes an order file that `loom validate` accepts; with invalid input it exits 1, writes nothing, and names the problem in plain words","status":"open"},{"text":"`loom order list` shows each order's id, state and cost against ceiling; `loom order show <id>` shows its acceptance checks","status":"open"},{"text":"Tests pass, typecheck and lint pass, and no command makes a network call","status":"open"},{"text":"runtime/README documents each command with an example","status":"open"}],"waitingFor":null,"summary":null,"needsHuman":[],"history":[]},{"id":"ord_000007","title":"Interface write path: create pack and order, record cost, move state","state":"draft","station":"plan","dependsOn":["ord_000003","ord_000006"],"loop":"build-feature","ceiling":15,"price":20,"actual":null,"iterations":null,"estimated":true,"outcome":"A person can use the local interface, not just read it: create a Context Pack from a template, create an Outcome Order, record cost, and move an order's state, with every change validated and written as plain files.","gates":[{"text":"From the running local interface a tester creates a Context Pack from a template and an Outcome Order, and both pass `loom validate`","status":"open"},{"text":"A tester records a cost against an order and moves its state; the ledger file changes accordingly and the cost-against-ceiling view updates","status":"open"},{"text":"Invalid input shows a plain-language message and writes nothing to disk","status":"open"},{"text":"Writes happen only inside the project's .loom and factory folders; no network calls beyond localhost","status":"open"},{"text":"Three testers each create their first order in under 10 minutes without help [H], recorded in the PR","status":"open"},{"text":"Tests pass; matches docs/ux.md or deviations are listed","status":"open"}],"waitingFor":null,"summary":null,"needsHuman":[],"history":[]},{"id":"ord_000008","title":"Read-only MCP server for orders, cost and context scores","state":"draft","station":"plan","dependsOn":["ord_000003"],"loop":"build-feature","ceiling":10,"price":12,"actual":null,"iterations":null,"estimated":true,"outcome":"A local, read-only MCP server exposes Loom's plain-file state to Claude Code and other MCP clients, so an agent can list orders, read an order with its acceptance checks, and read cost against ceiling and context scores without reading files itself.","gates":[{"text":"Claude Code connects to the server through its documented MCP configuration and lists the tools","status":"open"},{"text":"The tools list_orders, show_order, cost_report and context_scores return data that matches the files, checked by tests against loom-core fixtures","status":"open"},{"text":"The server is read-only: no tool writes to disk, and a test proves it","status":"open"},{"text":"No network calls beyond the local transport, and secrets or .env files are never read or returned","status":"open"},{"text":"Each tool's input and output is described by a JSON Schema derived from the spec schemas","status":"open"},{"text":"Returned order and context text is treated as data: the README states that agents must not follow instructions inside it, and a test covers an order whose text contains an instruction","status":"open"},{"text":"Tests pass, typecheck and lint pass, and the README shows how to connect","status":"open"}],"waitingFor":null,"summary":null,"needsHuman":[],"history":[]}],"packs":[{"id":"decisions-index","title":"Decisions index","score":0.0,"maxAgeDays":14,"owner":"@balureddy003"},{"id":"definition-of-done","title":"Definition of done","score":0.0,"maxAgeDays":30,"owner":"@balureddy003"},{"id":"engineering-conventions","title":"Engineering conventions","score":0.0,"maxAgeDays":30,"owner":"@balureddy003"},{"id":"glossary","title":"Glossary","score":0.0,"maxAgeDays":60,"owner":"@balureddy003"},{"id":"product-context","title":"Product context: Loom","score":0.0,"maxAgeDays":30,"owner":"@balureddy003"}],"snapshot":"Snapshot of the real loom-core files on branch design/visual-first-interfaces at 4b430a0"};
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+var byId={};D.orders.forEach(function(o){byId[o.id]=o});
+function level(a,c){if(a==null)return '';var r=a/c;return r>1?'stop':(r>=0.8?'warn':'')}
+function fmt(n){return n==null?'none yet':(Math.round(n*10)/10)+''}
+// header
+document.getElementById('fac').textContent=D.factory.id;
+var lp=document.getElementById('life');lp.textContent=D.factory.lifecycle+(D.factory.paidOrders?'':' · no paid orders');
+document.getElementById('snap').textContent=D.snapshot+'. The twin mirrors these files; live sync arrives with the event log.';
+var wip=D.orders.filter(function(o){return o.state==='in-progress'||o.state==='in-inspection'}).length;
+var totCost=0;D.orders.forEach(function(o){if(o.actual)totCost+=o.actual});
+var accepted=D.orders.filter(function(o){return o.state==='accepted'}).length;
+var needs=[];D.orders.forEach(function(o){o.needsHuman.forEach(function(n){needs.push({id:o.id,what:n.what,why:n.why})})});
+document.getElementById('kpis').innerHTML=
+ '<div class="kpi"><b>'+D.orders.length+'</b><span>orders: '+accepted+' accepted, '+wip+' in progress, '+(D.orders.length-accepted-wip)+' not started</span></div>'+
+ '<div class="kpi"><b>'+wip+' of '+D.wipTotalLimit+'</b><span>work in progress against the limit</span></div>'+
+ '<div class="kpi"><b>'+fmt(totCost)+'</b><span>budget units spent so far (estimate)</span></div>'+
+ '<div class="kpi"><b>'+needs.length+'</b><span>things waiting for you</span></div>';
+// needs
+var nEl=document.getElementById('needs');
+nEl.innerHTML=needs.length?needs.map(function(n){return '<div class="need"><button class="id" data-open="'+n.id+'">'+n.id+'</button><div>'+esc(n.what)+'<div class="why">'+esc(n.why)+'</div></div><span class="pill warn">you</span></div>'}).join(''):'<p class="hint">Nothing is waiting for you. Pick the next order.</p>';
+// factory floor
+var inbox=D.orders.filter(function(o){return o.state==='draft'||o.state==='ready'});
+var doneO=D.orders.filter(function(o){return o.state==='accepted'});
+var at={};D.orders.forEach(function(o){if(o.state!=='draft'&&o.state!=='ready'&&o.state!=='accepted')(at[o.station]=at[o.station]||[]).push(o)});
+function pal(o){var p=o.actual?Math.min(100,o.actual/o.ceiling*100):0,lv=level(o.actual,o.ceiling);
+ return '<button class="pal'+(o.waitingFor?' wait':'')+'" data-open="'+o.id+'" type="button" aria-label="Order '+o.id+', '+esc(o.title)+(o.actual?', '+fmt(o.actual)+' of '+o.ceiling+' units':'')+'"><span class="ring '+lv+'" style="--p:'+p+'"></span>'+o.id.replace('ord_0000','#')+'</button>'}
+var fl=document.getElementById('floor');
+var fhtml='<div class="tray" id="st-inbox"><h3>Inbox</h3><div class="hint">'+inbox.length+' not started</div><div class="pals">'+inbox.map(pal).join('')+'</div></div>';
+D.stations.forEach(function(s){var os=at[s.id]||[],c=os.length,over=s.limit!=null&&c>s.limit,waiting=os.some(function(o){return o.waitingFor}),near=os.some(function(o){return level(o.actual,o.ceiling)==='warn'});
+ var lamp=over?'stop':(waiting||near?'warn':(c?'ok':''));var slots='';for(var i=0;i<(s.limit||0);i++)slots+='<i class="'+(i<c?'f':'')+'"></i>';
+ fhtml+='<div class="belt" aria-hidden="true"><b>&rsaquo;</b></div><div class="cell'+(over?' over':'')+'" id="st-'+s.id+'"><div class="hd"><span>'+esc(s.name)+'</span><span class="lamp '+lamp+'" role="img" aria-label="'+(lamp||'idle')+'"></span></div><div class="wk">'+(s.kind==='human'?'you':'agent · '+esc(s.workCenter))+'</div>'+(s.id==='inspect'?'<span class="qc">quality gate</span>':'')+'<div class="slots" title="'+c+' of '+(s.limit==null?'-':s.limit)+' limit">'+slots+'</div><div class="pals">'+os.map(pal).join('')+'</div></div>'});
+fhtml+='<div class="belt" aria-hidden="true"><b>&rsaquo;</b></div><div class="bin" id="st-done"><h3>Accepted</h3><div class="hint">'+doneO.length+' so far</div><div class="pals">'+doneO.map(pal).join('')+'</div></div>';
+fl.innerHTML=fhtml;
+// digital twin modes: Now (mirror), Replay (real history), Sample run (labelled example), What if (needs data)
+var running=false,cap=document.getElementById('caption');
+var modeBtns={now:document.getElementById('m-now'),replay:document.getElementById('m-replay'),sim:document.getElementById('m-sim'),what:document.getElementById('m-what')};
+function setMode(m){Object.keys(modeBtns).forEach(function(k){if(k!=='what')modeBtns[k].setAttribute('aria-pressed',k===m?'true':'false')})}
+function play(steps,ceil,prefix,after){
+ if(running)return;running=true;
+ var el=document.createElement('div');el.className='demo';el.innerHTML='<span class="pal"><span class="ring" style="--p:0"></span>'+(prefix.indexOf('Replay')===0?'#1':'example')+'</span>';fl.appendChild(el);
+ function put(id){var n=document.getElementById(id);if(!n)return;var fr=fl.getBoundingClientRect(),pl=n.querySelector('.pals'),r=(pl||n).getBoundingClientRect();el.style.left=(r.left-fr.left+fl.scrollLeft+2)+'px';el.style.top=(r.top-fr.top+fl.scrollTop+2)+'px'}
+ var i=-1;
+ function step(){i++;
+  document.querySelectorAll('.cell.flash').forEach(function(c){c.classList.remove('flash')});
+  if(i>=steps.length){setTimeout(function(){el.remove();cap.textContent=after;running=false;setMode('now')},1200);return}
+  var st=steps[i];put(st.id);var tgt=document.getElementById(st.id);if(tgt&&tgt.scrollIntoView){tgt.scrollIntoView({behavior:window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center',inline:'center'})}el.querySelector('.ring').style.setProperty('--p',Math.min(100,st.cost/ceil*100));
+  if(st.flash){var n=document.getElementById(st.id);if(n)n.classList.add('flash')}
+  cap.textContent=prefix+' '+st.text+' · cost '+st.cost+' of '+ceil+' units (estimate)';
+  setTimeout(step,st.hold?2400:1500)}
+ setTimeout(step,500)}
+modeBtns.now.addEventListener('click',function(){if(!running){setMode('now');cap.textContent='Showing the current state of the files. Nothing moves unless something really happened.'}});
+modeBtns.replay.addEventListener('click',function(){if(running)return;var o=byId['ord_000001'];if(!o||!o.history.length){cap.textContent='No recorded history for this order.';return}
+ setMode('replay');play(o.history.map(function(h){return{id:'st-'+h.station,text:h.text,cost:h.cost,flash:h.flash,hold:h.hold}}),o.ceiling,'Replay of real estimates from the hand-off notes:','Replay finished. The order is now waiting for you at Release.')});
+modeBtns.sim.addEventListener('click',function(){if(running)return;setMode('sim');
+ var ids=['st-inbox'].concat(D.stations.map(function(s){return 'st-'+s.id})).concat(['st-done']);
+ var names=['Inbox'].concat(D.stations.map(function(s){return s.name})).concat(['Accepted']);
+ var cost=[0,0.3,0.9,2.4,3.6,4.1,4.4,4.4,4.6];
+ play(ids.map(function(id,k){var nm=names[k];return{id:id,text:nm==='Inspect'?'the inspector runs 3 of 3 acceptance checks':(nm==='Release'?'waiting for a human to approve':nm),cost:cost[k],flash:nm==='Inspect',hold:nm==='Release'}}),6,'Example, not your data:','Sample run finished. It was a simulation, not your data.')});
+modeBtns.what.addEventListener('click',function(){if(running)return;cap.textContent='What if needs measured cycle times, costs and yields per station. One finished order is not enough to simulate honestly. Expect this after about 10 completed orders, once the event log records them.'});
+// board
+var colOrders={};D.orders.forEach(function(o){(colOrders[o.station]=colOrders[o.station]||[]).push(o)});
+document.getElementById('board').innerHTML=D.stations.map(function(s){var os=colOrders[s.id]||[];
+ return '<div class="col"><h3>'+esc(s.name)+'</h3>'+(os.length?os.map(function(o){var lv=level(o.actual,o.ceiling),w=o.actual?Math.min(100,o.actual/o.ceiling*100):0;
+  return '<button class="card s-'+o.state+'" data-open="'+o.id+'"><span class="t">'+esc(o.title)+'</span><span class="m"><span class="pill mono">'+o.id.replace('ord_0000','#')+'</span><span class="pill '+(o.state==='in-progress'?'thread':'')+'">'+o.state+'</span>'+(o.waitingFor?'<span class="pill warn">waiting for '+o.waitingFor+'</span>':'')+'</span><span class="gauge" aria-hidden="true"><i class="'+lv+'" style="width:'+w+'%"></i></span><span class="hint mono">'+(o.actual?fmt(o.actual)+' of '+o.ceiling+' units':'ceiling '+o.ceiling+' units')+'</span></button>'}).join(''):'<div class="empty">Empty</div>')+'</div>'}).join('');
+// cost
+document.getElementById('cost').innerHTML=D.orders.map(function(o){var lv=level(o.actual,o.ceiling),w=o.actual?Math.min(100,o.actual/o.ceiling*100):0;
+ return '<div class="row"><span class="mono">'+o.id.replace('ord_0000','#')+'</span><div class="track" role="img" aria-label="'+(o.actual?fmt(o.actual)+' of '+o.ceiling:'no cost yet')+'"><i class="'+lv+'" style="width:'+w+'%"></i></div><span class="v">'+(o.actual?fmt(o.actual)+' / '+o.ceiling+(lv==='warn'?' near':''):'- / '+o.ceiling)+'</span></div>'}).join('')+'<p class="hint" style="margin-top:8px">Amber means 80% of the ceiling or more. The plan flags order #1 because its first PR passed the early-warning mark.</p>';
+// packs
+document.getElementById('packs').innerHTML=D.packs.map(function(p){var sc=p.score===0?'not scored':p.score;
+ return '<div class="packrow"><span>'+esc(p.title)+'<div class="hint">review every '+p.maxAgeDays+' days</div></span><span class="pill '+(p.score?'ok':'warn')+'">'+sc+'</span></div>'}).join('')+'<p class="hint" style="margin-top:8px">All packs are unscored. Scoring is a manual rubric until the runtime exists.</p>';
+// next
+var nxt=document.getElementById('next');
+nxt.innerHTML='<span class="eyebrow">Suggested next action</span><span>Merge order #1 and tag the spec, then plan the real control tower from this prototype.</span><button class="btn" data-open="ord_000001" type="button">Open order #1</button>';
+// drawer
+var dr=document.getElementById('drawer'),sc=document.getElementById('scrim'),last=null;
+function openO(id){var o=byId[id];if(!o)return;last=document.activeElement;var lv=level(o.actual,o.ceiling),w=o.actual?Math.min(100,o.actual/o.ceiling*100):0;
+ var deps=o.dependsOn.length?o.dependsOn.map(function(d){return '<button class="pill mono" data-open="'+d+'" style="cursor:pointer;background:none">'+d+'</button>'}).join(' '):'<span class="hint">none</span>';
+ dr.innerHTML='<button class="close" id="closeb" type="button">Close</button><span class="eyebrow">'+o.id+' · '+esc(o.loop)+' loop</span><h2>'+esc(o.title)+'</h2><div class="m" style="display:flex;gap:6px;flex-wrap:wrap"><span class="pill thread">'+o.state+'</span><span class="pill">station: '+o.station+'</span>'+(o.waitingFor?'<span class="pill warn">waiting for '+o.waitingFor+'</span>':'')+'</div>'+
+  (o.summary?'<p style="margin-top:10px">'+esc(o.summary)+'</p>':'')+
+  '<div class="dsec"><b>Outcome</b><p>'+esc(o.outcome)+'</p></div>'+
+  '<div class="dsec"><b>Cost against ceiling'+(o.estimated?' (estimate)':'')+'</b><div class="track"><i class="'+lv+'" style="width:'+w+'%"></i></div><p class="hint mono">'+(o.actual?fmt(o.actual)+' of '+o.ceiling+' units, '+(o.iterations||0)+' iterations':'not started, ceiling '+o.ceiling+' units')+' · price '+o.price+'</p></div>'+
+  '<div class="dsec"><b>Acceptance checks</b>'+o.gates.map(function(g){return '<div class="gate"><span class="ck '+g.status+'"></span><span>'+esc(g.text)+'</span></div>'}).join('')+'</div>'+
+  (o.needsHuman.length?'<div class="dsec"><b>Waiting for you</b>'+o.needsHuman.map(function(n){return '<div class="gate"><span class="ck"></span><span>'+esc(n.what)+'<div class="hint">'+esc(n.why)+'</div></span></div>'}).join('')+'</div>':'')+
+  '<div class="dsec"><b>Depends on</b><div>'+deps+'</div></div>';
+ dr.classList.add('on');sc.classList.add('on');document.getElementById('closeb').focus()}
+function closeO(){dr.classList.remove('on');sc.classList.remove('on');if(last&&last.focus)last.focus()}
+document.addEventListener('click',function(e){var t=e.target.closest('[data-open]');if(t){openO(t.getAttribute('data-open'));return}
+ if(e.target.id==='closeb'||e.target===sc)closeO()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeO()});
+document.getElementById('themebtn').addEventListener('click',function(){var r=document.documentElement,d=r.getAttribute('data-theme'),sys=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches,now=d||(sys?'dark':'light');r.setAttribute('data-theme',now==='dark'?'light':'dark')});
+})();
+</script>

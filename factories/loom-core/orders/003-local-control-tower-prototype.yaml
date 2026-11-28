@@ -12,7 +12,9 @@ acceptanceTest:
     - "One documented command starts it locally and renders loom-core orders by station"
     - "A WIP limit breach is visibly flagged using a fixture"
     - "Cost against ceiling is shown per order from ledger actuals"
-    - "No network calls and no writes to the repo; tests pass; matches docs/ux.md or deviations are listed"
+    - "The interface reads through a local HTTP JSON API, with responses described by JSON Schemas, so web, mobile and MCP clients can reuse it"
+    - "No network calls beyond localhost and no writes to the repo; tests pass"
+    - "Matches the approved prototype docs/prototype/control-tower.html and docs/ux.md, or deviations are listed; works at phone width and with the keyboard"
   buyerSignoff: true
 price: { amount: 20, currency: XXX }
 costCeiling: { amount: 15, currency: XXX }
