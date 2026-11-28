@@ -1,6 +1,8 @@
-// Boot the page from the local API, then keep the drawer's focus honest.
+// Boot the page from the local API, poll it, and animate only what a poll shows has really changed.
 import { loadCost, loadFactory, loadFloor, loadNeeds, loadOrder, loadOrders } from "./api.js";
 import type { OrderSummary } from "./api.js";
+import { clampPollMs, createController } from "./motion.js";
+import { diffMoves, describeMove, locations, placeNames } from "./diff.js";
 import { el, renderCost, renderDrawer, renderFloor, renderHeader, renderModes, renderNeeds } from "./ui.js";
 
 const doc = document;
@@ -36,19 +38,118 @@ if (drawer) {
   closeButton?.addEventListener("click", () => drawer.close());
 }
 
-async function boot(): Promise<void> {
+interface Snapshot {
+  factory: Awaited<ReturnType<typeof loadFactory>>;
+  floor: Awaited<ReturnType<typeof loadFloor>>;
+  orders: Awaited<ReturnType<typeof loadOrders>>;
+  cost: Awaited<ReturnType<typeof loadCost>>;
+  needs: Awaited<ReturnType<typeof loadNeeds>>;
+}
+
+async function fetchAll(): Promise<Snapshot> {
+  const [factory, floor, orders, cost, needs] = await Promise.all([loadFactory(), loadFloor(), loadOrders(), loadCost(), loadNeeds()]);
+  return { factory, floor, orders, cost, needs };
+}
+
+/** What a response says, without its read time: a poll that only moved the clock is not a change. */
+const fingerprint = (s: Snapshot): string =>
+  JSON.stringify([s.factory, s.floor, s.orders, s.cost, s.needs], (key, value: unknown) => (key === "meta" ? undefined : value));
+
+function draw(s: Snapshot): void {
+  const byId = new Map<string, OrderSummary>(s.orders.orders.map((o) => [o.id, o]));
+  renderHeader(doc, s.factory.name, s.factory.lifecycleState, s.orders.meta.asOf, s.orders.meta.warnings);
+  renderModes(doc, s.floor.view.modes);
+  renderFloor(doc, s.floor, byId, (id, trigger) => void openDrawer(id, trigger));
+  renderNeeds(doc, s.needs);
+  renderCost(doc, s.cost);
+}
+
+const motion = createController({
+  doc,
+  win: window,
+  storage: (() => {
+    try {
+      return window.localStorage;
+    } catch {
+      return null;
+    }
+  })(),
+  onHidden: (hidden) => (hidden ? stopPolling() : void pollNow()),
+});
+const belt = doc.querySelector<HTMLElement>("#belt");
+const changes = doc.querySelector<HTMLElement>("#changes");
+const intervalMs = clampPollMs(new URLSearchParams(window.location.search).get("pollMs"));
+let current: Snapshot | null = null;
+let currentPrint = "";
+let timer: number | undefined;
+let polling = false;
+
+function stopPolling(): void {
+  if (timer !== undefined) window.clearTimeout(timer);
+  timer = undefined;
+}
+
+function schedule(): void {
+  stopPolling();
+  if (!doc.hidden) timer = window.setTimeout(() => void pollNow(), intervalMs);
+}
+
+/** Log a detected move in the aria-live region. The text is the truth even when nothing animates. */
+function announce(text: string): void {
+  if (!changes) return;
+  changes.prepend(el(doc, "li", { text }));
+  while (changes.children.length > 20) changes.lastElementChild?.remove();
+}
+
+function apply(next: Snapshot): void {
+  const previous = current;
+  const moves = previous ? diffMoves(locations(previous.floor), locations(next.floor)) : [];
+  const before = new Map<string, DOMRect>();
+  for (const m of moves) {
+    const node = doc.querySelector('[data-order-id="' + CSS.escape(m.id) + '"]');
+    if (node) before.set(m.id, node.getBoundingClientRect());
+  }
+  draw(next);
+  if (!previous) motion.enter(Array.from(doc.querySelectorAll("#stations .station, #bins .station")));
+  const names = placeNames(next.floor);
+  const at = new Date();
+  for (const m of moves) {
+    const node = doc.querySelector('[data-order-id="' + CSS.escape(m.id) + '"]');
+    const from = before.get(m.id);
+    if (node && from) {
+      const to = node.getBoundingClientRect();
+      motion.glide(node, from.left - to.left, from.top - to.top, (running) => belt?.setAttribute("data-flow", String(running)));
+    }
+    announce(describeMove({ id: m.id, from: names.get(m.from) ?? m.from, to: names.get(m.to) ?? m.to }, at));
+  }
+  current = next;
+}
+
+async function pollNow(): Promise<void> {
+  if (polling || doc.hidden) return;
+  polling = true;
   try {
-    const [factory, floor, orders, cost, needs] = await Promise.all([loadFactory(), loadFloor(), loadOrders(), loadCost(), loadNeeds()]);
-    const byId = new Map<string, OrderSummary>(orders.orders.map((o) => [o.id, o]));
-    renderHeader(doc, factory.name, factory.lifecycleState, orders.meta.asOf, orders.meta.warnings);
-    renderModes(doc, floor.view.modes);
-    renderFloor(doc, floor, byId, (id, trigger) => void openDrawer(id, trigger));
-    renderNeeds(doc, needs);
-    renderCost(doc, cost);
+    const next = await fetchAll();
+    const print = fingerprint(next);
+    if (print !== currentPrint) {
+      apply(next);
+      currentPrint = print;
+    }
+    if (status?.getAttribute("data-poll-error")) {
+      status.removeAttribute("data-poll-error");
+      renderHeader(doc, next.factory.name, next.factory.lifecycleState, next.orders.meta.asOf, next.orders.meta.warnings);
+    }
   } catch (error) {
-    say("The local API did not answer: " + (error instanceof Error ? error.message : String(error)) + ". Start it with npm run tower.");
+    if (!current) say("The local API did not answer: " + (error instanceof Error ? error.message : String(error)) + ". Start it with npm run tower.");
+    else {
+      say("Could not refresh; showing the last data. " + (error instanceof Error ? error.message : String(error)));
+      status?.setAttribute("data-poll-error", "true");
+    }
+  } finally {
+    polling = false;
+    schedule();
   }
 }
 
-void boot();
+void pollNow();
 export { el };

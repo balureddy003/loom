@@ -1,0 +1,113 @@
+{
+  "header": {
+    "outline": {
+      "h1.": 1,
+      "header.top": 1,
+      "label.": 1,
+      "option.": 3,
+      "p.motion": 1,
+      "p.muted": 1,
+      "p.status": 1,
+      "select.": 1,
+      "span.": 3,
+      "span.src": 1
+    },
+    "structure": "137bb42aa588824d",
+    "text": "65d060be7e98315b"
+  },
+  "modes": {
+    "outline": {
+      "h2.": 1,
+      "li.": 4,
+      "section.": 1,
+      "ul.modes": 1
+    },
+    "structure": "76c7c35261289e8f",
+    "text": "b5d7e4feaa36cec7"
+  },
+  "floor": {
+    "outline": {
+      "article.station": 7,
+      "button.order": 1,
+      "div.belt": 1,
+      "div.stations": 1,
+      "h2.": 1,
+      "h3.": 7,
+      "h3.changes-title": 1,
+      "i.": 1,
+      "li.": 1,
+      "p.meta": 8,
+      "p.wip": 1,
+      "section.": 1,
+      "span.": 31,
+      "span.id": 1,
+      "span.lamp": 7,
+      "span.name": 1,
+      "span.src": 24,
+      "span.srcs": 7,
+      "span.state": 1,
+      "ul.orders": 7,
+      "ul.plain": 1
+    },
+    "structure": "8800b7a1e7c35511",
+    "text": "ad86eca37e9f5a06"
+  },
+  "bins": {
+    "outline": {
+      "article.station.bin": 2,
+      "button.order": 9,
+      "div.stations": 1,
+      "h2.": 1,
+      "h3.": 2,
+      "li.": 9,
+      "p.meta": 2,
+      "section.": 1,
+      "span.": 18,
+      "span.id": 9,
+      "span.name": 9,
+      "span.src": 20,
+      "span.state": 9,
+      "ul.orders": 2
+    },
+    "structure": "ae6113ab9927df53",
+    "text": "477882e5698286bb"
+  },
+  "needs": {
+    "outline": {
+      "h2.": 1,
+      "li.": 7,
+      "section.": 1,
+      "span.": 7,
+      "span.src": 7,
+      "span.why": 7,
+      "ul.plain": 1
+    },
+    "structure": "28acb2ba2be6791c",
+    "text": "42013abe8e904757"
+  },
+  "cost": {
+    "outline": {
+      "h2.": 1,
+      "li.": 10,
+      "p.costline": 19,
+      "progress.": 1,
+      "section.": 1,
+      "span.": 80,
+      "span.src": 30,
+      "ul.plain": 1
+    },
+    "structure": "13940affb43fe6c2",
+    "text": "b821492e183e6de3"
+  },
+  "drawer": {
+    "outline": {
+      "button.": 1,
+      "dialog.": 1,
+      "div.": 1,
+      "div.drawer-head": 1,
+      "h2.": 1
+    },
+    "structure": "98fd7d298ddde803",
+    "text": "941483de01d3509d"
+  }
+}

@@ -127,6 +127,7 @@ export function renderFloor(doc: Document, floor: FloorResponse, orders: Map<str
       attrs: { "data-station": station.id, "data-over": String(over), "data-lamp": station.lamp.value ?? "unknown" },
     });
     const head = el(doc, "h3", { text: station.name });
+    head.prepend(el(doc, "span", { class: "lamp", attrs: { "aria-hidden": "true" } }));
     head.append(plainChip(doc, "file"));
     const limit = el(doc, "p", { class: "meta" });
     limit.append(
