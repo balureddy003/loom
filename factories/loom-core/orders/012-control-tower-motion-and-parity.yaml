@@ -1,0 +1,28 @@
+# Conforms to spec/schemas/outcome-order.schema.json. Title, dependencies, loop and actuals are in orders/ledger.yaml.
+# "003b-ii" (012): motion and parity for the control tower interface. Split from ord_000011 on 2026-11-28 after planning.
+# Not planned in detail yet: re-plan after ord_000011 is accepted. Price and ceiling are placeholder estimates from the 011 plan.
+kind: OutcomeOrder
+specVersion: 0.1.0
+id: ord_000012
+factory: loom-core
+catalogItem: implement-runtime-feature
+mode: make-to-order
+outcome: "The control tower floor interface is fully animated per docs/experience/motion.md, driven only by real changes detected in the local API, with Full, Calm and Off settings, and proven to match the approved prototype."
+acceptanceTest:
+  gates:
+    - "Orders glide between stations only when successive API polls show a real station change; each animated change has a text description in an aria-live region that says detected at, not happened at"
+    - "Full, Calm and Off motion settings exist, default from the system reduce-motion preference and persist; a test proves Off and reduced motion leave no running animation or transition"
+    - "Only transform and opacity are animated, animation pauses on a hidden tab, and nothing flashes more than three times a second"
+    - "Presence motion (entrance, hover, lamp) never implies throughput; belt flow runs only while a real move animates; any simulated feed is labelled as simulated, off by default and never mixed with real data"
+    - "Parity with the approved prototype docs/prototype/control-tower.html is checked four ways: data parity, a DOM-structure signature, screenshot comparison at 1180 and 390 pixels with animations disabled, and a written list of deviations"
+    - "Tests pass, typecheck and lint pass, and the README documents the motion settings"
+  buyerSignoff: true
+price: { amount: 11, currency: XXX }
+costCeiling: { amount: 9, currency: XXX }
+sla: { maxCycleHours: 96 }
+warranty: { days: 30, remedy: rework }
+billOfContext:
+  - { pack: product-context, version: 0.1.0 }
+  - { pack: engineering-conventions, version: 0.1.0 }
+  - { pack: definition-of-done, version: 0.1.0 }
+status: quoted

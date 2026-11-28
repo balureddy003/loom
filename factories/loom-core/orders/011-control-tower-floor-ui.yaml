@@ -1,35 +1,42 @@
 # Conforms to spec/schemas/outcome-order.schema.json. Title, dependencies, loop and actuals are in orders/ledger.yaml.
-# "003b": the interface, built on the API from order 003. Split from the original order 003 on 2026-11-28.
-# Price and ceiling are placeholder budget units until the order is re-planned after order 003.
+# "003b-i" (011a): the static factory floor, built on the API from order 003. Split from the original order 003 on 2026-11-28,
+# then split again on 2026-11-28 into 011a (this order, static floor) and 012 (motion and parity) after planning showed 16 units against a ceiling of 16.
+# Price and ceiling are placeholder budget units (estimates; see the plan below).
 kind: OutcomeOrder
 specVersion: 0.1.0
 id: ord_000011
 factory: loom-core
 catalogItem: implement-runtime-feature
 mode: make-to-order
-outcome: "A local, fully animated web interface renders the factory as a factory floor, drawn from the factory template, with an order detail drawer and lists, matching the approved prototype, usable on a phone and by keyboard, and reading only the local API."
+outcome: "A local web interface, served by the same local process as the API, renders the factory as a factory floor drawn from the factory template, with an order detail drawer and lists, honest about the source of every value, usable on a phone and by keyboard, and reading only the local API. Motion is off by default; animation is order ord_000012."
 acceptanceTest:
   gates:
-    - "One documented command starts the interface locally and renders the loom-core orders by station as a factory floor"
-    - "Stations, workers and limits come from the factory template files and the layout from a view definition; a test swaps in a second fixture factory and the floor changes, with no factory hard-coded"
-    - "A work-in-progress limit breach in a fixture is visibly flagged on the floor"
-    - "Cost against ceiling is shown per order, and the rings and bars match the API data"
-    - "Selecting an order opens a detail drawer with its outcome, acceptance checks, cost, dependencies and what it is waiting for"
-    - "The interface is fully animated per docs/experience/motion.md: orders glide between stations when their state really changes, with Full, Calm and Off motion settings that default from the system reduce-motion preference; tests prove Off and reduced motion stop all animation and that every animated change also has a text description"
-    - "Parity with the approved prototype docs/prototype/control-tower.html is checked in four ways: data parity, a DOM-structure signature, screenshot comparison at 1180 and 390 pixels with animations disabled, and a written list of deviations"
-    - "It works at phone width, fully by keyboard, passes an automated accessibility check, and respects reduced motion"
-    - "It reads only the local API; a test proves there are no writes and no network requests beyond localhost"
+    - "One documented command starts the interface locally and renders the loom-core orders by station as a factory floor, at http://127.0.0.1:4173/ui/"
+    - "Stations, workers and limits come from the factory template files; a test swaps in a second fixture factory and the floor changes, with no factory or station name hard-coded in the interface sources"
+    - "Every number and text shown carries its source label (file, derived, annotation, estimated); unknown values render as unknown, never as zero or blank; a fixture proves it"
+    - "A work-in-progress limit breach in a fixture is flagged on the floor in text, not by colour alone"
+    - "Cost against ceiling is shown per order and labelled as an estimate where the API says so; the rings and bars match the API data, proved by a data-parity test"
+    - "Selecting an order opens a detail drawer with its outcome, acceptance checks, cost, dependencies and what it is waiting for; Escape closes it and restores focus"
+    - "Replay, sample feed and what-if show as not available with the API's reason, never with invented data"
+    - "It works at phone width (390 pixels, no horizontal scroll), fully by keyboard, and passes an automated accessibility check with no serious or critical findings"
+    - "The page has no inline script, inline event handler, eval or external URL and sends a Content-Security-Policy that forbids them; order text is rendered with textContent only, proved with the hostile-title fixture"
+    - "It reads only the local API: a browser-level request log proves only GET requests to 127.0.0.1"
     - "Tests pass, typecheck and lint pass, and the README shows the command"
   buyerSignoff: true
-price: { amount: 20, currency: XXX }
-costCeiling: { amount: 16, currency: XXX }
-sla: { maxCycleHours: 240 }
+price: { amount: 14, currency: XXX }
+costCeiling: { amount: 11, currency: XXX }
+sla: { maxCycleHours: 120 }
 warranty: { days: 30, remedy: rework }
 billOfContext:
   - { pack: product-context, version: 0.1.0 }
   - { pack: engineering-conventions, version: 0.1.0 }
   - { pack: definition-of-done, version: 0.1.0 }
 status: quoted
+
+# SPLIT DECISION (maintainer chose option A, 2026-11-28): this order keeps checks C1 to C7, C12, C13, C15 and C16 of the plan below.
+# Checks C8 to C11 (motion) and C14 (parity) moved to ord_000012, which depends on this order. The plan below is the original combined plan; read it with that split.
+# Estimates: this order about 9 units (range 7 to 12) against ceiling 11. ord_000012 about 7 (range 5 to 10) against ceiling 9. All are estimates.
+# Still needed before ready: approve Playwright and axe-core as dev dependencies and a CI browser step; approve the 003a dependencies; apply the CI diffs.
 
 # ---------------------------------------------------------------------------
 # PLAN (planner, 2026-11-28). Comment block: the OutcomeOrder schema has no plan field. All costs are ESTIMATES.
