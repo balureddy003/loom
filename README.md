@@ -26,7 +26,8 @@ The supply chain it models: Plan, Source, Commission, Assemble, Inspect, Package
 3. [docs/ux.md](docs/ux.md) and [docs/ux-wireframes.html](docs/ux-wireframes.html): screens, journeys, CLI, visual language
 4. [docs/roadmap.md](docs/roadmap.md) and [docs/backlog.md](docs/backlog.md): phases, milestones, 60 backlog items
 5. [docs/community-blueprint.html](docs/community-blueprint.html): the market research and persona map behind it
-6. [docs/reconciliation.md](docs/reconciliation.md): open conflicts between the above and decisions waiting on a human
+6. [docs/reviews/synthesis.md](docs/reviews/synthesis.md): simulated reviews from five types of software company, with the changes they point to
+7. [docs/reconciliation.md](docs/reconciliation.md): open conflicts between the above and decisions waiting on a human
 
 ## Repo map
 

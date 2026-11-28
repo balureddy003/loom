@@ -34,6 +34,15 @@ The schemas forbid extra keys, so these live in sidecar files (`x-` kinds) until
 - **Length.** Every doc exceeds its length target: vision 2,355 words, architecture 2,865, UX 3,208, roadmap 2,951. Trim after review.
 - **Unrendered.** Mermaid diagrams and `ux-wireframes.html` were not rendered or opened in a browser.
 
+## Pressure test by simulated company reviewers
+
+Five simulated reviewers (agency, offshore outsourcer, product studio, regulated house, indie SaaS vendor) gave four verdicts of Watch and one of Pilot. See [reviews/synthesis.md](reviews/synthesis.md). Items that touch the earlier drafts:
+
+- The roadmap should lead with cost evidence and one real template, `web-product-studio`, before the marketplace or Cloud.
+- The spec needs a `Client` object and `humanMinutes` in CostEvent, and the event log needs tamper evidence.
+- The Cloud boundary in `GOVERNANCE.md` conflicts with two reviewers who need audit export and tenancy in a self-hosted tier.
+- The vision headline oversells the supply chain for small firms. Consider leading with cost per accepted outcome.
+
 ## Decisions waiting on a human
 
 1. **Sixth primitive.** Adopt Outcome Orders as a first-class primitive. Vision and architecture already assume yes.
