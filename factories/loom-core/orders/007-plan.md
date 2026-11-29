@@ -1,6 +1,6 @@
 # Plan for ord_000007: interface write path (create pack and order, record cost, move state)
 
-Order: [007-interface-write-path.yaml](007-interface-write-path.yaml). Status: **plan for approval, not ready**. This file is the `/plan-order` output; no code or spec is written. Verdict up front: the single-order estimate is about 13.5 units against a ceiling of 15 (estimate, not measured), a 10 percent margin on the riskiest order so far (the first one that can change files from a browser). The security design needs maintainer decisions before build (questions 1 to 4). Ledger stays `draft`. Recommendation: split into 007a (library, write API, state moves, about 7) and 007b (forms, accessibility, usability test, about 7).
+Order: [007-interface-write-path.yaml](007-interface-write-path.yaml). Status: **superseded in part by the SPLIT AND DECISIONS section at the end: 007a (this order) is ready; 007b is ord_000014 (draft)**. This file is the `/plan-order` output; no code or spec is written. Verdict up front: the single-order estimate is about 13.5 units against a ceiling of 15 (estimate, not measured), a 10 percent margin on the riskiest order so far (the first one that can change files from a browser). The security design needs maintainer decisions before build (questions 1 to 4). Ledger stays `draft`. Recommendation: split into 007a (library, write API, state moves, about 7) and 007b (forms, accessibility, usability test, about 7).
 
 ## Status checks (what exists today)
 
@@ -157,3 +157,30 @@ Ledger today: 0 in progress (limit 3), plan station 1 of 2, open PRs per work ce
 ## Ledger
 
 `ord_000007`: stays `draft` (needs your answers to questions 1 to 3, 5 and 7 first). On approval: `ready` (or two ready lines if split); `slaNote` updated to the plan reference and estimate; `actuals` stay `null` with `estimated: true`. `status` in the order file stays `quoted`.
+
+## SPLIT AND DECISIONS (2026-11-29, maintainer)
+
+Status change: the plan is approved with the split below. `ord_000007` is now 007a and `ready`; `ord_000014` (file `014-interface-write-forms.yaml`) is 007b and `draft`.
+
+**Explicit decisions**
+- Q1: approved, opt-in `--write` same-origin plugin in `bin/` (D1).
+- Q2: token delivered through the URL fragment printed by the terminal.
+- Q6: new first-party template `factories/templates/context-pack/` plus an exported substitution helper from `template.mjs`.
+- Q7: SPLIT. 007a keeps id `ord_000007`: library, write API, state moves, cost recording, no UI; estimate 7.5, ceiling 8, price 10, SLA 120 hours. 007b is `ord_000014`: UI forms, accessibility, usability gate; estimate 6, ceiling 7, price 8, SLA 96 hours, `dependsOn: [ord_000007]`.
+
+**Maintainer-approved defaults, still reviewed in the build PR**
+- Q3: same-OS-user loopback session-token trust is acceptable for Commissioning; real authentication is deferred to the hosted journey.
+- Q4: 30 writes per minute and 32 KiB body limit.
+- Q5: transition table in D4, explicit override with a written reason, and the stop-the-line rule on over-ceiling orders approved; `draft` to `ready` is a plain move.
+- Q8: optional `actuals.source` in `runtime/schemas/ledger.schema.json`, the `npm run serve` script and the new template folder are approved in principle and reviewed in the PR (no `spec/`, `.github/` or policy change; no new dependency or Action).
+- Q10: price and ceiling re-quoted per split (above).
+
+**Open item**
+- Q9: the three testers for the human usability gate G9 are NOT decided. G9 belongs to 007b only (ord_000014); 007a has no G9. 007b must not start until Q9 is answered.
+
+**Gate allocation**
+- 007a: G1 to G7 and G10 at API level (slices S1, S2, S4 and tests; reader `source` field included).
+- 007b: UI forms, G8 (accessibility, keyboard), G9 [H], UI-driven G1 to G3, G10 (slices S3, S5 UI part).
+
+**Dependencies**: 007a keeps `[ord_000011, ord_000006]`, both accepted, so the semantics are unchanged. 007b depends on `ord_000007`. No other order lists ord_000007 in `dependsOn`, so none needs to change.
+
