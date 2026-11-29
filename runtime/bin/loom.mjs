@@ -48,6 +48,7 @@ Examples:
   loom mcp [--root <dir>] [--factory <id>]   serve orders and cost to an MCP client over stdio (read-only)
   loom state ord_000001 ready           move an order (WIP and cost rules apply)
   loom run ord_000001 --executor claude-code   run a ready order with Claude Code (your own login) under the harness
+  loom run ord_000001 --executor claude-code --sandbox   also ask for Claude Code's built-in Bash sandbox (opt-in)
   loom run ord_000001 [--executor stub|command]  stub agent (tests, demos) or any command-line agent
   loom serve [--root <dir>] [--port <n>] [--write]  the factory floor UI for this workspace
   loom template instantiate manual-lite ./my-factory --param id=my-factory
@@ -121,7 +122,7 @@ common(ord.command("new")).option("--title <t>").option("--outcome <o>").option(
 common(ord.command("list")).option("--json").action((o) => exit(orderListCmd(o)));
 common(ord.command("show")).argument("<id>").option("--json").action((id, o) => exit(orderShowCmd(id, o)));
 common(program.command("state")).argument("<id>").argument("<to>").option("--override-reason <text>").option("--by <name>", "who accepts (recorded in the receipt; self-declared)").action((id, to, o) => exit(stateCmd(id, to, o)));
-common(program.command("run")).argument("<id>").option("--executor <kind>").option("--agent-cmd <cmd>").option("--accept-on <n>").option("--harness [file]", "check reported actions against the harness policy").action(async (id, o) => exit(await runCmd(id, o)));
+common(program.command("run")).argument("<id>").option("--executor <kind>").option("--agent-cmd <cmd>").option("--accept-on <n>").option("--harness [file]", "check reported actions against the harness policy").option("--sandbox", "opt in to Claude Code's built-in Bash sandbox (claude-code only)").action(async (id, o) => exit(await runCmd(id, o)));
 
 common(program.command("harness").command("check")).argument("<action>").argument("<target>").option("--policy <file>").action((a, t, o) => exit(harnessCheckCmd(a, t, o)));
 program.command("serve").option("--root <dir>").option("--factory <id>").option("--port <n>").option("--write").action((o) => {

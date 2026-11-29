@@ -324,7 +324,7 @@ printf '%s' '{"result":"plan done","total_cost_usd":0.25,"is_error":false}'
     expect(settings.hooks.PreToolUse[0].matcher).toBe("*");
     expect(settings.hooks.PreToolUse[0].hooks[0]).toMatchObject({ type: "command", timeout: 10, onFailure: "block" });
   });
-  const fakeRun = (script: string, order: Record<string, unknown> = {}, phase = "plan", env: Record<string, string> = {}) => {
+  const fakeRun = (script: string, order: Record<string, unknown> = {}, phase = "plan", env: Record<string, string> = {}, policyFile = policy) => {
     const dir = mkdtempSync(join(tmpdir(), "fakeclaude-"));
     const fake = join(dir, "claude");
     writeFileSync(fake, `#!/bin/sh
@@ -342,7 +342,7 @@ ${script}
 `);
     chmodSync(fake, 0o755);
     const req = { phase: { name: phase, actor: "x" }, iteration: 1, order: { id: "ord_000001", title: "T", acceptanceGates: ["g"], ...order }, packs: { read: [], missing: [] } };
-    const r = spawnSync(process.execPath, [join(repo, "runtime/bin/adapters/claude-code.mjs")], { input: JSON.stringify(req), encoding: "utf8", env: { ...process.env, LOOM_CLAUDE_BIN: fake, LOOM_HARNESS_POLICY: policy, ...env } });
+    const r = spawnSync(process.execPath, [join(repo, "runtime/bin/adapters/claude-code.mjs")], { input: JSON.stringify(req), encoding: "utf8", env: { ...process.env, LOOM_CLAUDE_BIN: fake, LOOM_HARNESS_POLICY: policyFile, ...env } });
     return {
       r, dir,
       args: () => readFileSync(join(dir, "args.txt"), "utf8"),
@@ -404,6 +404,34 @@ process.stdout.write(JSON.stringify({ result: "done", total_cost_usd: 0.01, is_e
     expect(x.policyPath().startsWith(repo + "/")).toBe(false);
     expect(x.policySource()).toBe(policy);
     expect(x.policy()).toBe(readFileSync(policy, "utf8"));
+  });
+  it("adds the built-in sandbox only when the profile is asked for", () => {
+    expect(fakeRun(ok).settings().sandbox).toBeUndefined();
+    const x = fakeRun(ok, {}, "act", { LOOM_SANDBOX: "1" });
+    expect(x.settings().sandbox).toEqual({
+      enabled: true,
+      failIfUnavailable: true,
+      allowUnsandboxedCommands: false,
+      excludedCommands: [],
+      filesystem: { denyRead: ["~/.ssh", "~/.aws"] },
+      network: { allowedDomains: [] },
+    });
+    expect(x.settings().hooks.PreToolUse[0].matcher).toBe("*");
+  });
+  it("refuses to fall back to an unsandboxed session when Claude Code starts no sandbox", () => {
+    const x = fakeRun(`echo sandbox unavailable >&2; exit 1`, {}, "act", { LOOM_SANDBOX: "1" });
+    expect(x.r.status).toBe(0);
+    expect(JSON.parse(x.r.stdout)).toMatchObject({ failed: true, costUnits: 0, summary: expect.stringContaining("sandbox profile was requested") });
+    expect(x.r.stderr).toContain("sandbox unavailable");
+  });
+  it("refuses a policy whose sandbox cannot be used before starting Claude Code", () => {
+    const dir = mkdtempSync(join(tmpdir(), "sandbox-policy-"));
+    const bad = join(dir, "harness.yaml");
+    writeFileSync(bad, "kind: HarnessPolicy\nsandbox:\n  type: process\n  network: full\n");
+    const x = fakeRun(ok, {}, "act", { LOOM_SANDBOX: "1" }, bad);
+    expect(x.r.status).toBe(2);
+    expect(x.r.stderr).toContain("sandbox profile cannot start");
+    expect(x.r.stderr).toContain("unrestricted network");
   });
   it("tells the hook the phase and disallows every tool the phase does not need", () => {
     const x = fakeRun(ok, {}, "critique");

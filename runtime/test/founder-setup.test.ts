@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -126,6 +126,39 @@ describe("loom run exit codes", () => {
     expect(c(".loom/factories/fs/loops/x.yaml").status).toBe(1);
     expect(c("src/.git/hooks/pre-commit").status).toBe(1);
     expect(c("docs/a.md").status).toBe(0);
+  });
+  it("--sandbox is an opt-in claude-code profile, never a silent stub option", () => {
+    const dir = mkdtempSync(join(tmpdir(), "fs-"));
+    const r = loom(dir, "run", "ord_000001", "--executor", "stub", "--sandbox");
+    expect(r.status).toBe(2);
+    expect(r.stderr).toContain("--sandbox only works with --executor claude-code");
+    expect(r.stdout).not.toContain("running");
+  });
+  it("a requested sandbox that cannot start fails the phase with a clear message, never an unsandboxed run", () => {
+    const dir = mkdtempSync(join(tmpdir(), "fs-"));
+    expect(loom(dir, "init", ".", "--id", "fs", "--no-git").status).toBe(0);
+    expect(loom(dir, "order", "new", "--title", "t", "--outcome", "o", "--gate", "g", "--ceiling", "9", "--price", "5").status).toBe(0);
+    expect(loom(dir, "state", "ord_000001", "ready").status).toBe(0);
+    const fake = join(dir, "claude");
+    writeFileSync(fake, "#!/bin/sh\necho sandbox unavailable >&2\nexit 1\n");
+    chmodSync(fake, 0o755);
+    const r = spawnSync(process.execPath, [bin, "run", "ord_000001", "--executor", "claude-code", "--sandbox"], { encoding: "utf8", cwd: dir, env: { ...process.env, ...gitEnv, LOOM_CLAUDE_BIN: fake } });
+    expect(r.status).toBe(1);
+    expect(r.stdout).toContain("sandbox profile was requested");
+    expect(r.stdout).toContain("phase failed");
+  });
+  it("--sandbox refuses a policy that cannot be sandboxed before the running banner", () => {
+    const dir = mkdtempSync(join(tmpdir(), "fs-"));
+    expect(loom(dir, "init", ".", "--id", "fs", "--no-git").status).toBe(0);
+    expect(loom(dir, "order", "new", "--title", "t", "--outcome", "o", "--gate", "g", "--ceiling", "9", "--price", "5").status).toBe(0);
+    expect(loom(dir, "state", "ord_000001", "ready").status).toBe(0);
+    const policy = join(dir, ".loom", "factories", "fs", "policy", "harness.yaml");
+    writeFileSync(policy, readFileSync(policy, "utf8").replace(/network: none/, "network: full"));
+    const r = loom(dir, "run", "ord_000001", "--executor", "claude-code", "--sandbox");
+    expect(r.status).toBe(2);
+    expect(r.stderr).toContain("sandbox profile cannot start");
+    expect(r.stderr).toContain("unrestricted network");
+    expect(r.stdout).not.toContain("running (claude-code)");
   });
   it("a loop that ends with nothing having checked the work exits 3, not 0", () => {
     const dir = mkdtempSync(join(tmpdir(), "fs-"));

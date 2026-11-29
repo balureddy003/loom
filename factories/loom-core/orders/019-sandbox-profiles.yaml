@@ -1,0 +1,27 @@
+# Conforms to spec/schemas/outcome-order.schema.json. Title, dependencies, loop and actuals are in orders/ledger.yaml.
+# Item 3 of the architecture-map roadmap. Depends on ord_000017 (merged as PR #40).
+kind: OutcomeOrder
+specVersion: 0.1.0
+id: ord_000019
+factory: loom-core
+catalogItem: implement-runtime-feature
+mode: make-to-order
+outcome: "An operator can opt into layered sandboxing for a headless run: Claude Code's own Bash sandbox is configured, unavailable sandboxes refuse the run, credential reads and non-allowlisted network are denied there, and a documented container profile runs the whole harness with only the workspace mounted. Every layer states what it does and does not stop, including native Windows and WSL2."
+acceptanceTest:
+  gates:
+    - "A documented opt-in profile passes Claude Code sandbox settings from the adapter: enabled, failIfUnavailable, no unsandboxed commands, deny reads of ~/.ssh and ~/.aws, and a network allowlist taken from the harness policy; an unavailable sandbox or an unsupported platform refuses the run with a clear message before a phase starts"
+    - "A container profile (Dockerfile and compose file) runs the whole Loom harness with the workspace mounted, no host credential directory or Docker socket mounted and no model key in the default container, a non-root user and default-deny egress; the docs mark it a profile, not enforcement, say a .env left in the workspace is still visible, and put model auth in an allowlisting proxy outside the container"
+    - "Docs cover WSL2 for Windows and say native Windows has no Claude Code sandbox; they list per-OS limits, what the Claude sandbox covers (Bash only) and what it does not (file tools, MCP servers, hooks), and what the container does and does not stop"
+    - "Tests prove the generated settings, the allowlist rules, refusal on an unavailable/unsupported sandbox, and the adapter's clear failure; no isolation guarantee is claimed that was not tested"
+    - "No change under spec/, factories/loom-core/policy/, .github/, CODEOWNERS or .claude/settings.json; existing runtime tests and the factory validators pass; a human reviews the docs and the container files before merge"
+  buyerSignoff: true
+price: { amount: 8, currency: XXX }
+costCeiling: { amount: 8, currency: XXX }
+sla: { maxCycleHours: 120 }
+warranty: { days: 30, remedy: rework }
+billOfContext:
+  - { pack: product-context, version: 0.1.0 }
+  - { pack: engineering-conventions, version: 0.1.0 }
+  - { pack: definition-of-done, version: 0.1.0 }
+  - { pack: glossary, version: 0.1.0 }
+status: inspecting

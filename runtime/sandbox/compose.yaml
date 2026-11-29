@@ -1,0 +1,29 @@
+# Loom container profile. Run from this directory with LOOM_WORKSPACE set to the project to mount.
+# Default-deny egress: network_mode none. See README.md before adding a network.
+name: loom-sandbox
+
+services:
+  loom:
+    build:
+      context: ../..
+      dockerfile: runtime/sandbox/Dockerfile
+    image: loom-sandbox:local
+    user: "${LOOM_UID:-1000}:${LOOM_GID:-1000}"
+    working_dir: /workspace
+    volumes:
+      - type: bind
+        source: "${LOOM_WORKSPACE:?set LOOM_WORKSPACE to the project to mount}"
+        target: /workspace
+    environment:
+      HOME: /home/loom
+      LOOM_CONTAINER: "1"
+      # No model key or host credential is passed by default. An allowlisting proxy extension holds model auth.
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /tmp:size=512m,mode=1777
+      - /home/loom:uid=${LOOM_UID:-1000},gid=${LOOM_GID:-1000},mode=0700
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    init: true
+    stdin_open: true

@@ -6,6 +6,7 @@ import { existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assertRunnable, commandExecutor, commandGateRunner, plugins, runOrder, stubExecutor } from "./engine/index.mjs";
+import { assertSandboxSupported, loadSandboxSettings } from "./claude-sandbox.mjs";
 import { check, HarnessError, loadHarness, protectedPaths } from "./harness.mjs";
 import { parseProtectedPaths } from "./protected-snapshot.mjs";
 import { assertReceiptWritable, recordAcceptance, setOrderState } from "./write.mjs";
@@ -86,6 +87,7 @@ export async function runCmd(id, o, out = process.stdout, err = process.stderr) 
   let task, target;
   const code = guard(() => {
     const kind = o.executor ?? "stub";
+    if (o.sandbox && kind !== "claude-code") throw new UsageError("--sandbox only works with --executor claude-code");
     let executor;
     if (kind === "stub") executor = stubExecutor({ acceptOn: o.acceptOn ? Number(o.acceptOn) : 2 });
     else if (kind === "command") {
@@ -99,7 +101,15 @@ export async function runCmd(id, o, out = process.stdout, err = process.stderr) 
     if (kind === "claude-code") {
       const policy = typeof o.harness === "string" ? o.harness : join(target.root, "factories", target.factoryId, "policy", "harness.yaml");
       if (!existsSync(policy)) throw new UsageError(`claude-code needs a harness policy and found none at ${policy}; the adapter never runs without one`);
-      executor = commandExecutor({ file: process.execPath, args: [ADAPTER], env: { LOOM_HARNESS_POLICY: resolve(policy) }, timeoutMs: 20 * 60 * 1000 });
+      if (o.sandbox) {
+        try {
+          assertSandboxSupported();
+          loadSandboxSettings(policy);
+        } catch (e) {
+          throw new UsageError(`sandbox profile cannot start: ${e?.message ?? e}`);
+        }
+      }
+      executor = commandExecutor({ file: process.execPath, args: [ADAPTER], env: { LOOM_HARNESS_POLICY: resolve(policy), ...(o.sandbox ? { LOOM_SANDBOX: "1" } : {}) }, timeoutMs: 20 * 60 * 1000 });
       o.harness = o.harness || true;
     }
     if (o.harness) {
