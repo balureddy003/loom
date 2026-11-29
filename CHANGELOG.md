@@ -4,6 +4,10 @@ All notable changes to the Loom spec are listed here. Format follows [Keep a Cha
 
 ## [Unreleased]
 
+## [runtime-0.1.1] (not yet published)
+
+Fixes a loop-order bug found in the first real Claude Code run: the engine now runs the gates right after every act and improve phase, before the critique, so a critic with no shell is no longer asked to verify tests it cannot run. See [docs/releases/runtime-v0.1.1.md](docs/releases/runtime-v0.1.1.md).
+
 ## [runtime-0.1.0] (published to npm 2026-11-29, tag pending)
 
 The `loom-factory` package (the `loom` command, engine, Claude Code adapter and harness, local API and factory floor). Pre-alpha technical preview. Release notes, including what is not proven: [docs/releases/runtime-v0.1.0.md](docs/releases/runtime-v0.1.0.md). Quickstart: [docs/quickstart.md](docs/quickstart.md).
