@@ -11,12 +11,14 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildPrompt, classifyBlocked, parseClaudeResult, toolsFor } from "../lib/claude-map.mjs";
+import { assertSandboxSupported, loadSandboxSettings } from "../lib/claude-sandbox.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const req = JSON.parse(readFileSync(0, "utf8"));
 const policy = process.env.LOOM_HARNESS_POLICY;
 if (!policy) { process.stderr.write("LOOM_HARNESS_POLICY is required: the Claude Code adapter will not run without a harness policy\n"); process.exit(2); }
 const phase = req.phase?.name ?? req.phase;
+const sandboxOn = process.env.LOOM_SANDBOX === "1";
 const unitUsd = Number(process.env.LOOM_UNIT_USD ?? 1);
 if (!(unitUsd > 0) || !Number.isFinite(unitUsd)) { process.stderr.write(`LOOM_UNIT_USD must be a positive number (got ${process.env.LOOM_UNIT_USD})\n`); process.exit(2); }
 const perPhaseUsd = Number(process.env.LOOM_MAX_USD_PER_PHASE ?? 2);
@@ -63,6 +65,16 @@ const settings = {
   disableAllHooks: false,
   hooks: { PreToolUse: [{ matcher: "*", hooks: [{ type: "command", command: `${JSON.stringify(process.execPath)} ${JSON.stringify(resolve(here, "claude-hook.mjs"))}`, timeout: hookTimeoutSeconds, onFailure: "block" }] }] },
 };
+if (sandboxOn) {
+  try {
+    assertSandboxSupported();
+    settings.sandbox = loadSandboxSettings(pinnedPolicy);
+  } catch (e) {
+    rmSync(logDir, { recursive: true, force: true });
+    process.stderr.write(`sandbox profile cannot start: ${e?.message ?? e}\n`);
+    process.exit(2);
+  }
+}
 const settingsPath = join(logDir, "settings.json");
 try {
   writeFileSync(settingsPath, `${JSON.stringify(settings, null, 2)}\n`, { mode: 0o600 });
@@ -90,13 +102,17 @@ rmSync(logDir, { recursive: true, force: true });
 // A failed phase can still have cost money, and the ledger must see it: report the failure as a result (failed: true) instead of exiting non-zero.
 if (r.error) {
   if (r.error.code === "ETIMEDOUT") emit({ summary: `claude timed out; the real spend is unknown, so the per-phase cap (${capUsd} USD) is charged as an estimate`, costUnits: toUnits(capUsd), failed: true });
-  process.stderr.write(`could not run claude: ${r.error.message}\n`);
+  process.stderr.write(`could not run claude: ${r.error.message}${sandboxOn ? " (the sandbox profile was requested; check that Claude Code can start its sandbox)" : ""}\n`);
+  if (sandboxOn) emit({ summary: `sandbox profile was requested but Claude Code could not start: ${r.error.message}; refusing to fall back`.slice(0, 500), costUnits: 0, failed: true });
   process.exit(1);
 }
 let json;
 try { json = JSON.parse(r.stdout); } catch { /* handled below */ }
 if (!json) {
-  process.stderr.write(`claude exited ${r.status} and did not print JSON: ${(r.stderr || r.stdout).slice(-400)}\n`);
+  const detail = (r.stderr || r.stdout).slice(-300);
+  process.stderr.write(`claude exited ${r.status} and did not print JSON: ${detail}\n`);
+  // The engine must see a clear failure, not only stderr: a sandbox request never falls through to an unsandboxed run.
+  if (sandboxOn) emit({ summary: `sandbox profile was requested but Claude Code did not start a sandboxed session; refusing to fall back (${detail.replace(/\s+/g, " ").trim() || "no output"})`.slice(0, 500), costUnits: 0, failed: true });
   process.exit(1); // nothing to bill: claude never reported a cost
 }
 const result = parseClaudeResult(json, { phase, unitUsd, blocked: classifyBlocked(blocked, phase) });

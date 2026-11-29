@@ -41,6 +41,10 @@ npm run loom -- help
 
 `loom run` fingerprints a protected list before the run and diffs it after. If any entry changed, the run fails with the files named and the order stops. The defaults are `.git/hooks`, `.git/config`, `.claude/`, `.mcp.json`, `.vscode/tasks.json`, the common shell startup files, the interpreter names at the project root (`node`, `python`, `bash`, ...) and `.venv/bin` / `venv/bin`. Set `LOOM_PROTECTED_PATHS` to a comma- or newline-separated list to replace the defaults; an empty value means check nothing. The engine also refuses an order or ledger file that does not match its JSON Schema before it uses it.
 
+### Sandboxing
+
+`loom run ... --executor claude-code --sandbox` opts into Claude Code's built-in Bash sandbox using the harness policy's sandbox block. It refuses native Windows and a policy that cannot be sandboxed. The container profile in [`sandbox/README.md`](sandbox/README.md) runs the whole harness with the workspace mounted and no egress by default. Read [docs/sandboxing.md](../docs/sandboxing.md) for what each layer does and does not cover.
+
 ### Create a workspace and orders (order ord_000006)
 
 ```
