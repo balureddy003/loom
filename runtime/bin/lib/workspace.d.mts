@@ -53,3 +53,4 @@ export function listOrders(options: { root: string; factoryId: string }): { orde
 export function showOrder(options: { root: string; factoryId: string; id: string }): OrderDetail;
 export function createOrder(input: NewOrderInput): { id: string; file: string; path: string };
 export function editLedger<T>(root: string, factoryId: string, mutate: (doc: unknown, data: unknown, dir: string) => T): T;
+export function withFactoryLock<T>(root: string, factoryId: string, fn: () => T): T;

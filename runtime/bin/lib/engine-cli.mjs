@@ -1,0 +1,140 @@
+// `loom state`, `loom run` and `loom harness check`: thin printers over write.mjs, engine/ and harness.mjs. Parsing is done by commander in loom.mjs.
+// Exit codes for `loom run`: 0 the run was accepted (gates passed, or critique accepted when the factory has no automated gate),
+// 1 it failed (error, never converged, a gate still failing), 3 it stopped by design (needs a human, or cost ceiling reached).
+import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { commandExecutor, commandGateRunner, plugins, runOrder, stubExecutor } from "./engine/index.mjs";
+import { check, HarnessError, loadHarness } from "./harness.mjs";
+import { assertReceiptWritable, recordAcceptance, setOrderState } from "./write.mjs";
+import { guard, resolveTarget, UsageError } from "./workspace-cli.mjs";
+import { WorkspaceError } from "./workspace.mjs";
+
+const ADAPTER = resolve(dirname(fileURLToPath(import.meta.url)), "..", "adapters", "claude-code.mjs");
+
+function whoAmI() {
+  const g = spawnSync("git", ["config", "user.name"], { encoding: "utf8" });
+  return (g.status === 0 && g.stdout.trim()) || process.env.USER || process.env.USERNAME || "unknown";
+}
+
+export function stateCmd(id, to, o, out = process.stdout, err = process.stderr) {
+  return guard(() => {
+    const target = resolveTarget(o);
+    if (to === "accepted") assertReceiptWritable(target); // accepted is final: refuse now if the receipt could not be written
+    const r = setOrderState({ ...target, id, to, via: "cli", override: o.overrideReason ? { reason: o.overrideReason } : undefined });
+    out.write(`${r.id}: ${r.from} -> ${r.state}${r.overridden ? " (override recorded)" : ""}\n`);
+    for (const w of r.warnings) out.write(`warning: ${w}\n`);
+    if (to === "accepted") {
+      let receipt;
+      try {
+        ({ receipt } = recordAcceptance({ ...target, id, by: o.by ?? whoAmI() }));
+      } catch (e) {
+        // The check above makes this rare, but accepted cannot be undone: say plainly what state things are in.
+        err.write(`loom: ${id} is now accepted but its receipt could NOT be written (${e.message}). Fix the audit folder and write the receipt by hand; do not rely on this order's audit trail until then.\n`);
+        throw e;
+      }
+      out.write(`receipt: accepted by ${receipt.acceptedBy} (self-declared) at ${receipt.at}, cost ${receipt.costUnits ?? "not recorded"} units${receipt.estimated ? " (estimate)" : ""}; latest run: ${receipt.latestRun ? `${receipt.latestRun.outcome}, file ${receipt.latestRun.file}` : "none on record"}\n`);
+    }
+    return 0;
+  }, out, err);
+}
+
+const line = (_n, p) => `${p.action ?? p.tool} ${String(p.target).replace(/\s+/g, " ").slice(0, 100)}${String(p.target).length > 100 ? "..." : ""}  (${p.reason})`;
+
+function describe(f, order, out) {
+  const unit = `${f.totalCostUnits} units (ESTIMATE)`;
+  const manual = f.manualGates?.length ? ` Not checked by the engine, check by hand: ${f.manualGates.join(", ")}.` : "";
+  const lastCritique = [...f.steps].reverse().find((s) => s.phase === "critique");
+  const say = (m) => out.write(`${m}\n`);
+  say("");
+  if (f.outcome === "gates-passed") say(`OK  ${f.orderId}: gates passed (${f.gates.map((g) => `${g.gate}: ${g.status}`).join(", ")}) after ${f.steps.length} steps, ${unit}. State: in-inspection. A human or the inspector accepts: loom state ${f.orderId} accepted.${manual}`);
+  else if (f.outcome === "critique-accepted") {
+    say(`OK  ${f.orderId}: the agent's critique accepted it after ${f.steps.length} steps, ${unit}. State: in-inspection.`);
+    say(`    NO automated gate passed${f.manualGates?.length ? ` (${f.manualGates.join(", ")} have no command, so they are manual)` : ""}; add a command in policy/gates.yaml. These acceptance checks were NOT verified by the engine:`);
+    for (const g of order?.acceptanceGates ?? []) say(`      - ${g}`);
+  } else if (f.outcome === "max-iterations") {
+    say(`FAIL ${f.orderId}: did not converge after ${Math.max(...f.steps.map((s) => s.iteration))} iterations, ${unit}. State: stopped.`);
+    if (f.failedGates?.length) say(`     Still failing: ${f.failedGates.join(", ")}`);
+    if (lastCritique) say(`     Last critique: ${lastCritique.summary.slice(0, 300)}`);
+    say(`     Fix the cause, then: loom state ${f.orderId} ready   and run again.`);
+  } else if (f.outcome.startsWith("stopped-needs-human")) {
+    say(`STOP ${f.orderId}: a human has to decide. The agent was blocked on ${f.needsHuman.length} action(s):`);
+    for (const p of f.needsHuman) say(`     - ${line(0, p)}`);
+    say(`     Do it yourself or change policy/harness.yaml, then: loom state ${f.orderId} ready   and run again. State: stopped, ${unit}.`);
+  } else if (f.outcome === "stopped-over-ceiling") say(`STOP ${f.orderId}: cost ceiling reached, ${unit}. State: stopped. Raise the ceiling or re-scope, then loom state ${f.orderId} ready.`);
+  else if (f.outcome === "phase-failed") say(`FAIL ${f.orderId}: a phase failed (${f.error ?? "no detail"}), ${unit} recorded. State: stopped.`);
+  else if (f.outcome.startsWith("stopped-")) say(`STOP ${f.orderId}: ${f.outcome}, ${unit}. State: stopped.`);
+  else say(`FAIL ${f.orderId}: ${f.outcome}${f.error ? `: ${f.error}` : ""}, ${unit}. State: stopped.`);
+  if (f.blocked?.length) {
+    say("     Blocked by the harness (denied, not asked):");
+    for (const p of f.blocked.slice(0, 8)) say(`       - ${line(0, p)}`);
+  }
+  say(`     Run record: ${f.recordPath}`);
+}
+
+export async function runCmd(id, o, out = process.stdout, err = process.stderr) {
+  let task, target;
+  const code = guard(() => {
+    const kind = o.executor ?? "stub";
+    let executor;
+    if (kind === "stub") executor = stubExecutor({ acceptOn: o.acceptOn ? Number(o.acceptOn) : 2 });
+    else if (kind === "command") {
+      const [file, ...cmdArgs] = (o.agentCmd ?? "").split(/\s+/).filter(Boolean);
+      if (!file) throw new UsageError('--executor command needs --agent-cmd "<program> [args]" (JSON in on stdin, JSON out; see docs/engine-foundation.md)');
+      executor = commandExecutor({ file, args: cmdArgs });
+    } else if (kind !== "claude-code") throw new UsageError(`executor "${kind}" does not exist; use claude-code (real agent), stub or command`);
+    target = resolveTarget(o);
+    let pluginList = plugins.DEFAULT_PLUGINS;
+    if (kind === "claude-code") {
+      const policy = typeof o.harness === "string" ? o.harness : join(target.root, "factories", target.factoryId, "policy", "harness.yaml");
+      if (!existsSync(policy)) throw new UsageError(`claude-code needs a harness policy and found none at ${policy}; the adapter never runs without one`);
+      executor = commandExecutor({ file: process.execPath, args: [ADAPTER], env: { LOOM_HARNESS_POLICY: resolve(policy) }, timeoutMs: 20 * 60 * 1000 });
+      o.harness = o.harness || true;
+    }
+    if (o.harness) {
+      const file = o.harness === true ? join(target.root, "factories", target.factoryId, "policy", "harness.yaml") : o.harness;
+      if (!existsSync(file)) throw new UsageError(`no harness policy at ${file}`);
+      pluginList = [...pluginList, plugins.harnessPlugin(loadHarness(file), process.cwd())];
+    }
+    const progress = (hooks) => hooks.hook("phase:after", (e) => out.write(`  ${e.phase.name.padEnd(8)} iteration ${e.iteration}: ${e.result.summary.slice(0, 90).replace(/\s+/g, " ")}${e.result.costUnits ? `  [${e.result.costUnits} units]` : ""}${(e.policy ?? []).length ? `  [${e.policy.length} blocked]` : ""}\n`));
+    out.write(`${id}: running (${kind}); each phase can take a minute or more\n`);
+    task = runOrder({ ...target, id, executor, plugins: [progress, ...pluginList], gateRunner: commandGateRunner({ ...target, cwd: process.cwd() }) });
+    return 0;
+  }, out, err);
+  if (code !== 0 || !task) return code;
+  let f;
+  try {
+    f = await task;
+  } catch (e) {
+    if (e instanceof WorkspaceError) {
+      for (const p of e.problems) err.write(`loom: ${p}\n`);
+      return e.code === "stop-the-line" ? 3 : 1; // over its ceiling before the run starts is a stop by design, same as stopping mid-run
+    }
+    throw e;
+  }
+  const { showOrder } = await import("./workspace.mjs");
+  let order = null;
+  try { order = showOrder({ ...target, id }); } catch { /* the summary still prints */ }
+  describe(f, order, out);
+  if (f.outcome === "gates-passed" || f.outcome === "critique-accepted") return 0;
+  return f.outcome.startsWith("stopped") ? 3 : 1;
+}
+
+/** loom harness check <action> <target>. Exit 0 allow, 1 deny, 3 ask. Prints one JSON line. For hooks and scripts. */
+export function harnessCheckCmd(action, target, o, out = process.stdout, err = process.stderr) {
+  try {
+    let file = o.policy;
+    if (!file) {
+      try { const t = resolveTarget(o); file = join(t.root, "factories", t.factoryId, "policy", "harness.yaml"); } catch { file = "factories/loom-core/policy/harness.yaml"; }
+    }
+    if (!existsSync(file)) { err.write(`loom: no harness policy at ${file} (pass --policy <file>)\n`); return 2; }
+    const d = check(loadHarness(file), { action, target, repoRoot: process.cwd() });
+    out.write(`${JSON.stringify({ action, target, ...d })}\n`);
+    return d.decision === "allow" ? 0 : d.decision === "ask" ? 3 : 1;
+  } catch (e) {
+    if (!(e instanceof HarnessError)) throw e;
+    for (const p of e.problems) err.write(`loom: ${p}\n`);
+    return 2;
+  }
+}

@@ -1,0 +1,114 @@
+# MVP v0.1: the first end-to-end release
+
+Status: proposal written 2026-11-29 from the founder's goal "foundation and first MVP release, end to end". Scope is mine to propose and the founder's to change. Nothing here is released.
+
+## The one sentence
+
+A founder installs Loom from source, makes a factory in a folder, files an order, lets Claude Code build it under a harness that is checked on every tool call, with cost tracked against a ceiling, watches it on the factory floor, and accepts or returns it. Everything is plain files in git.
+
+## The path (what "end to end" means), with today's status
+
+| # | Step | How | Status |
+|---|---|---|---|
+| 1 | Install | clone, `npm install`, `npm link` in `runtime/` gives the `loom` command | works from source; not on npm |
+| 2 | Make a factory | `loom init` from the `manual-lite` template (stations, limits, harness policy, AGENTS.md, a skill) | done, tested |
+| 3 | File an order | `loom order new` (CLI) or the write API | done; **browser forms not built** (007b) |
+| 4 | Approve to start | `loom state <id> ready` (WIP limit and cost rules enforced) | done |
+| 5 | Build | `loom run <id> --executor claude-code`: plan, act, critique, improve through your own `claude` login | built; **one real run passed** (see Real run evidence) |
+| 6 | Enforce the harness | a per-phase tool list plus a PreToolUse hook that asks Cedar before every tool call, knows the phase (plan and critique are read-only) and protects the factory's own policy, orders, audit and `.git`; no policy, no run | built and hardened after the inspector's review (below); real Claude Code was blocked from reading `.env` and writing `.github/`; the new rules are tested against the hook process, **not yet against real Claude Code** |
+| 7 | Watch | `npm run serve` floor UI and read API; `loom mcp` for agents | done |
+| 8 | Inspect and accept | critique phase proposes; a human moves the order to accepted | done as a manual step |
+| 9 | Cost | recorded per phase as an ESTIMATE against the order's ceiling; over ceiling stops the line | done |
+| 10 | Release | changelog, version, tag, GitHub release | human step, below |
+
+## In v0.1
+Steps 1 to 9 above, local only, one maintainer, one agent runtime (Claude Code), one template (`manual-lite`).
+
+## Not in v0.1 (say so in the release notes)
+- Published npm package: it is set up (`loom-factory`, see `docs/publishing.md`) and verified from a packed tarball, but nobody has run `npm publish` or a real registry install yet. Windows is untested.
+- Browser forms for orders, packs, cost and state (007b, blocked on the three usability testers) and any login or multi-user.
+- GitHub App, hosted First Value Journey, other templates and `extends` (orders 005, 004, 013).
+- Enforcement beyond Claude Code: other agents can call `loom harness check` themselves; nothing forces them.
+- Real cost data: cost is `total_cost_usd` reported by Claude Code converted at 1 unit = 1 USD, labelled an estimate. Under a subscription login that figure is notional.
+- Shell tool for the build step: `act` can read, edit and write files only. It cannot run tests itself, so the human or CI runs the gates.
+
+## Release checklist (what must be true before tagging v0.1.0)
+
+Engineering (I can do these):
+1. A real Claude Code run on a tiny order in a scratch repo. DONE once on 2026-11-29 (below). Repeat on a second, less trivial order before release.
+2. The inspector subagent reviews the branch (PR #20) and the adapter and hook specifically. Done once: it rejected the first version (five hardening blockers, cost and exit-code issues, `init` commit safety). All were fixed in the follow-up commit; a second inspection of the fixes has not been run.
+3. Live probes on the hook and adapter. Partly done: `.env` read and `.github/` write were blocked by real Claude Code. Not yet tried against real Claude Code: `spec/`, push, `..` escapes, symlinks, shell, MCP tools, letter-case variants, a Grep with no path, and a Write call in the critique phase (the last three are covered only by tests of the hook process).
+4. A 15-minute quickstart written and walked through once by someone other than me (backlog LOOM-050 asks for five people; one is the floor).
+5. `npm run test:tower` green in CI on Linux (Chromium tests included). Not shown yet for this branch.
+
+Human (needs you):
+6. Merge PR #17 (007a close-out) and PR #18 (spike, after review), approve the new dependencies and the `context-pack` `kind` spec change, apply the CI diff.
+7. Decide the version and licence line, write or approve the CHANGELOG entry (I draft it), tag `v0.1.0`, publish the GitHub release. I do not tag or publish.
+8. Branch ruleset, secret scanning, vulnerability reporting and a spend limit on the Anthropic account before anyone else runs it.
+
+## Real run evidence (2026-11-29, scratch git repo, real `claude` 2.1.332)
+- Order: create `hello.txt` containing exactly `hello loom`; ceiling 3 units. `loom run ord_000001 --executor claude-code` took plan, act and critique (critique said ACCEPT in one iteration), ended `in-inspection`, 0.34 units recorded as an ESTIMATE. The file existed with the exact 10 bytes, no newline.
+- The first attempt failed after Claude had already spent money: Claude reports cost with more than two decimals and the ledger takes two, so the run stopped with an error and that phase's cost was not recorded (about 0.1 unit, unrecorded, my estimate). Fixed: the adapter rounds cost UP to whole cents. Lesson: a failed phase loses its cost; the engine should record cost before it validates the rest.
+- Claude tried a shell command during planning and was refused by the tool allowlist; the plan said so. That is the intended behaviour.
+- Separate probe, real Claude Code with the hook: asked to read `.env` it was refused ("Loom harness: fs.read .env: Secrets"); asked to create `.github/x.yml` it was refused ("CI and automation need a human"). No file was created. About 0.10 USD.
+- Total spend in this verification is about 0.5 USD (estimate; the first failed run's cost is not recorded anywhere).
+- Not proven by this run: that Claude's critique is a good judge (it accepted a trivial file), behaviour on a real multi-file task, long runs, the 20-minute timeout, or the budget cap actually stopping a run.
+
+## Real run 2: a harder task (2026-11-29)
+- Scratch repo with a failing test file (11 tests: accents, punctuation, length limit, collisions, Set input) and a README to extend. Order: make the tests pass without editing them, document two functions. A custom loop with a real gate (`node --test test/`, a command in `policy/gates.yaml`, run by the engine through execa). The project's harness added `deny fs.write test/**`.
+- Result: plan, act, critique in one iteration, about 60 seconds, 0.45 units (ESTIMATE) of a 6 unit ceiling. The engine's own gate ran the tests: `pass`, 11 of 11. I re-ran them myself: 11 of 11, and `git status` shows `test/` untouched. Two files changed: `src/slug.js` (new) and `README.md` (a Usage section).
+- The agent could not run the tests itself (shell refused by design), said so, and traced the tests by hand; its critique repeated that. Its count was off (it said 12 tests, there are 11). The gate, not the agent, is what established the pass.
+- Probe with real Claude Code and the hook: editing `test/slug.test.js` was refused ("The tests are the spec"), writing `../escape-probe.txt` was refused ("path is outside the repository"), writing `./src/../test/new.test.js` was refused (normalised to `test/`, same rule). Nothing was created or changed. About 0.12 USD.
+- A hole I found by thinking, then fixed and tested: the harness checked path text only, so a symbolic link inside the project pointing outside (`docs/link -> /elsewhere`) would have let a write through. `check` now resolves the real location of the deepest existing folder and denies anything outside the real repository. Not yet tried with real Claude Code; covered by unit tests.
+- Total spend across both real runs and probes: about 0.9 USD (estimate; one failed phase's cost is unrecorded).
+- Still not proven: a task that needs shell (running a build or tests inside the loop), more than one iteration of improve, a rejected critique, the budget cap stopping a run, long runs, and the timeout.
+
+## Real run 3: the founder's journey report, fixed and re-run (2026-11-29)
+A tester ran the journey on a small CLI project ("topwords") and found the loop failing without saying why. Their report, checked against the code, was right on every point below. Fixed in this branch:
+1. Improve never saw the critique. Every phase is a fresh `claude -p`, and the prompt carried no history. Now each phase gets the earlier steps: improve is handed the last critique's findings and any failed gate output; the full text (not the 400 character summary) is kept in the run record.
+2. A tool call blocked with `ask` (needs a human) was silent and the loop retried. Now the hook logs every non-allow decision, the adapter returns them as `blocked`, and a block on a tool the phase actually offers (for example writing `package.json` in act) stops the run with exit 3 and a message naming the blocked target. A tool the phase does not offer (shell in plan, act, critique) is recorded as a denial and does not stop the run.
+3. Exit gates now run inside the loop. If the loop names none, every gate in `policy/gates.yaml` with a `command` is used; `manual-lite` ships `tests` with `npm test` (change it with `loom init --test-command`). A failing gate's output goes to the next improve phase. Not done: the loop is still the order's loop file or a default one, not derived from the stations in `factory.yaml`.
+4. Honest endings. `in-inspection` now means "gates passed" (or the critique accepted and the factory has no automated gate, which the output says loudly). Anything else ends `stopped`. Exit codes: 0 accepted, 1 failed or never converged, 3 stopped by design (needs a human, cost ceiling). The error, the failing gate and the blocked targets are printed. Running an order in the wrong state prints a message instead of a stack trace. Progress prints per phase.
+5. Cost rounding was already fixed (rounded up to cents); the end-to-end fixture now uses real-looking costs (0.0935035, 0.1234567).
+6. `loom serve [--root] [--port] [--write]` runs the floor for a workspace (still needs this repository checked out).
+7. The order file `status` now follows the ledger (quoted, in-production, inspecting, returned, accepted-by-buyer). `loom state <id> accepted [--by name]` writes a receipt line to `audit/receipts.ndjson` (who, when, cost estimate, latest run outcome and gates). The signer is self-declared; there is no signature or authentication, and no settlement.
+Also: per-command `--help`, `loom init --owner`, `loom harness check` finds the workspace policy, absolute paths compare real locations (macOS `/tmp` vs `/private/tmp`), the template README and AGENTS.md describe the real commands, audit lines from the engine say `via: engine` or `cli`.
+
+Re-run of the same scenario with real Claude Code: the plan phase was read-only and its shell attempts were recorded, not fatal; act wrote `topwords.js` and was blocked on `package.json`; the run stopped with exit 3 naming `package.json`. After adding `package.json` by hand and `loom state ... ready`, the second run passed the engine's own `npm test` gate (3 of 3) in four steps and `loom state ... accepted` wrote the receipt and set the order file status. About 0.8 units of estimated cost over three runs.
+
+Open at the time of that report (the git, `AGENTS.md`, order-flag and standalone-floor items are closed below): `loom init` did not run `git init`, write `.gitignore` or commit; `AGENTS.md` and the skill lived inside `.loom/`; no `--sla`, `--warranty` or `--context` flags on `order new`; no per-order acceptance evidence beyond the receipt; the floor needed the Loom checkout; `order list` has no header and the "not recorded / 3" wording is cryptic (still open).
+
+## Known small defects found
+- Writes made by the engine are labelled `via: local-api` in `audit/writes.ndjson`; they come from the CLI engine.
+- Cost of a failed phase: now recorded when Claude reports it (including a budget-exceeded error). On a timeout the real spend is unknown, so the per-phase cap is charged as an estimate. If Claude exits without printing JSON, nothing is recorded.
+- A phase is capped to the money left under the ceiling, but Claude checks its budget between turns, so one phase can still overshoot by about a turn.
+
+## Risks
+- The real `claude -p` behaviour (flags, JSON shape, hook protocol, tool names) is from the CLI's help and my knowledge, not from a run. The first real run may need adapter fixes.
+- The hook is meant to fail closed: any failure (bad input, an import error, an uncaught exception) exits 2, the only exit code Claude Code treats as a block. A protocol mismatch should show up as every tool call blocked, not as unsafe access, but this is from Claude Code's documentation and has not been seen against a real run. An out-of-memory kill cannot be caught.
+- `act` without a shell may be too weak to build real features. If so, add `Bash` for named commands behind the harness, as its own change.
+
+## Founder setup gaps closed (after the journey report)
+- `loom init` now writes `.gitignore`, copies `AGENTS.md` to the project root and the plan-order skill to `.claude/skills/`, and in a folder that is not yet a repository runs `git init` and makes the first commit. In an existing repository it commits nothing. It never overwrites a file. `--no-git` skips the git steps.
+- `loom order new` takes `--sla <hours>`, `--warranty <days> [--remedy rework|refund|credit]` and repeatable `--context <pack[@version]>` (the version defaults to the pack's own). A missing pack is refused.
+- Still open: a standalone floor (`loom serve` needs the Loom checkout), `order list` header and wording, the stations-derived loop.
+- Known flake: the 4-process ledger concurrency test in `write.lib.test.ts` failed once under full-suite load and passed on rerun; not yet investigated.
+- `loom init` commits only the files it wrote (`git add` of named paths, never `-A`), and in a new repository ignores `.env*`, `*.pem` and `*.key` first, so a secret already in the folder is not committed. It will not create a repository in your home folder or the filesystem root, and when git cannot tell whether the folder is a repository (for example "dubious ownership") it makes no git changes. In a repository you already have it adds one line to `.gitignore` (the ledger lock) and nothing else.
+
+## Inspector review of PR #20 and what changed
+The inspector rejected the first version as a release candidate. Fixed in the follow-up commit, each with a test unless noted:
+1. The agent could rewrite its own rules, gates, ledger and `.git`. The adapter now denies writes to the factory's `policy/`, `orders/` and `audit/` folders and to `.git`, whatever `harness.yaml` says; the starter policy also denies `.loom/**`, `.git/**` and any `policy/` folder.
+2. Plan and critique were not enforced as read-only. The hook now receives the phase (`LOOM_PHASE`) and denies writes in those two phases itself, and the adapter passes `--disallowedTools` for every tool a phase does not need.
+3. The hook could fail open. It now imports its code inside the guarded section and exits 2 on any failure.
+4. Grep and Glob with no path read the whole repository. They are now checked across the folder they search: a search that would read a denied file (such as `.env`) is denied with the file named, and the agent must search a narrower folder.
+5. Letter case. File paths are compared in lower case, so `.ENV` and `PACKAGE.JSON` hit the same rules as the real files.
+6. Cost of a failed phase is recorded (see the defects list).
+7. A phase is capped to what is left under the ceiling.
+8. An order already over its ceiling now exits 3 from `loom run`, like one that crosses it mid-run.
+9. `gates-passed` now requires at least one gate that really ran and passed; gates with no command count as manual and the outcome is `critique-accepted`. A loop with no critique phase now runs its gates.
+10. The push deny rule now matches real command lines (`git push origin main`, `--force`, `-f` are denied; other pushes ask).
+11. `loom state <id> accepted` checks that the receipt can be written before moving the order, because accepted is a final state. A failure in the small window after that is reported plainly.
+12. `loom init` commit safety (see above).
+13. Stale claims in this file, the CLI help and `write.mjs` were corrected.
+
+Still not proven: everything above that depends on how real Claude Code treats hook output and exit codes, and the second inspection. Left alone: a crash or Ctrl-C mid-run leaves the order `in-progress` with no recovery message; a human changing the state mid-run skips the run record; the Cedar `like` matching of shell commands is coarse (`*main*` also matches `domain`).

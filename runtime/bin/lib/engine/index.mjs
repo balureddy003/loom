@@ -1,0 +1,112 @@
+// Engine entry point: wires loop contract + machine + executor + plugins. Small on purpose; behaviour lives in plugins and executors.
+import { existsSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { createHooks } from "hookable";
+import { parse as parseYaml } from "yaml";
+import { showOrder, WorkspaceError } from "../workspace.mjs";
+import { runLoop } from "./machine.mjs";
+import { DEFAULT_PLUGINS } from "./plugins.mjs";
+
+export { stubExecutor } from "./executors/stub.mjs";
+export { commandExecutor } from "./executors/command.mjs";
+export { commandGateRunner } from "./gates.mjs";
+export * as plugins from "./plugins.mjs";
+export { check, compileHarness, loadHarness } from "../harness.mjs";
+
+export const DEFAULT_LOOP = {
+  id: "default",
+  phases: [{ name: "plan", actor: "planner" }, { name: "act", actor: "builder" }, { name: "critique", actor: "inspector" }, { name: "improve", actor: "builder" }],
+  exit: { gates: [] }, // gates then come from policy/gates.yaml (every gate with a command)
+  budget: { maxIterations: 3 },
+};
+
+function loadLoop(root, factoryId, name) {
+  if (!name) return DEFAULT_LOOP;
+  const file = join(resolve(root), "factories", factoryId, "loops", `${name}.yaml`);
+  if (!existsSync(file)) return { ...DEFAULT_LOOP, id: `${name} (file not found, default loop used)` };
+  const d = parseYaml(readFileSync(file, "utf8"));
+  return { id: d.id ?? name, phases: d.phases ?? DEFAULT_LOOP.phases, exit: d.exit ?? DEFAULT_LOOP.exit, budget: d.budget ?? DEFAULT_LOOP.budget };
+}
+
+function readPacks(root, factoryId, names = []) {
+  const read = [], missing = [];
+  for (const n of names) (existsSync(join(resolve(root), "factories", factoryId, "context", `${n}.md`)) ? read : missing).push(n);
+  return { read, missing };
+}
+
+/**
+ * executor({ phase, iteration, order, packs }) -> { summary, costUnits?, costSource?, verdict? }
+ * gateRunner({ gate, order }) -> { status: "pass"|"fail"|"manual", evidence }
+ * plugins: array of (hooks, ctx) => void; default is state + cost + run record. Pass your own list to add or replace.
+ */
+export async function runOrder({ root, factoryId, id, executor, gateRunner, plugins = DEFAULT_PLUGINS, now = () => new Date() }) {
+  if (typeof executor !== "function") throw new WorkspaceError(["runOrder needs an executor"]);
+  const order = showOrder({ root, factoryId, id });
+  if (order.state !== "ready" && order.state !== "returned") throw new WorkspaceError([`${id} is ${order.state}; only a ready or returned order can run. Move it with: loom state ${id} ready`], "bad-state");
+  const loop = loadLoop(root, factoryId, order.loop);
+  const hooks = createHooks();
+  for (const p of plugins) p(hooks, { root, factoryId, id, now });
+
+  // Exit gates: the loop's own list, else every gate in policy/gates.yaml that has a command. They run INSIDE the loop, after a critique that accepts,
+  // and a failing gate sends its evidence to the next improve phase.
+  const gateNames = loop.exit?.gates?.length ? loop.exit.gates : (gateRunner?.defaultGates ?? []);
+  const phases = [...loop.phases];
+  if (gateNames.length) {
+    const at = phases.map((p) => p.name).lastIndexOf("critique");
+    phases.splice(at >= 0 ? at + 1 : phases.length, 0, { name: "gates", actor: "engine" });
+  }
+
+  const run = { orderId: id, factoryId, loop: loop.id, executor: executor.label ?? "custom", startedAt: now().toISOString(), estimated: true, gateNames };
+  await hooks.callHook("run:before", run);
+  const critiqueSaid = new Map(); // iteration -> verdict
+  const hasCritique = phases.some((p) => p.name === "critique");
+  const result = await runLoop({
+    phases,
+    maxIterations: loop.budget?.maxIterations ?? 3,
+    runPhase: async ({ phase, iteration, steps }) => {
+      const packs = readPacks(root, factoryId, phase.contextPacks);
+      const event = { phase, iteration, packs, stop: null };
+      await hooks.callHook("phase:before", event);
+      let gates;
+      if (phase.name === "gates") {
+        if (hasCritique && critiqueSaid.get(iteration) !== "accept") { // a loop with no critique phase runs its gates every iteration
+          event.result = { summary: "skipped: the critique did not accept", costUnits: 0, verdict: "reject" };
+        } else {
+          gates = [];
+          for (const gate of gateNames) gates.push({ gate, ...(gateRunner ? await gateRunner({ gate, order }) : { status: "manual", evidence: "no gate runner configured; check by hand" }) });
+          const failed = gates.filter((g) => g.status === "fail");
+          event.result = { summary: failed.length ? `failed: ${failed.map((g) => g.gate).join(", ")}` : `passed: ${gates.map((g) => `${g.gate} (${g.status})`).join(", ")}`, detail: failed.map((g) => `Gate "${g.gate}" FAILED:\n${g.evidence}`).join("\n\n") || undefined, costUnits: 0, verdict: failed.length ? "reject" : "accept" };
+        }
+      } else {
+        event.result = await executor({ phase, iteration, order: showOrder({ root, factoryId, id }), packs, history: steps.map((x) => ({ iteration: x.iteration, phase: x.phase, summary: x.summary, detail: x.detail, verdict: x.verdict, gates: x.gates })) });
+        if (phase.name === "critique") critiqueSaid.set(iteration, event.result.verdict);
+      }
+      event.policy = [...(event.result.blocked ?? [])];
+      await hooks.callHook("phase:after", event);
+      if (event.result.failed && !event.stop) event.stop = "phase-failed"; // after the hooks, so the cost of a failed phase is recorded first
+      const decides = phase.name === "gates" || (phase.name === "critique" && !gateNames.length);
+      return {
+        verdict: decides ? event.result.verdict : undefined,
+        stop: event.stop,
+        step: { iteration, phase: phase.name, actor: phase.actor, summary: event.result.summary, detail: String(event.result.detail ?? event.result.summary ?? "").slice(0, 4000), costUnits: Number(event.result.costUnits ?? 0), verdict: event.result.verdict, gates, packs, policy: event.policy },
+      };
+    },
+  });
+  const failedGates = [...result.steps].reverse().find((x) => x.gates)?.gates?.filter((g) => g.status === "fail") ?? [];
+  run.final = result.final;
+  const lastGates = [...result.steps].reverse().find((x) => x.gates)?.gates ?? [];
+  // "gates-passed" only when at least one gate really ran and passed; gates with no command are "manual" and prove nothing.
+  const accepted = lastGates.some((g) => g.status === "pass") ? "gates-passed" : "critique-accepted";
+  run.outcome = result.final === "stopped" ? (result.stop === "phase-failed" ? "phase-failed" : result.stop === "over-ceiling" ? "stopped-over-ceiling" : `stopped-${result.stop}`) : ({ accepted, exhausted: "max-iterations", failed: "error" }[result.final] ?? result.final);
+  run.needsHuman = result.steps.flatMap((st) => (st.policy ?? []).filter((p) => p.decision === "ask"));
+  run.blocked = result.steps.flatMap((st) => (st.policy ?? []).filter((p) => p.decision === "deny"));
+  run.steps = result.steps;
+  run.error = result.error ?? (run.outcome === "phase-failed" ? [...result.steps].reverse()[0]?.summary : undefined);
+  run.gates = [...result.steps].reverse().find((x) => x.gates)?.gates ?? [];
+  run.failedGates = failedGates.map((g) => g.gate);
+  run.manualGates = run.gates.filter((g) => g.status === "manual").map((g) => g.gate);
+  run.totalCostUnits = Math.round(run.steps.reduce((a, s) => a + s.costUnits, 0) * 100) / 100;
+  run.finishedAt = now().toISOString();
+  await hooks.callHook("run:after", run);
+  return run;
+}

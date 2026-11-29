@@ -32,7 +32,7 @@ describe("loom validate (acceptance gates 2 and 3)", () => {
 describe("the command line itself", () => {
   it("lists init with --id, --name and --template, and the order commands, in the help text", () => {
     const out = loom("help").stdout;
-    expect(out).toContain("loom init [dir] [--id <factory-id>] [--name <text>] [--template <name>]");
+    expect(out).toContain("loom init [dir] [--id <factory-id>] [--name <text>] [--owner <handle>] [--test-command <cmd>] [--template <name>]");
     for (const c of ["loom order new", "loom order list", "loom order show"]) expect(out).toContain(c);
   });
 

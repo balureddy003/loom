@@ -1,9 +1,8 @@
 {
-  "name": "@loom/runtime",
+  "name": "loom-factory",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
-  "description": "Loom runtime: a reader of the plain factory files and a read-only local HTTP API (order ord_000003).",
+  "description": "Loom: an open, local-first factory OS for making products with agents. Orders, stations, inspection, plain files in git.",
   "engines": {
     "node": ">=22.12"
   },
@@ -11,17 +10,27 @@
     "generate": "node scripts/generate.mjs",
     "loom": "node bin/loom.mjs",
     "start": "npm run build:web && tsx src/bin/tower.ts",
+    "serve": "npm run build:web && node --import tsx bin/serve.mjs",
     "typecheck": "npm run generate && npm run build:web && tsc --noEmit",
     "lint": "eslint .",
     "test": "npm run generate && npm run build:web && vitest run",
     "build": "npm run generate && tsc -p tsconfig.build.json",
     "build:web": "tsc -p web/tsconfig.json",
-    "test:shots": "npm run generate && npm run build:web && vitest run --config vitest.shots.config.ts"
+    "test:shots": "npm run generate && npm run build:web && vitest run --config vitest.shots.config.ts",
+    "prepack": "node scripts/stage-package.mjs",
+    "postpack": "node scripts/stage-package.mjs clean"
   },
   "dependencies": {
+    "@cedar-policy/cedar-wasm": "^4.15.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "ajv": "^8.17.1",
     "ajv-formats": "^3.0.1",
+    "commander": "^15.1.0",
+    "execa": "^10.2.1",
     "fastify": "^5.12.8",
+    "hookable": "^6.1.2",
+    "write-file-atomic": "^8.0.0",
+    "xstate": "^5.33.4",
     "yaml": "^2.5.0"
   },
   "devDependencies": {
@@ -34,5 +43,38 @@
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.74.0",
     "vitest": "^5.1.2"
+  },
+  "bin": {
+    "loom": "bin/loom.mjs"
+  },
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/balureddy003/loom.git",
+    "directory": "runtime"
+  },
+  "keywords": [
+    "agents",
+    "claude-code",
+    "mcp",
+    "harness",
+    "cedar",
+    "factory",
+    "orders"
+  ],
+  "files": [
+    "bin",
+    "dist",
+    "schemas",
+    "web/index.html",
+    "web/app.css",
+    "web/dist",
+    "spec",
+    "templates",
+    "LICENSE",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
   }
 }

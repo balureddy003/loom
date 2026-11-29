@@ -38,6 +38,41 @@ Factory Templates sit above the primitives and package a complete working setup,
 
 **Supply chain.** Loom models the chain in plain steps: Plan (weekly production plan, with token and review budget as capacity), Source (approve and score models, tools, data, templates), Commission (prove a factory with installation, operational and performance checks before it takes paid orders), Assemble, Inspect (acceptance tests, first-pass yield), Package (release package with manifest and provenance), Store (build and component registry), Distribute, Sell (Outcome Catalog, billing on accepted outcomes), Deliver and install, Return (return orders with cause codes), Service (warranty and SLA), Retire and recycle (harvest reusable components). A control tower shows all of it at once. Work is make-to-order when personalized and make-to-stock when common. Loom builds Loom as the factory `loom-core`.
 
+### The outcome loop
+
+Loom's unit is not a prompt or a pull request. It is an order that moves through nine stages, and each stage has to survive the next one.
+
+```mermaid
+flowchart TB
+  subgraph Market["1 · Market"]
+    direction TB
+    Q["Qualify"] --> P["Quote"] --> F["Fund"]
+  end
+  subgraph Line["2 · Factory"]
+    direction TB
+    C["Context"] --> B["Build"] --> V["Verify"] --> S["Signoff"]
+  end
+  subgraph Trust["3 · Trust and economics"]
+    direction TB
+    E["Settle"] --> W["Warrant"]
+  end
+  F --> C
+  S --> E
+  W -.->|"change, renew or retire"| Q
+  V -.->|"fail: rework within the ceiling"| B
+  classDef market fill:#e8efff,stroke:#3b5bdb,color:#101a3a;
+  classDef factory fill:#e9f8ef,stroke:#2f9e44,color:#0b2e17;
+  classDef trust fill:#fff4e6,stroke:#e8590c,color:#3a1c00;
+  class Q,P,F market;
+  class C,B,V,S factory;
+  class E,W trust;
+  style Market fill:#f7f9ff,stroke:#c5d2f2,color:#101a3a
+  style Line fill:#f2fbf5,stroke:#bfe3ca,color:#0b2e17
+  style Trust fill:#fff8ef,stroke:#f1d0b5,color:#3a1c00
+```
+
+The loop makes the economic question explicit at every handoff: who is the buyer, what does acceptance mean, what is the ceiling, and what happens after delivery. A stage that cannot answer those questions is not a factory stage; it is a demo.
+
 ## Where this goes
 
 Loom has two audiences and one system. Decided 2026-11-28: **one system, narrow public door.**
@@ -46,6 +81,21 @@ Loom has two audiences and one system. Decided 2026-11-28: **one system, narrow 
 - **Next, the same model for every function.** Marketing, sales, customer success, reliability and operations run as factories on the same primitives and the same unit of work. We prove each one on ourselves first. See [company-os.md](company-os.md).
 - **How outsiders get there.** A function factory becomes a public template only after it has run on our own company and met the evidence bar in [company-os.md](company-os.md#what-we-say-publicly-and-when).
 - **Why.** The simulated reviewers wanted cost evidence and reusable templates, not a company operating system. A broader public claim would also outrun what we can show.
+
+### One system, two doors
+
+The public door is narrow: a maker or buyer starts with one order. The internal door is broad: every company function runs on the same order and evidence model.
+
+```mermaid
+flowchart TB
+  B["Buyer<br/>outcome, price, acceptance"] --> O["Outcome Order<br/>contract and bill of context"]
+  M["Maker<br/>factory template and line"] --> O
+  I["Internal factory<br/>marketing, support, reliability"] --> O
+  O --> E["Evidence graph<br/>cost, gates, provenance"]
+  E --> R["Receipt<br/>proof to buyer, learning to maker"]
+```
+
+The narrow door keeps the public promise honest: one order, one receipt, one place to see cost and proof. The broad door is why the same model can later run every function without inventing a second system. The full argument is in [The Order Is the Factory](whitepapers/01-order-is-the-factory.html).
 
 ## Who it is for
 

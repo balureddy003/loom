@@ -4,7 +4,7 @@ For a co-founder building Loom. It covers the first 14 days, in order, based on 
 
 ## Where you are
 
-Loom has a vision, architecture, draft spec, UX, roadmap, experience briefs, a first factory (`loom-core`) and a GitHub remote. It has no runtime, no real research, no PRD and no pushed code. All four readiness reviews gave **Conditional go** to start building through `loom-core`, as a human-driven local loop. Reports: [dogfood](readiness/dogfood.md), [spec and architecture](readiness/spec-architecture.md), [product and experience](readiness/product-experience.md), [security, release and community](readiness/security-release-community.md).
+Loom has a vision, architecture, draft spec, UX, roadmap, experience briefs, a first factory (`loom-core`) and a GitHub remote. It has a pre-alpha runtime skeleton and a first PRD, but no production runtime and no real buyer research. The current gaps are documented rather than hidden. All four readiness reviews gave **Conditional go** to start building through `loom-core`, as a human-driven local loop. Reports: [dogfood](readiness/dogfood.md), [spec and architecture](readiness/spec-architecture.md), [product and experience](readiness/product-experience.md), [security, release and community](readiness/security-release-community.md).
 
 Two limits to keep in mind:
 

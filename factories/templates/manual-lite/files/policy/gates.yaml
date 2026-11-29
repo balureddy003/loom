@@ -1,0 +1,6 @@
+# Automated exit gates for `loom run`. A gate with a `command` is run by the engine after the critique accepts; if it fails its output goes to the
+# next improve phase. A gate with no command is "manual": the engine reports it but cannot check it. No shell is used (the command is split on spaces).
+kind: x-VerificationGates
+specVersion: 0.1.0
+gates:
+  - { id: tests, check: "the project's tests pass", command: "{{ testCommand }}", blocking: true }

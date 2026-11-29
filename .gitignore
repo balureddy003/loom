@@ -29,3 +29,6 @@ runtime/dist/
 runtime/web/dist/
 runtime/src/generated/
 runtime/test/out/
+runtime/spec/
+runtime/templates/
+runtime/LICENSE

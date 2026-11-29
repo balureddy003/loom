@@ -6,21 +6,21 @@
 // must stay read-only, and a command line is not the server.
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-import { runInit, runOrder } from "./lib/workspace-cli.mjs";
+import { resolve } from "node:path";
+import { Command, CommanderError } from "commander";
+import { initCmd, orderListCmd, orderNewCmd, orderShowCmd } from "./lib/workspace-cli.mjs";
+import { harnessCheckCmd, runCmd, stateCmd } from "./lib/engine-cli.mjs";
+import { mcpCmd } from "./lib/mcp-cli.mjs";
+import { DIST_SERVER, PKG_DIR, SPEC_DIR, TEMPLATES_DIR } from "./lib/paths.mjs";
 import { instantiate, TemplateError, validateTemplate } from "./lib/template.mjs";
 
-const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-const VALIDATOR = resolve(REPO_ROOT, "spec", "validate.mjs");
-
-const TEMPLATES_DIR = resolve(REPO_ROOT, "factories", "templates");
+const VALIDATOR = resolve(SPEC_DIR, "validate.mjs");
 
 const USAGE = `Usage: loom validate <path>
        loom template validate <template-dir>
        loom template instantiate <template> <target> [--param key=value]... [--allow-non-empty]
-       loom init [dir] [--id <factory-id>] [--name <text>] [--template <name>]
-       loom order new --title <t> --outcome <o> --gate <g>... --ceiling <n> --price <n> [options]
+       loom init [dir] [--id <factory-id>] [--name <text>] [--owner <handle>] [--test-command <cmd>] [--template <name>] [--no-git]
+       loom order new --title <t> --outcome <o> --gate <g>... --ceiling <n> --price <n> [--sla <hours>] [--warranty <days>] [--context <pack>]... [options]
        loom order list [--json]
        loom order show <id> [--json]
        loom help
@@ -44,82 +44,112 @@ Examples:
   loom order new --title "Add login" --outcome "Users can sign in" --gate "tests pass" --ceiling 5 --price 8
   loom order list
   loom order show ord_000001
+  loom harness check <action> <target> [--policy <file>]   exit 0 allow, 1 deny, 3 ask (Cedar)
+  loom mcp [--root <dir>] [--factory <id>]   serve orders and cost to an MCP client over stdio (read-only)
+  loom state ord_000001 ready           move an order (WIP and cost rules apply)
+  loom run ord_000001 --executor claude-code   run a ready order with Claude Code (your own login) under the harness
+  loom run ord_000001 [--executor stub|command]  stub agent (tests, demos) or any command-line agent
+  loom serve [--root <dir>] [--port <n>] [--write]  the factory floor UI for this workspace
   loom template instantiate manual-lite ./my-factory --param id=my-factory
 
 Exit codes: 0 all valid, 1 validation failed, 2 bad usage.`;
 
-const arg = process.argv.slice(2);
-const command = arg[0];
-
-function usage(stream, code) {
-  stream.write(`${USAGE}\n`);
-  process.exit(code);
-}
 
 function fail(message) {
   process.stderr.write(`loom: ${message}\nUsage: loom validate <path>\n`);
   process.exit(2);
 }
 
-function runTemplate(rest) {
-  const sub = rest[0];
-  if (sub === "validate") {
-    if (rest.length !== 2) fail("template validate takes one folder, for example: loom template validate factories/templates/manual-lite");
-    if (!existsSync(rest[1])) fail(`no such path: ${rest[1]}`);
-    const { problems } = validateTemplate(rest[1]);
-    for (const p of problems) process.stdout.write(`  FAIL ${p}\n`);
-    process.stdout.write(problems.length ? `\nFAILED: ${problems.length} problem(s)\n` : "OK\n");
-    process.exit(problems.length ? 1 : 0);
-  }
-  if (sub !== "instantiate") fail(`template needs a subcommand: validate or instantiate. Got ${sub === undefined ? "none" : `"${sub}"`}.`);
-  const positional = [];
+// Command line, parsed by commander (MIT). Handlers are thin: they call the libraries and print. Exit codes: 0 ok, 1 refused, 2 bad usage.
+const collect = (v, acc) => [...acc, v];
+const program = new Command("loom");
+program.exitOverride().allowExcessArguments(false).helpOption(false).helpCommand(false);
+program.configureOutput({ outputError: (str, write) => { if (!/^error: unknown command/.test(str)) write(`loom: ${str.replace(/^error: /, "")}`); } });
+program.helpInformation = () => `${USAGE}\n`;
+const exit = (code) => process.exit(code);
+
+program.command("help").action(() => { process.stdout.write(`${USAGE}\n`); exit(0); });
+
+program.command("validate").argument("[path...]").action((paths) => {
+  if (paths.length === 0) fail("validate needs a path, for example: loom validate factories/loom-core");
+  if (paths.length > 1) fail(`validate takes one path, got ${paths.length}.`);
+  const [target] = paths;
+  if (!existsSync(VALIDATOR)) fail(`cannot find the validator at ${VALIDATOR}`);
+  if (!existsSync(target)) fail(`no such path: ${target}`);
+  const run = spawnSync(process.execPath, [VALIDATOR, "--instances", target], { stdio: "inherit" });
+  if (run.error) fail(`could not start the validator: ${run.error.message}`);
+  exit(run.status ?? 1);
+});
+
+const tpl = program.command("template");
+tpl.command("validate").argument("<dir>").action((dir) => {
+  if (!existsSync(dir)) fail(`no such path: ${dir}`);
+  const { problems } = validateTemplate(dir);
+  for (const p of problems) process.stdout.write(`  FAIL ${p}\n`);
+  process.stdout.write(problems.length ? `\nFAILED: ${problems.length} problem(s)\n` : "OK\n");
+  exit(problems.length ? 1 : 0);
+});
+tpl.command("instantiate").argument("<template>").argument("<target>").option("--param <kv>", "key=value (repeatable)", collect, []).option("--allow-non-empty").action((template, target, opts) => {
   const params = Object.create(null);
-  let allowNonEmpty = false;
-  for (let i = 1; i < rest.length; i++) {
-    let a = rest[i];
-    if (a === "--allow-non-empty") allowNonEmpty = true;
-    else if (a === "--param" || a.startsWith("--param=")) {
-      if (a === "--param") a = rest[++i];
-      else a = a.slice("--param=".length);
-      const eq = typeof a === "string" ? a.indexOf("=") : -1;
-      if (eq < 1) fail("--param needs key=value");
-      const key = a.slice(0, eq);
-      if (key in params) fail(`--param ${key} given twice`);
-      params[key] = a.slice(eq + 1);
-    } else if (a.startsWith("--")) fail(`unknown option ${a}`);
-    else positional.push(a);
+  for (const kv of opts.param) {
+    const eq = kv.indexOf("=");
+    if (eq < 1) fail("--param needs key=value");
+    const key = kv.slice(0, eq);
+    if (key in params) fail(`--param ${key} given twice`);
+    params[key] = kv.slice(eq + 1);
   }
-  if (positional.length !== 2) fail("template instantiate needs <template> and <target>, for example: loom template instantiate manual-lite ./my-factory --param id=my-factory");
-  const [template, target] = positional;
   const byName = /^[a-z][a-z0-9-]*$/.test(template) ? resolve(TEMPLATES_DIR, template) : null;
   const templateDir = byName && existsSync(byName) ? byName : template;
   if (!existsSync(templateDir)) fail(`no such template: ${template}`);
   try {
-    const written = instantiate({ templateDir, target, params: { ...params }, allowNonEmpty });
+    const written = instantiate({ templateDir, target, params: { ...params }, allowNonEmpty: Boolean(opts.allowNonEmpty) });
     for (const f of written) process.stdout.write(`  wrote ${f}\n`);
     process.stdout.write(`\n${written.length} file(s) written to ${target}. Next: loom validate ${target}\n`);
-    process.exit(0);
+    exit(0);
   } catch (e) {
     if (!(e instanceof TemplateError)) throw e;
     for (const p of e.problems) process.stderr.write(`loom: ${p}\n`);
     process.stderr.write("loom: nothing was written.\n");
-    process.exit(1);
+    exit(1);
   }
+});
+
+const common = (c) => c.option("--root <dir>").option("--factory <id>");
+program.command("init").argument("[dir]").option("--id <id>").option("--name <text>").option("--owner <handle>").option("--test-command <cmd>", "exit gate for loom run (default: npm test)").option("--template <name>").option("--no-git", "do not write .gitignore or create a repository").action((dir, o) => exit(initCmd(dir, o)));
+const ord = program.command("order");
+common(ord.command("new")).option("--title <t>").option("--outcome <o>").option("--gate <g>", "acceptance gate (repeatable)", collect, []).option("--ceiling <n>").option("--price <n>").option("--currency <c>").option("--depends-on <id>", "repeatable", collect, []).option("--catalog-item <i>").option("--loop <l>").option("--sla <hours>", "maximum cycle time in hours").option("--warranty <days>", "warranty length in days").option("--remedy <r>", "rework, refund or credit (default rework when --warranty is set)").option("--context <pack[@version]>", "context pack the order may use (repeatable; version defaults to the pack's own)", collect, []).action((o) => exit(orderNewCmd(o)));
+common(ord.command("list")).option("--json").action((o) => exit(orderListCmd(o)));
+common(ord.command("show")).argument("<id>").option("--json").action((id, o) => exit(orderShowCmd(id, o)));
+common(program.command("state")).argument("<id>").argument("<to>").option("--override-reason <text>").option("--by <name>", "who accepts (recorded in the receipt; self-declared)").action((id, to, o) => exit(stateCmd(id, to, o)));
+common(program.command("run")).argument("<id>").option("--executor <kind>").option("--agent-cmd <cmd>").option("--accept-on <n>").option("--harness [file]", "check reported actions against the harness policy").action(async (id, o) => exit(await runCmd(id, o)));
+
+common(program.command("harness").command("check")).argument("<action>").argument("<target>").option("--policy <file>").action((a, t, o) => exit(harnessCheckCmd(a, t, o)));
+program.command("serve").option("--root <dir>").option("--factory <id>").option("--port <n>").option("--write").action((o) => {
+  const runtimeDir = PKG_DIR;
+  const packaged = existsSync(DIST_SERVER);
+  const forward = ["--root", resolve(o.root ?? ".loom"), ...(o.factory ? ["--factory", o.factory] : []), ...(o.port ? ["--port", o.port] : []), ...(o.write ? ["--write"] : [])];
+  const build = packaged ? { status: 0 } : spawnSync("npm", ["run", "build:web", "--silent"], { cwd: runtimeDir, stdio: "inherit" });
+  if (build.status !== 0) fail("could not build the web interface (npm run build:web in runtime/). Installed from npm, the floor is prebuilt, so this means the package is incomplete (reinstall it). From a clone, run npm install in runtime/ first.");
+  const r = spawnSync(process.execPath, [...(packaged ? [] : ["--import", "tsx"]), resolve(runtimeDir, "bin", "serve.mjs"), ...forward], { cwd: runtimeDir, stdio: "inherit" });
+  exit(r.status ?? 1);
+});
+common(program.command("mcp")).action(async (o) => exit(await mcpCmd(o)));
+
+const enableHelp = (c) => { c.helpOption("-h, --help", "show help"); c.commands.forEach(enableHelp); };
+program.commands.forEach(enableHelp);
+
+const argv = process.argv.slice(2);
+if (argv.length === 0) { process.stderr.write(`${USAGE}\n`); exit(2); }
+if (argv[0] === "--help" || argv[0] === "-h") { process.stdout.write(`${USAGE}\n`); exit(0); }
+try {
+  await program.parseAsync(process.argv);
+} catch (e) {
+  if (!(e instanceof CommanderError)) throw e;
+  if (e.code === "commander.helpDisplayed" || e.code === "commander.help") exit(argv.includes("--help") || argv.includes("-h") ? 0 : 2); // a command with subcommands and none given is a usage error
+  if (e.code === "commander.unknownCommand") fail(`unknown command "${argv[0]}". Run "loom help".`);
+  if (e.code === "commander.excessArguments" || e.code === "commander.missingArgument" || e.code === "commander.unknownOption" || e.code === "commander.optionMissingArgument") {
+    process.stderr.write(`Run "loom help".\n`);
+    exit(2);
+  }
+  exit(2);
 }
-
-if (command === undefined) usage(process.stderr, 2);
-if (command === "help" || command === "--help" || command === "-h") usage(process.stdout, 0);
-if (command === "template") runTemplate(arg.slice(1));
-if (command === "init") process.exit(runInit(arg.slice(1)));
-if (command === "order") process.exit(runOrder(arg.slice(1)));
-if (command !== "validate") fail(`unknown command "${command}". Run "loom help".`);
-
-const target = arg[1];
-if (target === undefined) fail("validate needs a path, for example: loom validate factories/loom-core");
-if (arg.length > 2) fail(`validate takes one path, got ${arg.length - 1}.`);
-if (!existsSync(VALIDATOR)) fail(`cannot find the validator at ${VALIDATOR}`);
-if (!existsSync(target)) fail(`no such path: ${target}`);
-
-const run = spawnSync(process.execPath, [VALIDATOR, "--instances", target], { stdio: "inherit" });
-if (run.error) fail(`could not start the validator: ${run.error.message}`);
-process.exit(run.status ?? 1);
