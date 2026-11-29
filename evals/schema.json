@@ -1,0 +1,167 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loom.dev/evals/north-star.eval.schema.json",
+  "title": "Loom north-star eval pack",
+  "type": "object",
+  "required": [
+    "version",
+    "cases"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "string"
+    },
+    "generatedAt": {
+      "type": "string",
+      "format": "date"
+    },
+    "description": {
+      "type": "string"
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/case"
+      }
+    }
+  },
+  "$defs": {
+    "case": {
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "group",
+        "touchpoint",
+        "tiers",
+        "priority",
+        "type",
+        "baseline",
+        "target",
+        "weight",
+        "why"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Z]{2}-[0-9]{2}$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 8
+        },
+        "group": {
+          "enum": [
+            "baseline",
+            "contract",
+            "runtime",
+            "experience"
+          ]
+        },
+        "touchpoint": {
+          "type": "string",
+          "minLength": 2
+        },
+        "tiers": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "solo",
+              "startup",
+              "mid",
+              "large"
+            ]
+          }
+        },
+        "priority": {
+          "enum": [
+            "P0",
+            "P1",
+            "P2"
+          ]
+        },
+        "type": {
+          "enum": [
+            "automated",
+            "manual"
+          ]
+        },
+        "probe": {
+          "type": "string",
+          "minLength": 2
+        },
+        "baseline": {
+          "enum": [
+            "pass",
+            "partial",
+            "fail"
+          ]
+        },
+        "target": {
+          "enum": [
+            "pass",
+            "partial",
+            "fail"
+          ]
+        },
+        "weight": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "why": {
+          "type": "string",
+          "minLength": 20
+        },
+        "rubric": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 8
+          }
+        },
+        "evidence": {
+          "type": "string",
+          "minLength": 3
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "automated"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "probe"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "manual"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "rubric",
+              "evidence"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}
