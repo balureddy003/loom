@@ -10,6 +10,7 @@ export async function mcpCmd(o) {
   const server = buildMcpServer(target);
   const closed = new Promise((resolve) => { server.onclose = resolve; });
   await server.connect(new StdioServerTransport());
+  process.stdin.on("end", () => { void server.close(); }); // the SDK transport does not notice stdin closing
   process.stderr.write(`loom mcp: read-only server for factory ${target.factoryId} on stdio\n`);
   await closed; // until the client closes stdin
   return 0;
