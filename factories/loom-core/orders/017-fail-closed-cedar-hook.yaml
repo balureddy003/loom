@@ -1,0 +1,29 @@
+# Conforms to spec/schemas/outcome-order.schema.json. Title, dependencies, loop and actuals are in orders/ledger.yaml.
+# Item 1 of the architecture-map roadmap. Depends on ord_000016 (merged as PR #39).
+kind: OutcomeOrder
+specVersion: 0.1.0
+id: ord_000017
+factory: loom-core
+catalogItem: implement-runtime-feature
+mode: make-to-order
+outcome: "A Claude Code run cannot get past a Cedar PreToolUse hook that crashed, timed out, returned invalid output or never started: the hook registration is fail-closed and bounded, its policy and settings are copied outside the agent's workspace, project settings cannot disable or replace it, and cedar-wasm is pinned to a version outside the 2026 advisory."
+acceptanceTest:
+  gates:
+    - "claude-code.mjs registers the PreToolUse command hook with onFailure: block and a numeric timeout, passes disableAllHooks: false, passes --setting-sources user, uses an explicit settings file outside the workspace, and does not pass --bare"
+    - "The hook is copied from the policy into a temp directory outside the repository; the hook reads that copy, not a path inside the workspace"
+    - "Spawning the hook with malformed stdin, a missing policy file, an unparseable policy, and a hook that exceeds LOOM_HOOK_TIMEOUT_MS each exits 2 and writes a deny reason to LOOM_HOOK_LOG"
+    - "A run whose hook is made to crash executes no tool call (contract test with the registered settings and the real hook)"
+    - "@cedar-policy/cedar-wasm is pinned to exactly 4.15.0 in runtime/package.json and the root package-lock.json; 4.15.0 is outside GHSA-c33x-vcv4-vg3g"
+    - "Existing runtime tests pass; no change under factories/loom-core/policy/, spec/, .github/, CODEOWNERS or .claude/settings.json"
+    - "A human reviews the fail-closed behaviour and the settings isolation before merge"
+  buyerSignoff: true
+price: { amount: 8, currency: XXX }
+costCeiling: { amount: 8, currency: XXX }
+sla: { maxCycleHours: 120 }
+warranty: { days: 30, remedy: rework }
+billOfContext:
+  - { pack: product-context, version: 0.1.0 }
+  - { pack: engineering-conventions, version: 0.1.0 }
+  - { pack: definition-of-done, version: 0.1.0 }
+  - { pack: glossary, version: 0.1.0 }
+status: inspecting

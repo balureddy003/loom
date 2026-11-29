@@ -21,7 +21,7 @@
     "postpack": "node scripts/stage-package.mjs clean"
   },
   "dependencies": {
-    "@cedar-policy/cedar-wasm": "^4.15.0",
+    "@cedar-policy/cedar-wasm": "4.15.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "ajv": "^8.17.1",
     "ajv-formats": "^3.0.1",
