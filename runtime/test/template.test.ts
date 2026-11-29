@@ -279,9 +279,9 @@ describe("the template code stays local (gate 6)", () => {
     }
     expect(src).not.toMatch(/\bfetch\s*\(|WebSocket|import\s*\(/);
   });
-  it("adds no dependency to package.json", () => {
+  it("pins the dependency list (009a added none; the engine spike added execa, hookable, xstate, pending human approval)", () => {
     const pkg = JSON.parse(readFileSync(join(runtimeDir, "package.json"), "utf8")) as { dependencies: Record<string, string> };
-    expect(Object.keys(pkg.dependencies).sort()).toEqual(["ajv", "ajv-formats", "fastify", "yaml"]);
+    expect(Object.keys(pkg.dependencies).sort()).toEqual(["ajv", "ajv-formats", "execa", "fastify", "hookable", "xstate", "yaml"]);
   });
 });
 describe("template YAML parses before substitution (the factories-yaml CI gate, run locally)", () => {

@@ -9,6 +9,7 @@ import { existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runInit, runOrder } from "./lib/workspace-cli.mjs";
+import { runEngineCommand } from "./lib/engine-cli.mjs";
 import { instantiate, TemplateError, validateTemplate } from "./lib/template.mjs";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -44,6 +45,8 @@ Examples:
   loom order new --title "Add login" --outcome "Users can sign in" --gate "tests pass" --ceiling 5 --price 8
   loom order list
   loom order show ord_000001
+  loom state ord_000001 ready           move an order (WIP and cost rules apply)
+  loom run ord_000001 [--executor stub] run a ready order through its loop (SPIKE: stub agent only)
   loom template instantiate manual-lite ./my-factory --param id=my-factory
 
 Exit codes: 0 all valid, 1 validation failed, 2 bad usage.`;
@@ -112,6 +115,7 @@ if (command === "help" || command === "--help" || command === "-h") usage(proces
 if (command === "template") runTemplate(arg.slice(1));
 if (command === "init") process.exit(runInit(arg.slice(1)));
 if (command === "order") process.exit(runOrder(arg.slice(1)));
+if (command === "run" || command === "state") process.exit(await runEngineCommand(command, arg.slice(1)));
 if (command !== "validate") fail(`unknown command "${command}". Run "loom help".`);
 
 const target = arg[1];
