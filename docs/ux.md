@@ -2,6 +2,8 @@
 
 Status: draft for panel review. Companion: `docs/ux-wireframes.html` (clickable low-fidelity screens). All numbers in examples are illustrative.
 
+The surface inventory below assumes the control model in [design.md](design.md): four zones, exception-driven attention, and one evidence graph projected for makers, buyers and enterprises. The visual argument is in [whitepapers/](whitepapers/README.md).
+
 ## 1. Principles
 
 1. **Visual first, text second.** Every screen answers its question in one glance (a shape, a color, a bar) before it asks the user to read. A table is the fallback, never the headline.
