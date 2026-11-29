@@ -149,4 +149,25 @@ describe("loom run exit codes", () => {
     expect(r.stdout).toContain("policy/gates.yaml");
     expect(r.stdout).toContain("--test-command");
   });
+  it("init warns when there is no package.json, so the default npm test check cannot pass; not when --test-command is given", () => {
+    const a = mkdtempSync(join(tmpdir(), "fs-"));
+    const r = loom(a, "init", ".", "--id", "fs", "--no-git");
+    expect(r.stdout).toContain("no package.json here");
+    expect(r.stdout).toContain("--test-command");
+    const b = mkdtempSync(join(tmpdir(), "fs-"));
+    expect(loom(b, "init", ".", "--id", "fs", "--no-git", "--test-command", "true").stdout).not.toContain("no package.json");
+    const c = mkdtempSync(join(tmpdir(), "fs-"));
+    writeFileSync(join(c, "package.json"), "{}");
+    expect(loom(c, "init", ".", "--id", "fs", "--no-git").stdout).not.toContain("no package.json");
+  });
+  it("a run that stops on the ceiling while the check kept failing says so in the headline", () => {
+    const dir = mkdtempSync(join(tmpdir(), "fs-"));
+    expect(loom(dir, "init", ".", "--id", "fs", "--no-git").status).toBe(0);
+    expect(loom(dir, "order", "new", "--title", "t", "--outcome", "o", "--gate", "g", "--ceiling", "1", "--price", "5").status).toBe(0);
+    expect(loom(dir, "state", "ord_000001", "ready").status).toBe(0);
+    const r = loom(dir, "run", "ord_000001", "--executor", "stub", "--accept-on", "1");
+    expect(r.stdout).toContain("The automated check kept failing (tests)");
+    expect(r.stdout).toContain('Gate "tests" failed');
+    expect(loom(dir, "order", "show", "ord_000001").stdout).toContain("ceiling: 1 units");
+  });
 });
