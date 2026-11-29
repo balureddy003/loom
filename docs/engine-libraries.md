@@ -101,3 +101,24 @@ Loom's Context Pack has a schema, sensitivity and a manual quality rubric. Keep 
 2. MCP server on the official SDK (order 008) with the Octokit adapter next to it (order 005 spike).
 3. Cedar-backed harness check inside the engine's `phase:before` hook, with a sandboxed command executor.
 4. MiniSearch over Context Packs, then promptfoo for scoring.
+
+---
+
+# Implementation log (spike branch)
+
+Done, each in its own commit with the full suite green (230 tests):
+
+| Library | Result |
+|---|---|
+| `commander` | Replaced the hand-written flag parser; the CLI is now one commander program in `loom.mjs`. Same commands and exit codes. One behaviour change: a repeated scalar flag takes the last value instead of erroring. |
+| `write-file-atomic` | Replaced the temp-and-rename ledger code. |
+| `@modelcontextprotocol/sdk` | New `loom mcp`: read-only server on stdio with `list_orders`, `show_order`, `cost_summary`. Low-level `Server` so inputs are plain JSON Schema. Tested in memory and by a real stdio exchange. |
+| Agent Skills and AGENTS.md | `manual-lite` now ships `AGENTS.md` and `skills/plan-order/SKILL.md` (only `name` and `description` in the frontmatter; I did not verify the spec's other fields). |
+
+Looked at and deliberately NOT swapped (the research said "adopt"; the code said otherwise):
+
+- `@fastify/rate-limit`: ours counts a request only after the token check passes, so an attacker without the token cannot use up the quota, and it takes an injected clock so the sliding window is tested. The plugin is a fixed window on the real clock. About 8 lines saved; guard behaviour lost.
+- `@fastify/helmet`: the response headers are 4 lines, set on purpose and covered by tests. A plugin adds a dependency for no gain. `@fastify/csrf-protection` assumes cookies or form tokens; our guard is a header token plus exact Origin, which it does not replace.
+- `pino` for the audit log: the append opens with `O_NOFOLLOW` so a symbolic link in the way is refused. A logger would drop that guarantee.
+
+Not started yet: Cedar harness check, MiniSearch over Context Packs, promptfoo scoring, Octokit adapter, OpenTelemetry plugin, the xstate order lifecycle.
