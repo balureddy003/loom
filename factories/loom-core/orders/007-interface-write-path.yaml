@@ -1,24 +1,27 @@
 # Conforms to spec/schemas/outcome-order.schema.json. Title, dependencies, loop and actuals are in orders/ledger.yaml.
-# Foundation slice F5 on the path to a usable local interface (docs/build-path.md). Price and ceiling are placeholder budget units until planned.
+# "007a" (ord_000007): library, write API, state moves and cost recording, no UI. Split on 2026-11-29 after planning (007-plan.md); the UI half is ord_000014 (007b).
+# Foundation slice F5 on the path to a usable local interface (docs/build-path.md). Price and ceiling re-quoted per split.
 kind: OutcomeOrder
 specVersion: 0.1.0
 id: ord_000007
 factory: loom-core
 catalogItem: implement-runtime-feature
 mode: make-to-order
-outcome: "A person can use the local interface, not just read it: create a Context Pack from a template, create an Outcome Order, record cost, and move an order's state, with every change validated and written as plain files."
+outcome: "A local, opt-in, same-origin write API and library can create a Context Pack from a first-party template and an Outcome Order, record cost against an order and move an order's state, with every change validated, audited and written as plain files, and no change to the default read-only server."
 acceptanceTest:
   gates:
-    - "From the running local interface a tester creates a Context Pack from a template and an Outcome Order, and both pass `loom validate`"
-    - "A tester records a cost against an order and moves its state; the ledger file changes accordingly and the cost-against-ceiling view updates"
-    - "Invalid input shows a plain-language message and writes nothing to disk"
-    - "Writes happen only inside the project's .loom and factory folders; no network calls beyond localhost"
-    - "Three testers each create their first order in under 10 minutes without help [H], recorded in the PR"
-    - "Tests pass; matches docs/ux.md or deviations are listed"
+    - "Through the write API a client creates a Context Pack from the context-pack template and an Outcome Order, and both pass `loom validate`"
+    - "A client records a cost against an order (source labelled estimate unless a provider invoice) and moves its state per the transition table; the ledger file changes accordingly and the cost-against-ceiling API reflects it"
+    - "Invalid input returns a plain-language message and writes nothing to disk (tree hash unchanged)"
+    - "Writes happen only inside the project's .loom and factory folders; no network calls beyond localhost; a path-escape fixture is refused"
+    - "Request defences hold: Host, Origin, Sec-Fetch-Site, content type, 32 KiB body limit, session token, 30 writes per minute; without `--write` every write URL is 405 and safety.test.ts passes unchanged"
+    - "WIP and stop-the-line rules are honoured; an override needs a written reason that lands in the audit log and ledger history"
+    - "Every write appends one audit line and its listed paths can be undone with git restore"
+    - "Tests, typecheck and lint pass; deviations from docs/ux.md listed"
   buyerSignoff: true
-price: { amount: 20, currency: XXX }
-costCeiling: { amount: 15, currency: XXX }
-sla: { maxCycleHours: 240 }
+price: { amount: 10, currency: XXX }
+costCeiling: { amount: 8, currency: XXX }
+sla: { maxCycleHours: 120 }
 warranty: { days: 30, remedy: rework }
 billOfContext:
   - { pack: product-context, version: 0.1.0 }
