@@ -15,4 +15,4 @@ A Loom factory, `{{ id }}`, kept as plain files: `factory.yaml` (stations), `ope
 ## Commands
 - `loom validate .` checks every file.
 - `loom order list` / `loom order show <id>` read state.
-- `loom state <id> ready` then `loom run <id>` runs the loop (experimental).
+- `loom state <id> ready` then `loom run <id> --executor claude-code` runs the loop (experimental). `loom state <id> accepted` records acceptance.

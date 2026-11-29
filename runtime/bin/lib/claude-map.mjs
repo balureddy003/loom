@@ -23,8 +23,12 @@ const PHASE_BRIEF = {
   improve: "Fix only the numbered findings from the last critique. Do not widen scope. Reply with what you fixed.",
 };
 
-export function buildPrompt({ phase, actor, iteration, order, packs }) {
+export function buildPrompt({ phase, actor, iteration, order, packs, history = [] }) {
   const checks = (order?.acceptanceGates ?? []).map((g, i) => `${i + 1}. ${g}`).join("\n") || "(none recorded)";
+  // Every phase is a fresh Claude Code session, so what happened earlier must be handed over in the prompt.
+  const cap = (t, n) => (String(t ?? "").length > n ? `${String(t).slice(0, n)}\n[cut]` : String(t ?? ""));
+  const lastOf = (name) => [...history].reverse().find((h) => h.phase === name);
+  const prior = [lastOf("plan") && `Plan from earlier:\n${cap(lastOf("plan").detail ?? lastOf("plan").summary, 2000)}`, phase === "improve" || phase === "critique" ? lastOf("act") && `Latest build summary:\n${cap(lastOf("act").detail ?? lastOf("act").summary, 1500)}` : null, phase === "improve" ? lastOf("critique") && `Findings from the last critique (fix these):\n${cap(lastOf("critique").detail ?? lastOf("critique").summary, 3000)}` : null, phase === "improve" || phase === "act" ? lastOf("gates")?.verdict === "reject" && lastOf("gates").detail && `Automated checks that FAILED (fix these):\n${cap(lastOf("gates").detail, 3000)}` : null, phase === "act" && iteration > 1 ? lastOf("critique") && `Last critique:\n${cap(lastOf("critique").detail ?? lastOf("critique").summary, 2000)}` : null].filter(Boolean);
   return [
     `Loom order ${order?.id}: ${order?.title}`,
     `Outcome: ${order?.outcome ?? "unknown"}`,
@@ -32,6 +36,7 @@ export function buildPrompt({ phase, actor, iteration, order, packs }) {
     `Cost ceiling: ${order?.costCeiling ? `${order.costCeiling.amount} units` : "unknown"}; spent so far: ${order?.costUnits ?? "not recorded"} units (estimate).`,
     `Context Packs read: ${(packs?.read ?? []).join(", ") || "none"}${packs?.missing?.length ? `; missing: ${packs.missing.join(", ")}` : ""}.`,
     `Phase: ${phase} (role ${actor ?? "agent"}), iteration ${iteration}.`,
+    ...prior,
     PHASE_BRIEF[phase] ?? `Do the "${phase}" step for this order.`,
   ].join("\n\n");
 }
@@ -41,11 +46,21 @@ export const WRITE_TOOLS = [...READ_TOOLS, "Edit", "Write"];
 export const toolsFor = (phase) => (phase === "act" || phase === "improve" ? WRITE_TOOLS : READ_TOOLS);
 
 /** Claude Code `--output-format json` result -> the engine's executor contract. No explicit VERDICT line means reject. */
-export function parseClaudeResult(json, { phase, unitUsd = 1 }) {
+export function parseClaudeResult(json, { phase, unitUsd = 1, blocked = [] }) {
   const text = String(json?.result ?? "");
   const usd = Number(json?.total_cost_usd ?? 0);
-  const out = { summary: text.replace(/\s+/g, " ").trim().slice(0, 400) || "(no text)", costUnits: Math.round((usd / unitUsd) * 10000) / 10000 };
+  const out = { detail: text.trim().slice(0, 6000), blocked: blocked.length ? blocked : undefined, summary: text.replace(/\s+/g, " ").trim().slice(0, 400) || "(no text)", costUnits: Math.ceil((usd / unitUsd) * 100 - 1e-9) / 100 }; // whole cents, rounded UP: the ledger takes 2 decimals and an estimate should not undercount
   if (phase === "critique") out.verdict = /VERDICT:\s*ACCEPT\s*$/i.test(text.trim()) ? "accept" : "reject";
   if (json?.is_error) throw new Error(`Claude Code reported an error: ${out.summary}`);
   return out;
+}
+
+/**
+ * Hook log entries -> blocked list for the engine. A tool that is not in this phase's allowlist (for example a shell command in a read-only
+ * plan phase) is something the agent can simply not do and carry on, so it is recorded as a denial and does not stop the run. An "ask" on a tool
+ * the phase DOES allow (for example writing package.json in the act phase) means the work needs a human, and stops the run.
+ */
+export function classifyBlocked(entries, phase) {
+  const allowed = toolsFor(phase);
+  return entries.map((e) => (e.decision === "ask" && !allowed.includes(e.tool) ? { ...e, decision: "deny", reason: `${e.reason} [tool ${e.tool} is not available in the ${phase} phase]` } : e));
 }

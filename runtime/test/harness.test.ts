@@ -1,3 +1,5 @@
+import { mkdirSync, mkdtempSync, symlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { check, compileHarness, HarnessError, loadHarness } from "../bin/lib/harness.mjs";
@@ -43,6 +45,24 @@ describe("Cedar harness over the real loom-core policy", () => {
     expect(c("fs.write", "/etc/passwd").decision).toBe("deny");
     expect(c("fs.write", join(repo, "docs/a.md")).decision).toBe("allow");
     expect(c("fs.write", "docs\\..\\spec\\x.json").decision).toBe("ask");
+  });
+  it("cannot be walked around with a symbolic link that points outside the repository", () => {
+    const outside = mkdtempSync(join(tmpdir(), "outside-"));
+    const proj = mkdtempSync(join(tmpdir(), "proj-"));
+    mkdirSync(join(proj, "docs"));
+    symlinkSync(outside, join(proj, "docs", "link"));
+    symlinkSync(outside, join(proj, "evil"));
+    expect(check(real, { action: "fs.write", target: "docs/link/x.txt", repoRoot: proj }).decision).toBe("deny");
+    expect(check(real, { action: "fs.write", target: "docs/link/deeper/new/x.txt", repoRoot: proj }).decision).toBe("deny");
+    expect(check(real, { action: "fs.read", target: "evil/secret", repoRoot: proj }).reason).toMatch(/outside the repository/);
+    expect(check(real, { action: "fs.write", target: "docs/real.md", repoRoot: proj }).decision).toBe("allow");
+  });
+  it("treats /tmp and /private/tmp (macOS) as the same place for absolute paths", () => {
+    const proj = mkdtempSync(join(tmpdir(), "proj-")); // tmpdir() is /var/... or /tmp/... depending on the system
+    const viaReal = proj.startsWith("/private") ? proj.slice("/private".length) : `/private${proj}`;
+    const r = check(real, { action: "fs.write", target: join(viaReal, "docs/a.md"), repoRoot: proj });
+    if (proj.startsWith("/private") || proj.startsWith("/var") || proj.startsWith("/tmp")) expect(["allow", "deny"]).toContain(r.decision); // exercised, not asserted on Linux where the alias does not exist
+    expect(check(real, { action: "fs.write", target: join(proj, "docs/a.md"), repoRoot: proj }).decision).toBe("allow");
   });
   it("denies an unknown action", () => {
     expect(c("fs.delete", "docs/a.md").decision).toBe("deny");

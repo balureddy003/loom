@@ -12,6 +12,7 @@ parameters:
   - { name: owner, type: string, default: "@owner", description: "GitHub handle that owns the context pack and the factory." }
   - { name: productionMode, type: enum, default: make-to-order, values: [make-to-order, make-to-stock, hybrid], description: "How work is released to the line." }
   - { name: wipLimit, type: integer, default: 2, description: "Orders in progress at once across the whole line." }
+  - { name: testCommand, type: string, default: "npm test", description: "Command that checks the work (run by loom run as an exit gate, no shell). Change it for non-Node projects." }
   - { name: paidOrders, type: boolean, default: false, description: "Whether paid orders are allowed. Keep false until the three commissioning checks pass." }
 files:
   - factory.yaml
@@ -21,6 +22,7 @@ files:
   - README.md
   - AGENTS.md
   - policy/harness.yaml
+  - policy/gates.yaml
   - skills/plan-order/SKILL.md
 tests:
   - "template validates with loom template validate"

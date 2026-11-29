@@ -50,7 +50,7 @@ export function guard(fn, out, err) {
 
 export function initCmd(dir, o, out = process.stdout, err = process.stderr) {
   return guard(() => {
-    const params = o.name === undefined ? {} : { name: o.name };
+    const params = { ...(o.name === undefined ? {} : { name: o.name }), ...(o.owner === undefined ? {} : { owner: o.owner }), ...(o.testCommand === undefined ? {} : { testCommand: o.testCommand }) };
     const { root, factoryId, files } = initWorkspace({ dir: dir ?? ".", template: o.template, id: o.id, params });
     for (const f of files) out.write(`  wrote ${WORKSPACE_DIR}/factories/${factoryId}/${f}\n`);
     out.write(`\n${files.length} file(s) written to ${root}.\nNext: loom validate ${root}   then   loom order new --title ... --outcome ... --gate ... --ceiling 5 --price 8\n`);

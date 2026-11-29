@@ -4,14 +4,15 @@
 // new files are claimed by temp file plus hard link and never overwrite; writes stay inside the factory's orders/, context/ and audit/
 // folders (a symbolic link in the way is refused); every write appends one line to audit/writes.ndjson (never a token or header).
 // Imports only fs, path, ajv and yaml: no network, no process spawning, no dynamic code.
-import { closeSync, constants, linkSync, lstatSync, mkdirSync, openSync, readFileSync, unlinkSync, writeFileSync, writeSync } from "node:fs";
+import { closeSync, constants, linkSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, unlinkSync, writeFileSync, writeSync } from "node:fs";
+import writeFileAtomic from "write-file-atomic";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
-import { parse as parseYaml } from "yaml";
+import { parse as parseYaml, parseDocument } from "yaml";
 import { renderTemplateFile, TemplateError } from "./template.mjs";
-import { createOrder, editLedger, FACTORY_ID, TEMPLATES_DIR, withFactoryLock, WorkspaceError } from "./workspace.mjs";
+import { createOrder, editLedger, FACTORY_ID, showOrder, TEMPLATES_DIR, withFactoryLock, WorkspaceError } from "./workspace.mjs";
 
 const PACK_SCHEMA = join(resolve(dirname(fileURLToPath(import.meta.url)), "../../.."), "spec", "schemas", "context-pack.schema.json");
 const ORDER_ID = /^ord_[0-9a-z]{6,}$/;
@@ -82,9 +83,9 @@ function writableFolder(fdir, name) {
 }
 
 /** Check, before any change is made, that the audit log can be appended to. Returns { path, existed }. */
-function prepareAudit(fdir) {
+function prepareAudit(fdir, name = "writes.ndjson") {
   const dir = writableFolder(fdir, "audit");
-  const path = join(dir, "writes.ndjson");
+  const path = join(dir, name);
   const st = lstatOrNull(path);
   if (st && !st.isFile()) throw new WorkspaceError([`${path} is a symbolic link or not a file; writes are refused`], "confined");
   return { path, existed: st !== null };
@@ -119,9 +120,9 @@ function claimNewFile(dir, name, text) {
 const rel = (root, p) => relative(resolve(root), p).split("\\").join("/");
 const stamp = (now) => (now ? now() : new Date()).toISOString();
 
-function finish({ root, audit, now, action, ids, before, after, override, overrideIgnored, changes }) {
+function finish({ root, audit, now, action, via = "local-api", ids, before, after, override, overrideIgnored, changes }) {
   const paths = [...changes, { path: audit.path, change: audit.existed ? "modified" : "created" }];
-  const entry = { at: stamp(now), action, via: "local-api", ids, paths: paths.map((p) => rel(root, p.path)), before: before ?? null, after: after ?? null };
+  const entry = { at: stamp(now), action, via, ids, paths: paths.map((p) => rel(root, p.path)), before: before ?? null, after: after ?? null };
   if (override) entry.override = override;
   if (overrideIgnored) entry.overrideIgnored = overrideIgnored;
   appendAudit(audit, entry);
@@ -246,7 +247,7 @@ export function createPack({ root, factoryId, id, title, owner, source, now, tem
 // ---------------------------------------------------------------- record cost
 
 /** Add `units` to an order's actuals. Always an estimate unless source is provider-invoice. Returns { id, costUnits, estimated, source, ceiling, over, paths }. */
-export function recordCost({ root, factoryId, id, units, source, note, now }) {
+export function recordCost({ root, factoryId, id, units, source, note, now, via }) {
   const fdir = factoryFolder(root, factoryId);
   const problems = [];
   const idp = orderIdProblem(id);
@@ -278,8 +279,56 @@ export function recordCost({ root, factoryId, id, units, source, note, now }) {
     return { before: { costUnits: prior.costUnits ?? null, estimated: prior.estimated ?? true, source: prior.source ?? null }, after: { costUnits: total, estimated, source: newSource, added: units, ...(n ? { note: n } : {}) }, file: entry.file };
   });
   const ceiling = orderCeiling(fdir, out.file);
-  const paths = finish({ root, audit, now, action: "record-cost", ids: { orderId: id }, before: out.before, after: out.after, changes: [{ path: join(fdir, "orders", "ledger.yaml"), change: "modified" }] });
+  const paths = finish({ root, audit, now, via, action: "record-cost", ids: { orderId: id }, before: out.before, after: out.after, changes: [{ path: join(fdir, "orders", "ledger.yaml"), change: "modified" }] });
   return { id, costUnits: out.after.costUnits, estimated: out.after.estimated, source: out.after.source, ceiling, over: ceiling !== null && out.after.costUnits > ceiling, paths };
+}
+
+// ---------------------------------------------------------------- order file status and acceptance receipt
+
+/** The order file's own `status` (spec enum) follows the ledger state, so the two files do not disagree. */
+const STATUS_FOR_STATE = { draft: "quoted", ready: "quoted", stopped: "quoted", "in-progress": "in-production", "in-inspection": "inspecting", returned: "returned", accepted: "accepted-by-buyer" };
+
+/** Set `status:` in an order file, keeping comments (yaml Document), replaced atomically. Returns true when the file changed. */
+function syncOrderStatus(fdir, file, status) {
+  if (!status || typeof file !== "string" || !/^[0-9A-Za-z._-]+\.ya?ml$/.test(file)) return false;
+  const path = join(fdir, "orders", file);
+  const st = lstatOrNull(path);
+  if (!st || !st.isFile()) return false;
+  const doc = parseDocument(readFileSync(path, "utf8"));
+  if (doc.errors.length || doc.get("status") === status || doc.get("status") === undefined) return false;
+  doc.set("status", status);
+  writeFileAtomic.sync(path, String(doc));
+  return true;
+}
+
+/**
+ * Write a receipt line to audit/receipts.ndjson for an order that is accepted: who accepted it, when, its cost (estimate) and the evidence
+ * the engine had (the latest run record's outcome and gate results). The signer is whatever the caller says; there is no authentication.
+ */
+export function recordAcceptance({ root, factoryId, id, by, now }) {
+  const fdir = factoryFolder(root, factoryId);
+  const problems = [];
+  const idp = orderIdProblem(id);
+  if (idp) problems.push(idp);
+  const who = text("by", by, 100, problems);
+  if (problems.length) throw new WorkspaceError(problems);
+  const o = showOrder({ root, factoryId, id });
+  if (o.state !== "accepted") throw new WorkspaceError([`${id} is ${o.state}, not accepted; no receipt written`], "bad-state");
+  const audit = prepareAudit(fdir, "receipts.ndjson");
+  let run = null;
+  const runsDir = join(fdir, "audit", "runs");
+  if (lstatOrNull(runsDir)?.isDirectory()) {
+    const latest = readdirSync(runsDir).filter((f) => f.startsWith(`${id}-`) && f.endsWith(".json")).sort().pop();
+    if (latest) {
+      try {
+        const r = JSON.parse(readFileSync(join(runsDir, latest), "utf8"));
+        run = { file: `audit/runs/${latest}`, outcome: r.outcome, gates: (r.gates ?? []).map((g) => ({ gate: g.gate, status: g.status })), totalCostUnits: r.totalCostUnits };
+      } catch { run = { file: `audit/runs/${latest}`, outcome: "unreadable" }; }
+    }
+  }
+  const line = { at: stamp(now), orderId: id, title: o.title, acceptedBy: who, note: "signer is self-declared; there is no authentication", costUnits: o.costUnits, estimated: o.estimated, ceiling: o.costCeiling?.amount ?? null, latestRun: run };
+  appendAudit(audit, line);
+  return { receipt: line, path: audit.path };
 }
 
 // ---------------------------------------------------------------- move state
@@ -290,7 +339,7 @@ export function recordCost({ root, factoryId, id, units, source, note, now }) {
  * the reason lands in the audit log and the ledger entry's history. draft to ready is a plain move.
  * Returns { id, from, state, overridden, warnings, paths }.
  */
-export function setOrderState({ root, factoryId, id, to, override, now }) {
+export function setOrderState({ root, factoryId, id, to, override, now, via }) {
   const fdir = factoryFolder(root, factoryId);
   const problems = [];
   const idp = orderIdProblem(id);
@@ -337,6 +386,7 @@ export function setOrderState({ root, factoryId, id, to, override, now }) {
       throw e;
     }
     node.set("state", to);
+    const orderFileChanged = syncOrderStatus(fdir, entry.file, STATUS_FOR_STATE[to]);
     const ignored = reason && breaches.length === 0 ? { reason, note: "nothing was breached, so the override was not needed and was not applied" } : null;
     let overrideLog = null;
     if (breaches.length) {
@@ -347,8 +397,8 @@ export function setOrderState({ root, factoryId, id, to, override, now }) {
       if (hist && typeof hist.add === "function") hist.add(doc.createNode(h));
       else node.set("history", doc.createNode([h]));
     }
-    return { from, warnings, overrideLog, ignored };
+    return { from, warnings, overrideLog, ignored, orderFile: orderFileChanged ? entry.file : null };
   });
-  const paths = finish({ root, audit, now, action: "set-state", ids: { orderId: id }, before: { state: out.from }, after: { state: to }, override: out.overrideLog ?? undefined, overrideIgnored: out.ignored ?? undefined, changes: [{ path: join(fdir, "orders", "ledger.yaml"), change: "modified" }] });
+  const paths = finish({ root, audit, now, via, action: "set-state", ids: { orderId: id }, before: { state: out.from }, after: { state: to }, override: out.overrideLog ?? undefined, overrideIgnored: out.ignored ?? undefined, changes: [{ path: join(fdir, "orders", "ledger.yaml"), change: "modified" }, ...(out.orderFile ? [{ path: join(fdir, "orders", out.orderFile), change: "modified" }] : [])] });
   return { id, from: out.from, state: to, overridden: out.overrideLog !== null, overrideIgnored: out.ignored !== null, warnings: out.warnings, paths };
 }

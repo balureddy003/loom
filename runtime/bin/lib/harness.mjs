@@ -4,8 +4,8 @@
 //   Loom adds one rule on top: if any matching permit is an "ask" rule, the answer is "ask" (a human decides), never "allow".
 // Cedar is not given paths it can be fooled with: file targets are normalised first and anything outside the repository is denied.
 // This function only ANSWERS. It enforces nothing by itself: whoever runs an agent must call it (a Claude Code hook, the engine) and obey.
-import { readFileSync } from "node:fs";
-import { isAbsolute, posix, relative, resolve } from "node:path";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { dirname, isAbsolute, posix, relative, resolve, sep } from "node:path";
 import cedar from "@cedar-policy/cedar-wasm/nodejs";
 import { parse as parseYaml } from "yaml";
 
@@ -65,9 +65,36 @@ export function loadHarness(file) {
 function cleanTarget(action, target, repoRoot) {
   if (action !== "fs.read" && action !== "fs.write") return String(target);
   let t = String(target);
-  if (isAbsolute(t)) t = relative(resolve(repoRoot), t);
+  if (isAbsolute(t)) {
+    t = relative(resolve(repoRoot), t);
+    if (t === ".." || t.startsWith("../") || t.startsWith("..\\")) t = relative(realResolve(repoRoot), realResolve(String(target))); // /tmp is /private/tmp on macOS: compare real locations
+  }
   t = posix.normalize(t.split("\\").join("/"));
-  return t === ".." || t.startsWith("../") || isAbsolute(t) ? null : t.replace(/^\.\//, "");
+  if (t === ".." || t.startsWith("../") || isAbsolute(t)) return null;
+  t = t.replace(/^\.\//, "");
+  return escapesThroughLink(repoRoot, t) ? null : t;
+}
+
+/** Absolute path with symbolic links resolved in the part that exists (the rest is appended as written). */
+function realResolve(p) {
+  const abs = resolve(p);
+  let head = abs;
+  const rest = [];
+  while (!existsSync(head) && dirname(head) !== head) { rest.unshift(posix.basename(head.split(sep).join("/"))); head = dirname(head); }
+  try { return resolve(realpathSync(head), ...rest); } catch { return abs; }
+}
+
+/** True when the real location of the target (following symbolic links in its existing folders) is outside the real repository folder. */
+function escapesThroughLink(repoRoot, rel) {
+  try {
+    const realRoot = realpathSync(resolve(repoRoot));
+    let p = resolve(repoRoot, rel);
+    while (!existsSync(p) && dirname(p) !== p) p = dirname(p); // deepest part that exists
+    const real = realpathSync(p);
+    return real !== realRoot && !real.startsWith(realRoot + sep);
+  } catch {
+    return true; // cannot tell: treat as escaping
+  }
 }
 
 /**
