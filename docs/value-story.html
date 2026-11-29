@@ -1,0 +1,790 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loom Value Story</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: a reading column that tells one story top to bottom; each figure makes one claim and scrolls sideways on phones. */
+:root {
+  --bg: #f3f5f7;
+  --fg: #14202b;
+  --muted: #53646f;
+  --line: #9aa8b4;
+  --surface: #ffffff;
+  --built: #1f4e79;
+  --built-bg: #e1ecf6;
+  --partial: #8f5600;
+  --partial-bg: #fbedd2;
+  --planned: #0a7567;
+  --planned-bg: #def3ef;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d141b; --fg: #e3eaf0; --muted: #92a3b1; --line: #4b5a67; --surface: #151f28;
+    --built: #82b8e8; --built-bg: #16293a; --partial: #e2ab55; --partial-bg: #302412;
+    --planned: #4fcfba; --planned-bg: #0f2f2a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d141b; --fg: #e3eaf0; --muted: #92a3b1; --line: #4b5a67; --surface: #151f28;
+  --built: #82b8e8; --built-bg: #16293a; --partial: #e2ab55; --partial-bg: #302412;
+  --planned: #4fcfba; --planned-bg: #0f2f2a;
+  color-scheme: dark;
+}
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 15px; line-height: 1.55;
+  padding-block: 32px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 48px; }
+h1 { font-size: 30px; line-height: 1.15; font-weight: 600; margin: 0 0 10px; letter-spacing: -0.01em; text-wrap: balance; }
+h2 { font-size: 20px; line-height: 1.25; font-weight: 600; margin: 0 0 4px; text-wrap: balance; }
+h3 { font-size: 15px; font-weight: 600; margin: 0; }
+p { margin: 0; max-width: 70ch; }
+.lead { color: var(--muted); }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+.note { font-size: 13.5px; color: var(--muted); }
+code { font-family: var(--font-mono); font-size: 0.92em; }
+.key { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 16px; font-size: 13px; }
+.key span { display: inline-flex; align-items: center; gap: 8px; }
+.sw { width: 26px; height: 14px; border-radius: 3px; border: 1.5px solid; display: inline-block; }
+.sw.built { background: var(--built-bg); border-color: var(--built); }
+.sw.partial { background: var(--partial-bg); border-color: var(--partial); }
+.sw.planned { background: var(--planned-bg); border-color: var(--planned); border-style: dashed; }
+figure { margin: 14px 0 0; }
+.scroll { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+.scroll svg { display: block; width: 100%; min-width: 780px; height: auto; color: var(--fg); }
+figcaption { margin-top: 10px; font-size: 13.5px; color: var(--muted); max-width: 80ch; }
+
+/* persona cards */
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; margin-top: 14px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card dl { margin: 0; display: grid; gap: 8px; font-size: 13.5px; }
+.card dt { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+.card dd { margin: 0; }
+.card .gap { border-top: 1px solid var(--line); padding-top: 8px; color: var(--muted); }
+.card .gap b { color: var(--partial); font-weight: 600; }
+
+/* svg parts */
+svg text { font-family: var(--font-body); fill: var(--fg); }
+svg .t { font-size: 13px; font-weight: 600; }
+svg .s { font-size: 11px; fill: var(--muted); }
+svg .b { font-size: 12px; fill: var(--fg); }
+svg .k { font-size: 10px; letter-spacing: 0.09em; font-family: var(--font-mono); fill: var(--muted); }
+svg .e { font-family: var(--font-mono); font-size: 10.5px; font-weight: 500; fill: var(--planned); }
+svg .h { font-size: 12px; font-weight: 600; fill: var(--muted); letter-spacing: 0.06em; font-family: var(--font-mono); }
+svg .box { stroke-width: 1.5; }
+svg .built { fill: var(--built-bg); stroke: var(--built); }
+svg .partial { fill: var(--partial-bg); stroke: var(--partial); }
+svg .planned { fill: var(--planned-bg); stroke: var(--planned); stroke-dasharray: 5 4; }
+svg .plain { fill: var(--surface); stroke: var(--line); }
+svg .ghost { fill: var(--bg); stroke: var(--line); stroke-dasharray: 2 3; }
+svg .band { fill: var(--bg); }
+svg .ln { fill: none; stroke: var(--muted); stroke-width: 1.5; marker-end: url(#ar); }
+svg .lm { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; marker-end: url(#ar); }
+svg .lp { fill: none; stroke: var(--planned); stroke-width: 1.5; stroke-dasharray: 5 4; marker-end: url(#ap); }
+svg .rule { stroke: var(--line); stroke-width: 1; }
+svg .dotp { fill: var(--built); }
+svg .dots { fill: none; stroke: var(--built); stroke-width: 2; }
+.mk-m { fill: var(--muted); } .mk-p { fill: var(--planned); }
+
+/* tables */
+.tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); margin-top: 14px; }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 820px; }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+th { font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+tr:last-child td { border-bottom: 0; }
+td.id { font-family: var(--font-mono); font-weight: 500; color: var(--planned); white-space: nowrap; }
+td.cap { font-weight: 600; min-width: 150px; }
+.tag { display: inline-block; font-family: var(--font-mono); font-size: 11px; padding: 1px 7px; border-radius: 3px; border: 1px solid; white-space: nowrap; }
+.tag.designed { color: var(--built); border-color: var(--built); background: var(--built-bg); }
+.tag.new { color: var(--planned); border-color: var(--planned); background: var(--planned-bg); border-style: dashed; }
+.tag.part { color: var(--partial); border-color: var(--partial); background: var(--partial-bg); }
+table.plain-t { min-width: 640px; }
+ol.steps { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; max-width: 78ch; counter-reset: s; }
+ol.steps li { counter-increment: s; display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; }
+ol.steps li::before { content: counter(s); font-family: var(--font-mono); font-weight: 500; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--built); color: var(--built); display: grid; place-items: center; font-size: 12px; }
+.pill { font-size: 12px; font-family: var(--font-mono); padding: 1px 7px; border-radius: 3px; margin-left: 6px; border: 1px solid; white-space: nowrap; }
+.pill.ok { color: var(--built); border-color: var(--built); }
+.pill.part { color: var(--partial); border-color: var(--partial); }
+.pill.need { color: var(--planned); border-color: var(--planned); border-style: dashed; }
+
+.code { margin: 0; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; font-family: var(--font-mono); font-size: 12px; line-height: 1.5; overflow-x: auto; white-space: pre; color: var(--fg); }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; margin-top: 14px; }
+.pair h3 { font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.qa { display: grid; gap: 12px; margin-top: 14px; max-width: 78ch; }
+.qa div { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+.qa dt { font-weight: 600; margin-bottom: 4px; }
+.qa dd { margin: 0; font-size: 14px; color: var(--muted); }
+.measure { margin-top: 16px; border: 1px dashed var(--planned); background: var(--planned-bg); border-radius: 8px; padding: 12px 14px; max-width: 78ch; font-size: 14px; }
+@media (max-width: 820px) {
+  .scroll::before, .tbl::before { content: "Swipe sideways to see the whole figure"; display: block; position: sticky; left: 0; font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); padding: 0 0 6px; }
+  .tbl::before { content: "Swipe sideways to see every column"; padding: 8px 12px 0; }
+}
+@media (max-width: 520px) { h1 { font-size: 25px; } }
+
+</style>
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk-m"/></marker>
+    <marker id="ap" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk-p"/></marker>
+  </defs>
+</svg>
+
+<main>
+  <header>
+    <div class="eyebrow">Loom · pre-alpha v0.1</div>
+    <h1>Loom Value Story</h1>
+    <p class="lead">Why anyone would use Loom, what each kind of user gets, how that traces back to the architecture, and the techniques that would make it clearly different from everything else near it.</p>
+    <p style="margin-top:10px"><strong>The order is the contract, the factory is the how, and the receipt is the proof.</strong> That is the thesis of the two whitepapers in <code>docs/whitepapers/</code>, and each section below is read against it.</p>
+    <div class="key" aria-label="Legend">
+      <span><i class="sw built"></i>Works today</span>
+      <span><i class="sw partial"></i>Partial, estimated or unverified</span>
+      <span><i class="sw planned"></i>Designed or proposed, not built</span>
+    </div>
+    <p class="note" style="margin-top:12px">Sources: <code>docs/vision.md</code>, <code>docs/adopt-extend-differentiate.md</code>, <code>docs/architecture.md</code> and <code>docs/mvp-v0.1.md</code>. Business value statements are hypotheses from those docs, not measurements: there are no customer numbers yet and the factory is not accepting paid orders. Status was checked against the runtime code; market and standards claims were checked against public sources, mostly vendor pages, so treat them as indicative. The whitepapers and the research notes in <code>docs/</code> describe a target, not shipped capability, and say not to cite their figures as benchmarks; this page cites none. The research is desk-level, with no interviews. E-numbers refer to the <a href="architecture-map.html">architecture map</a>.</p>
+  </header>
+
+  <!-- 1 STORY -->
+  <section>
+    <h2>1. The story: from "ask an agent" to a receipt</h2>
+    <p>Agent work today has no price, no independent check and no record. Loom adds the missing steps around the agent without replacing it.</p>
+    <figure>
+      <div class="scroll">
+      <svg viewBox="0 0 900 335" role="img" aria-label="Two lanes. Today: ask an agent, agent works, review the diff, merge, invoice arrives, each with a gap such as no price or ceiling, no independent check, and cost known only after spending. With Loom: file an order, run under harness, independent gate, receipt, bill if accepted, and return feeds packs, each with what the user sees.">
+        <text class="h" x="10" y="20">TODAY: AGENT WORK WITH NO FACTORY</text>
+        <rect class="box ghost" x="10" y="34" width="150" height="48" rx="6"/><text class="t" x="85" y="63" text-anchor="middle">Ask an agent</text>
+        <rect class="box ghost" x="190" y="34" width="150" height="48" rx="6"/><text class="t" x="265" y="63" text-anchor="middle">Agent works</text>
+        <rect class="box ghost" x="370" y="34" width="150" height="48" rx="6"/><text class="t" x="445" y="63" text-anchor="middle">Review the diff</text>
+        <rect class="box ghost" x="550" y="34" width="150" height="48" rx="6"/><text class="t" x="625" y="63" text-anchor="middle">Merge</text>
+        <rect class="box ghost" x="730" y="34" width="150" height="48" rx="6"/><text class="t" x="805" y="63" text-anchor="middle">Invoice arrives</text>
+        <line class="ln" x1="162" y1="58" x2="188" y2="58"/><line class="ln" x1="342" y1="58" x2="368" y2="58"/><line class="ln" x1="522" y1="58" x2="548" y2="58"/><line class="ln" x1="702" y1="58" x2="728" y2="58"/>
+        <text class="s" x="85" y="102" text-anchor="middle">no per-task price,</text><text class="s" x="85" y="115" text-anchor="middle">ceiling or test</text>
+        <text class="s" x="265" y="102" text-anchor="middle">any tool, any scope,</text><text class="s" x="265" y="115" text-anchor="middle">no shared policy</text>
+        <text class="s" x="445" y="102" text-anchor="middle">checks live inside each</text><text class="s" x="445" y="115" text-anchor="middle">tool, not the order</text>
+        <text class="s" x="625" y="102" text-anchor="middle">no record of which</text><text class="s" x="625" y="115" text-anchor="middle">context or model</text>
+        <text class="s" x="805" y="102" text-anchor="middle">spend caps are per user</text><text class="s" x="805" y="115" text-anchor="middle">or team, not per order</text>
+
+        <line class="rule" x1="10" y1="140" x2="890" y2="140"/>
+
+        <text class="h" x="10" y="170">WITH LOOM: ORDER TO RECEIPT</text>
+        <rect class="box built" x="10" y="184" width="130" height="56" rx="6"/><text class="t" x="75" y="208" text-anchor="middle">File an order</text><text class="s" x="75" y="224" text-anchor="middle">test, price, ceiling</text>
+        <rect class="box built" x="158" y="184" width="130" height="56" rx="6"/><text class="t" x="223" y="208" text-anchor="middle">Run in harness</text><text class="s" x="223" y="224" text-anchor="middle">plan · act · critique</text>
+        <rect class="box built" x="306" y="184" width="130" height="56" rx="6"/><text class="t" x="371" y="208" text-anchor="middle">Independent gate</text><text class="s" x="371" y="224" text-anchor="middle">engine runs the tests</text>
+        <rect class="box partial" x="454" y="184" width="130" height="56" rx="6"/><text class="t" x="519" y="208" text-anchor="middle">Receipt</text><text class="s" x="519" y="224" text-anchor="middle">order, cost, run, gates</text>
+        <rect class="box planned" x="602" y="184" width="130" height="56" rx="6"/><text class="t" x="667" y="208" text-anchor="middle">Bill if accepted</text><text class="e" x="667" y="224" text-anchor="middle">designed, not built</text>
+        <rect class="box planned" x="750" y="184" width="130" height="56" rx="6"/><text class="t" x="815" y="208" text-anchor="middle">Return feeds packs</text><text class="e" x="815" y="224" text-anchor="middle">E3 · not built</text>
+        <line class="ln" x1="142" y1="212" x2="156" y2="212"/><line class="ln" x1="290" y1="212" x2="304" y2="212"/><line class="ln" x1="438" y1="212" x2="452" y2="212"/><line class="lp" x1="586" y1="212" x2="600" y2="212"/><line class="lp" x1="734" y1="212" x2="748" y2="212"/>
+        <text class="s" x="75" y="262" text-anchor="middle">price and test agreed</text><text class="s" x="75" y="275" text-anchor="middle">before work starts</text>
+        <text class="s" x="223" y="262" text-anchor="middle">spend capped at the</text><text class="s" x="223" y="275" text-anchor="middle">ceiling, can overshoot</text>
+        <text class="s" x="371" y="262" text-anchor="middle">a pass or fail</text><text class="s" x="371" y="275" text-anchor="middle">anyone can re-run</text>
+        <text class="s" x="519" y="262" text-anchor="middle">proof without</text><text class="s" x="519" y="275" text-anchor="middle">asking for it</text>
+        <text class="s" x="667" y="262" text-anchor="middle">billed only for</text><text class="s" x="667" y="275" text-anchor="middle">accepted work</text>
+        <text class="s" x="815" y="262" text-anchor="middle">next order starts with</text><text class="s" x="815" y="275" text-anchor="middle">better context</text>
+
+        <text class="s" x="450" y="316" text-anchor="middle">The agent (Claude Code, Codex, Cursor) stays the same. Loom adds the order before it and the proof after it.</text>
+
+      </svg>
+      </div>
+      <figcaption>The top lane is how most agent work runs now, though several vendors already offer spend caps and acceptance checks inside their own tools. The bottom lane is the Loom path, coloured by what exists in v0.1: ordering, harness and gate work; the receipt is partial; billing on acceptance and learning between orders are not built.</figcaption>
+    </figure>
+    <figure style="margin-top:28px">
+      <div class="scroll">
+      <svg viewBox="0 0 900 235" role="img" aria-label="The nine-stage outcome loop from whitepaper 01: qualify, quote, fund, context, build, verify, signoff, settle, warrant. Build and verify work today; quote, fund, context and signoff are partial; qualify, settle and warrant are not built.">
+        <text class="h" x="10" y="16">THE NINE-STAGE LOOP, AND WHERE V0.1 STANDS</text>
+        <text class="k" x="10" y="38">THE MARKET</text><line class="rule" x1="10" y1="44" x2="288" y2="44"/>
+        <text class="k" x="310" y="38">THE FACTORY</text><line class="rule" x1="310" y1="44" x2="688" y2="44"/>
+        <text class="k" x="710" y="38">THE TRUST</text><line class="rule" x1="710" y1="44" x2="898" y2="44"/>
+
+        <rect class="box planned" x="10" y="54" width="88" height="56" rx="6"/><text class="t" x="54" y="86" text-anchor="middle">Qualify</text>
+        <rect class="box partial" x="110" y="54" width="88" height="56" rx="6"/><text class="t" x="154" y="86" text-anchor="middle">Quote</text>
+        <rect class="box partial" x="210" y="54" width="88" height="56" rx="6"/><text class="t" x="254" y="86" text-anchor="middle">Fund</text>
+        <rect class="box partial" x="310" y="54" width="88" height="56" rx="6"/><text class="t" x="354" y="86" text-anchor="middle">Context</text>
+        <rect class="box built" x="410" y="54" width="88" height="56" rx="6"/><text class="t" x="454" y="86" text-anchor="middle">Build</text>
+        <rect class="box built" x="510" y="54" width="88" height="56" rx="6"/><text class="t" x="554" y="86" text-anchor="middle">Verify</text>
+        <rect class="box partial" x="610" y="54" width="88" height="56" rx="6"/><text class="t" x="654" y="86" text-anchor="middle">Signoff</text>
+        <rect class="box planned" x="710" y="54" width="88" height="56" rx="6"/><text class="t" x="754" y="86" text-anchor="middle">Settle</text>
+        <rect class="box planned" x="810" y="54" width="88" height="56" rx="6"/><text class="t" x="854" y="86" text-anchor="middle">Warrant</text>
+        <line class="ln" x1="99" y1="82" x2="109" y2="82"/><line class="ln" x1="199" y1="82" x2="209" y2="82"/><line class="ln" x1="299" y1="82" x2="309" y2="82"/><line class="ln" x1="399" y1="82" x2="409" y2="82"/><line class="ln" x1="499" y1="82" x2="509" y2="82"/><line class="ln" x1="599" y1="82" x2="609" y2="82"/><line class="ln" x1="699" y1="82" x2="709" y2="82"/><line class="ln" x1="799" y1="82" x2="809" y2="82"/>
+
+        <g class="s" text-anchor="middle">
+          <text x="54" y="128">problem, buyer,</text><text x="54" y="141">risk, fit</text><text x="54" y="154">not built</text>
+          <text x="154" y="128">price and ceiling</text><text x="154" y="141">are order fields</text>
+          <text x="254" y="128">WIP and cost rules</text><text x="254" y="141">checked at ready</text>
+          <text x="354" y="128">packs listed;</text><text x="354" y="141">existence checked</text>
+          <text x="454" y="128">plan, act,</text><text x="454" y="141">critique, improve</text>
+          <text x="554" y="128">gates run by</text><text x="554" y="141">the engine</text>
+          <text x="654" y="128">human accepts;</text><text x="654" y="141">receipt unsigned</text>
+          <text x="754" y="128">no billing,</text><text x="754" y="141">no chargeback</text>
+          <text x="854" y="128">a field only,</text><text x="854" y="141">no terms</text>
+        </g>
+        <path class="ln" d="M554 160 V182 H454 V162"/>
+        <text class="s" x="504" y="198" text-anchor="middle">a failed gate returns to Build inside the ceiling</text>
+        <text class="s" x="450" y="224" text-anchor="middle">Stage names are from whitepaper 01. Status is my reading of the v0.1 runtime and docs.</text>
+      </svg>
+      </div>
+      <figcaption>The whitepaper's value test: a stage creates value only if its artifact survives the next stage. The middle of the loop (build and verify) is what v0.1 runs. The commercial ends, qualify at the front and settle and warrant at the back, are the least built, and they are what turn agent work into something sold.</figcaption>
+    </figure>
+  </section>
+
+  <!-- DEMO -->
+  <section>
+    <h2>2. One order, end to end</h2>
+    <p>The quickest way to see the difference is to follow one order. Below is a trimmed copy of the first order in <code>loom-core</code>, and the receipt line the runtime writes when a human accepts an order.</p>
+    <div class="pair">
+      <div>
+        <h3>The order (trimmed from a real file)</h3>
+<pre class="code">kind: OutcomeOrder
+id: ord_000001
+factory: loom-core
+catalogItem: implement-spec-schema
+outcome: "The v0.1 spec ships with valid and invalid
+  examples for all eight schemas, a validator, ..."
+acceptanceTest:
+  gates:
+    - "node spec/validate.mjs --examples exits 0; each
+       schema has 2+ valid and 2+ invalid examples"
+    - "Every invalid example fails for the reason
+       in its filename"
+    - "human-review-spec: maintainer approval on the PR"
+  buyerSignoff: true
+price:       { amount: 13, currency: XXX }
+costCeiling: { amount: 10, currency: XXX }
+sla:         { maxCycleHours: 120 }
+warranty:    { days: 30, remedy: rework }
+billOfContext:
+  - { pack: engineering-conventions, version: 0.1.0 }
+  - { pack: definition-of-done, version: 0.1.0 }</pre>
+      </div>
+      <div>
+        <h3>The receipt (shape from the runtime)</h3>
+<pre class="code">{
+  "at": "&lt;timestamp&gt;",
+  "orderId": "ord_000001",
+  "title": "&lt;order title&gt;",
+  "acceptedBy": "&lt;name given to --by&gt;",
+  "note": "signer is self-declared; there is
+           no authentication",
+  "costUnits": "&lt;estimate&gt;",
+  "estimated": true,
+  "ceiling": 10,
+  "latestRun": {
+    "file": "audit/runs/ord_000001-&lt;time&gt;.json",
+    "outcome": "&lt;engine outcome&gt;",
+    "gates": [{ "gate": "&lt;id&gt;", "status": "pass" }],
+    "totalCostUnits": "&lt;estimate&gt;"
+  }
+}</pre>
+      </div>
+    </div>
+    <p class="note" style="margin-top:10px">The order excerpt is from <code>factories/loom-core/orders/001-publish-spec-v0.1.yaml</code>, shortened. The receipt fields come from <code>recordAcceptance</code> in <code>runtime/bin/lib/write.mjs</code>; values in angle brackets are filled in by the runtime and I did not capture a real receipt for this order. The receipt is unsigned, and it does not yet record context versions or the agent.</p>
+
+    <h3 style="margin-top:24px;font-size:17px">The receipt is the product, measured against v0.1</h3>
+    <p>Whitepaper 01 says a buyer should be able to accept an outcome from the receipt alone, and that it should be exportable, hash-addressed and independently checkable. Its example receipt is illustrative. Here is each field against what the runtime writes today.</p>
+    <div class="tbl">
+      <table class="plain-t">
+        <thead><tr><th>Field</th><th>Whitepaper target</th><th>v0.1 receipt</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td class="cap">Order and version</td><td>Order id and version</td><td>Order id and title; no version</td><td><span class="tag part">Partial</span></td></tr>
+          <tr><td class="cap">Acceptance hash</td><td>Hash of the acceptance test, fixed at acceptance</td><td>Not recorded</td><td><span class="tag new">Missing</span></td></tr>
+          <tr><td class="cap">Artifact digest</td><td>Hash of what was delivered</td><td>Not recorded</td><td><span class="tag new">Missing</span></td></tr>
+          <tr><td class="cap">Gate results</td><td>Passed, failed and not run</td><td>Per-gate status from the latest run</td><td><span class="tag part">Partial</span></td></tr>
+          <tr><td class="cap">Cost against ceiling</td><td>Units spent of ceiling, plus human minutes</td><td>Cost estimate, an estimated flag and the ceiling; no human minutes</td><td><span class="tag part">Partial</span></td></tr>
+          <tr><td class="cap">Provenance</td><td>Model, prompt, tools, commit, and what was not tested</td><td>Not recorded</td><td><span class="tag new">Missing</span></td></tr>
+          <tr><td class="cap">Verifier version</td><td>Recorded</td><td>Not recorded</td><td><span class="tag new">Missing</span></td></tr>
+          <tr><td class="cap">Signer</td><td>The buyer, signed</td><td>A name given to <code>--by</code>; no authentication</td><td><span class="tag part">Partial</span></td></tr>
+          <tr><td class="cap">SLA and warranty</td><td>On the receipt</td><td>Fields on the order only</td><td><span class="tag new">Missing</span></td></tr>
+          <tr><td class="cap">Independent check</td><td>A third party verifies it from exported files</td><td>One NDJSON line, no hash or signature</td><td><span class="tag new">Missing</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note" style="margin-top:10px">Planned fixes: the research proposal stamps <code>harnessVersion</code> and <code>contextVersions</code> on provenance (E14), and T1 signs the receipt. Both need spec changes and human approval.</p>
+
+    <h3 style="margin-top:24px;font-size:17px">Run it yourself</h3>
+    <p>These commands are from the README and need Node 22.12 or newer. The stub executor is free and does no real work; swap in <code>--executor claude-code</code> for a real run.</p>
+<pre class="code" style="margin-top:10px">mkdir my-project &amp;&amp; cd my-project
+npm init -y &amp;&amp; npm pkg set scripts.test="exit 0"
+npm i loom-factory
+npx loom init . --id my-factory
+npx loom order new --title "Add a hello page" --outcome "hello.html exists" --gate "file exists" --ceiling 3 --price 5
+npx loom state ord_000001 ready
+npx loom run ord_000001 --executor stub --accept-on 1
+npx loom serve   # the factory floor on http://127.0.0.1:4173</pre>
+    <p class="note" style="margin-top:10px">I did not run these in this review. The README's quickstart is the source.</p>
+
+    <h3 style="margin-top:24px;font-size:17px">What to show in a ten-minute demo</h3>
+    <ol class="steps">
+      <li><div><strong>File an order</strong> with an acceptance test, price and ceiling. <span class="pill ok">works</span><br><span class="note">The buyer sees a definition of done before any spend.</span></div></li>
+      <li><div><strong>Run it</strong>, then show the harness refuse a <code>.env</code> read mid-run. <span class="pill ok">works</span><br><span class="note">Proven in a real probe on 2026-11-29; other agents are not enforced.</span></div></li>
+      <li><div><strong>Show the gate fail on a known-bad change, then pass.</strong> <span class="pill part">gate works; T5 check not built</span><br><span class="note">The engine's gate, not the agent, established the pass in the second real run.</span></div></li>
+      <li><div><strong>Open the receipt</strong>: order, cost estimate, latest run and gates. <span class="pill part">partial</span><br><span class="note">Cost is a notional estimate, and the receipt is unsigned with a self-declared signer. Context versions and agent are not recorded yet; signing is T1.</span></div></li>
+      <li><div><strong>Compare two agents</strong> on cost per accepted outcome. <span class="pill need">needs E1, E9, T4</span><br><span class="note">This is the moment that makes the neutral-supplier claim visible.</span></div></li>
+    </ol>
+  </section>
+
+  <!-- 5 DIFFERENT -->
+  <section>
+    <h2>3. What makes it different</h2>
+    <p>Each of the tools around an agent holds one slice of the story, and several already do their slice well. Loom's claim is the join, kept per order in files you own.</p>
+    <figure>
+      <div class="scroll">
+      <svg viewBox="0 0 900 330" role="img" aria-label="Five kinds of existing tools, each holding one slice (the request, the spend, pass or fail, provenance, context), all feed one Outcome Order record, which can answer what an accepted result cost, which context, model and agent made it, and who approved it under which policy.">
+        <text class="h" x="10" y="9">TOOLS YOU ALREADY USE</text>
+        <rect class="box plain" x="10" y="20" width="220" height="46" rx="6"/><text class="t" x="22" y="40">Issue tracker</text><text class="s" x="22" y="56">holds the request</text>
+        <rect class="box plain" x="10" y="82" width="220" height="46" rx="6"/><text class="t" x="22" y="102">Cost gateway or OTel</text><text class="s" x="22" y="118">holds the spend</text>
+        <rect class="box plain" x="10" y="144" width="220" height="46" rx="6"/><text class="t" x="22" y="164">CI and test runners</text><text class="s" x="22" y="180">hold pass or fail</text>
+        <rect class="box plain" x="10" y="206" width="220" height="46" rx="6"/><text class="t" x="22" y="226">Signing and SLSA tools</text><text class="s" x="22" y="242">hold provenance</text>
+        <rect class="box plain" x="10" y="268" width="220" height="46" rx="6"/><text class="t" x="22" y="288">Docs, wiki, code search</text><text class="s" x="22" y="304">hold context</text>
+        <line class="lm" x1="232" y1="43" x2="328" y2="76"/>
+        <line class="lm" x1="232" y1="105" x2="328" y2="116"/>
+        <line class="lm" x1="232" y1="167" x2="328" y2="156"/>
+        <line class="lm" x1="232" y1="229" x2="328" y2="196"/>
+        <line class="lm" x1="232" y1="291" x2="328" y2="236"/>
+
+        <rect class="box built" x="330" y="40" width="250" height="262" rx="8"/>
+        <text class="t" x="455" y="66" text-anchor="middle">One Outcome Order record</text>
+        <text class="b" x="455" y="96" text-anchor="middle">outcome + acceptance test</text>
+        <text class="b" x="455" y="116" text-anchor="middle">price, ceiling, SLA, warranty</text>
+        <text class="b" x="455" y="136" text-anchor="middle">cost events per phase</text>
+        <text class="b" x="455" y="156" text-anchor="middle">gate results</text>
+        <text class="b" x="455" y="176" text-anchor="middle">context versions (target)</text>
+        <text class="b" x="455" y="196" text-anchor="middle">agent and model (target)</text>
+        <text class="b" x="455" y="216" text-anchor="middle">receipt</text>
+        <text class="b" x="455" y="264" text-anchor="middle">plain files in git</text>
+        <text class="b" x="455" y="282" text-anchor="middle">Loom keeps the join, not the tools</text>
+
+        <line class="ln" x1="582" y1="90" x2="678" y2="90"/>
+        <line class="ln" x1="582" y1="170" x2="678" y2="170"/>
+        <line class="ln" x1="582" y1="250" x2="678" y2="250"/>
+        <rect class="box plain" x="680" y="58" width="210" height="64" rx="6"/><text class="t" x="692" y="82">What did this accepted</text><text class="t" x="692" y="100">result cost?</text>
+        <rect class="box plain" x="680" y="138" width="210" height="64" rx="6"/><text class="t" x="692" y="162">Which context, model and</text><text class="t" x="692" y="180">agent made it?</text>
+        <rect class="box plain" x="680" y="218" width="210" height="64" rx="6"/><text class="t" x="692" y="242">Who approved it, under</text><text class="t" x="692" y="260">which policy?</text>
+        <text class="h" x="890" y="318" text-anchor="end">QUESTIONS NO ONE TOOL CAN ANSWER</text>
+      </svg>
+      </div>
+      <figcaption><code>docs/adopt-extend-differentiate.md</code> states that no existing tool joins these five. A review of public sources could not disprove that, but it found each slice elsewhere: spend caps in Harness, GitHub Copilot, Devin and Cursor (per user, team or session, not per task), acceptance-criteria checks in Jira's Rovo Code Reviewer, and cost per merged PR from Jellyfish. So the claim is the join in one portable per-order record, not any single slice. "Context versions" and "agent and model" are targets: today's receipt does not record them. Loom adopts these tools through adapters (MCP, OTel, in-toto, Cedar) and does not rebuild them.</figcaption>
+    </figure>
+
+    <h3 style="margin-top:24px;font-size:17px">What survives a skeptical review</h3>
+    <ol class="steps">
+      <li><div><strong>A hard ceiling per order, bound to an acceptance test agreed before work starts.</strong><br><span class="note">Competitor budgets found were per user, team or session. None found caps per task and ties it to a pass or fail test. Not verified for Cursor, Devin or Harness per-task limits.</span></div></li>
+      <li><div><strong>Cost per accepted outcome in one local, vendor-neutral record across agents.</strong><br><span class="note">Agent vendors see only their own agent, and observability tools are mostly cloud-hosted.</span></div></li>
+      <li><div><strong>AI provenance joined to the order.</strong><br><span class="note">No official in-toto or SLSA predicate for AI-authored code exists, only community drafts, so this is open ground. It counts only once Loom produces a signed receipt, which it does not yet.</span></div></li>
+    </ol>
+    <p class="note" style="margin-top:12px">Not unique on their own: per-resolution outcome pricing (Intercom Fin), required PR checks as a gate, and "cost per accepted change" as a metric all exist already.</p>
+
+    <h3 style="margin-top:24px;font-size:17px">A spec is not an order</h3>
+    <div class="tbl">
+      <table class="plain-t">
+        <thead><tr><th></th><th>Spec</th><th>Pull request</th><th>Outcome Order</th></tr></thead>
+        <tbody>
+          <tr><td class="cap">It is</td><td>Intended behavior</td><td>A proposed change</td><td>A binding to an accepted result</td></tr>
+          <tr><td class="cap">Price</td><td>None</td><td>None</td><td>Price, ceiling and margin</td></tr>
+          <tr><td class="cap">Recourse</td><td>None</td><td>Review comments</td><td>SLA, warranty, return path</td></tr>
+          <tr><td class="cap">Changing it</td><td>Revise freely</td><td>Amend or close</td><td>An amendment the buyer signs</td></tr>
+          <tr><td class="cap">Done when</td><td>Implemented</td><td>Merged</td><td>The test passes and the buyer accepts</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note" style="margin-top:10px">From whitepaper 01. If an agent can rewrite the acceptance test to make a change pass, the deal changed without the buyer. That is why test integrity matters (section 6, verification ladder).</p>
+    <p style="margin-top:14px"><strong>Positioning risk from the research.</strong> The research note finds that sandboxing and approvals are largely solved inside each vendor's own agent, and that cross-vendor harness layers already exist or are announced. Its pivot rule: if most platform and security leads say vendor-native controls suffice, drop cross-vendor harness policy as a headline and keep it as a spec feature. That is why the strongest differences above sit on the order, the ceiling and the receipt, not on containment. The evidence is desk research with no interviews, so this is an open question.</p>
+    <p style="margin-top:10px">The whitepapers add one more difference: the contract is open and the buyer can export the order, the evidence and the receipt without the maker's permission. They call this the buyer's exit right. It is a design claim; today's receipt is not signed or hash-addressed.</p>
+
+    <h3 style="margin-top:28px;font-size:17px">Techniques that would sharpen the difference</h3>
+    <p>Fourteen techniques, each tied to the join. Most are already designed in the docs. T3 is a new idea from this review, T5 is an established practice applied to Loom's gates, and T11 to T14 come from the whitepapers and the research notes.</p>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>ID</th><th>Technique</th><th>How it works</th><th>Why it sets Loom apart</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td class="id">T1</td><td class="cap">Signed order receipt</td><td>Each accepted order emits an attestation: acceptance result, cost against ceiling, context versions, agent and model. Signed through in-toto, SLSA and Sigstore with a Loom predicate for AI context.</td><td>No official in-toto or SLSA predicate for AI-authored work exists yet, only community drafts, so a Loom predicate would be one of several and should be proposed upstream. Today's receipt is unsigned.</td><td><span class="tag designed">Designed</span></td></tr>
+          <tr><td class="id">T2</td><td class="cap">Pay on acceptance</td><td>An Outcome Catalog of priced outcomes. A quote fixes price and ceiling; the bill arrives only after acceptance; return orders carry cause codes and a warranty reserve.</td><td>Per-resolution pricing already exists in support AI (Intercom Fin). Applying it to engineering work, with a ceiling and a warranty, is unproven here.</td><td><span class="tag designed">Designed</span></td></tr>
+          <tr><td class="id">T3</td><td class="cap">Quote from history</td><td>Use cost and yield of similar past orders (E1, E4) to propose a price and ceiling as a range, such as typical and worst case.</td><td>Pricing grounded in the maker's own data. Pure assertion pricing is what makes outcome deals unpredictable.</td><td><span class="tag new">New</span></td></tr>
+          <tr><td class="id">T4</td><td class="cap">Agent scorecards and routing</td><td>Score each agent and model on first-pass yield, latency and cost per accepted outcome, then route orders by the scorecard.</td><td>Runs agents as suppliers, so Loom is the neutral place to compare them (needs E1 and E9).</td><td><span class="tag designed">Designed</span></td></tr>
+          <tr><td class="id">T5</td><td class="cap">Gate sensitivity check</td><td>Before a gate is trusted, run it against a seeded known-bad change and confirm it fails (mutation testing is the established form). Record the result in the receipt.</td><td>Answers "how do you know the test can fail?", a real weakness given the run-1 trivial acceptance. The practice is established; the new part is recording it in the receipt.</td><td><span class="tag designed">Adopt</span></td></tr>
+          <tr><td class="id">T6</td><td class="cap">Defect-scored context packs</td><td>Score a pack by accuracy, timeliness and the defect rate of orders built from it; propose fixes as reviewed write-back PRs (E3, E12).</td><td>Context is judged by outcomes, not by whether someone wrote it.</td><td><span class="tag designed">Designed</span></td></tr>
+          <tr><td class="id">T7</td><td class="cap">Stop-the-line with cause codes</td><td>Any station can halt production. The cause code is stored and drives a pack or template fix.</td><td>Borrowed from manufacturing; gives agent failures a repair path instead of a retry.</td><td><span class="tag designed">Designed</span></td></tr>
+          <tr><td class="id">T8</td><td class="cap">One policy across agents</td><td>Cedar decides each tool call, whichever agent made it; adapters for other agents plug into the same policy (E9).</td><td>A platform lead reviews one rule set, not one per vendor.</td><td><span class="tag designed">Designed</span></td></tr>
+          <tr><td class="id">T9</td><td class="cap">Commissioning with a pilot batch</td><td>A factory must pass installation, operational and performance checks, including a yield threshold on a pilot batch, before it takes paid orders.</td><td>A readiness bar for the factory itself, which pipelines and agent hubs do not set.</td><td><span class="tag designed">Designed</span></td></tr>
+          <tr><td class="id">T10</td><td class="cap">Public dogfood</td><td>Loom builds Loom as <code>loom-core</code> and publishes real yield, cost and defects, including failures.</td><td>Proof beats claims. This is the only way the differentiators above become believable.</td><td><span class="tag designed">Principle 8</span></td></tr>
+          <tr><td class="id">T11</td><td class="cap">Bounded exception loop</td><td>A failed gate produces an exception card (failing assertion, attempt, cost, budget left, stop rule), not a blind retry. Stop on the same failure twice, no change in the failing assertion, a budget threshold, a high-risk class or a wall-clock limit.</td><td>Self-healing that is bounded and recorded, so a stop is an outcome, not an error page. High-risk failures such as auth, billing or tenant isolation go straight to a human.</td><td><span class="tag designed">Designed</span> <span class="tag part">iteration and budget caps built</span></td></tr>
+          <tr><td class="id">T12</td><td class="cap">Test-integrity ladder</td><td>Six rungs: read-only tests, policy, diff and AST checks, mutation and coverage, human review, signed receipt. Changing the acceptance test is an order amendment the buyer signs.</td><td>Keeps the price meaningful by stopping an agent from weakening the test that decides if it was paid. See the figure in section 6.</td><td><span class="tag designed">Designed</span> <span class="tag part">rungs 1, 2 and 5 partly</span></td></tr>
+          <tr><td class="id">T13</td><td class="cap">Harness golden set</td><td>A versioned set of about 20 to 30 real jobs rerun when the harness policy, a pack or a loop contract changes. Deterministic guardrails get tests; non-deterministic parts get evals. Starts as a manual gate (E15).</td><td>Today gates judge an order's output, not the harness itself.</td><td><span class="tag designed">Proposed</span></td></tr>
+          <tr><td class="id">T14</td><td class="cap">Risk-tiered review</td><td>Review depth set by zone or change class: riskiest changes to humans, middle to human review, low risk auto-merged by CI (E16).</td><td>Equal-depth review produces approval theater. Loom's CODEOWNERS zones on <code>spec/</code>, <code>policy/</code> and <code>.github/</code> are the starting point.</td><td><span class="tag designed">Proposed</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note" style="margin-top:12px">None of these is built. A difference only counts once it is shown with real numbers, so the techniques worth doing first are the ones the existing runtime can demonstrate soonest: T5 on the gate runner, T1 on the receipt, and T10 on the factory's own runs.</p>
+  </section>
+
+  <!-- 2 PERSONAS -->
+  <section>
+    <h2>4. Use cases: who gets what</h2>
+    <p>Six users, what each is trying to do, which parts of the architecture serve them, and what is still missing. The "first win" lines are the 30-day hypotheses in the vision doc. Whitepaper 01 names the first market: the mid-market fixed-price studio or services firm, which already sells outcomes and feels the margin pressure from rework. It is not the enterprise.</p>
+    <div class="cards">
+      <article class="card">
+        <h3>Solo maker or founder</h3>
+        <dl>
+          <dt>Situation</dt><dd>Ships with agents but cannot tell what a result cost or whether it is right.</dd>
+          <dt>Loom does</dt><dd>One order with a test and a ceiling. The harness stops the agent at the ceiling and the gate says pass or fail.</dd>
+          <dt>Value</dt><dd>Cost per outcome visible from the first order, with only three nouns to learn: order, context, cost.</dd>
+          <dt>First win</dt><dd>One Context Pack and one order shipped end to end.</dd>
+        </dl>
+        <div class="gap"><b>Today:</b> order, ceiling (estimate), gate, harness. <b>Needs:</b> E1 for token detail.</div>
+      </article>
+      <article class="card">
+        <h3>Services firm <span class="tag designed">first market</span></h3>
+        <dl>
+          <dt>Situation</dt><dd>Sells client work and absorbs the cost of rework and agent overruns.</dd>
+          <dt>Loom does</dt><dd>Each engagement is a factory template. Every order carries a price, a ceiling and a warranty.</dd>
+          <dt>Value</dt><dd>Margin per order and a warranty reserve, in place of a blended guess.</dd>
+          <dt>First win</dt><dd>One real client engagement on Loom: quoted cost against actual cost, with the receipt shown to the client.</dd>
+        </dl>
+        <div class="gap"><b>Today:</b> order, ceiling, gate. <b>Needs:</b> billing and warranty, which are designed but not built.</div>
+      </article>
+      <article class="card">
+        <h3>Outcome buyer</h3>
+        <dl>
+          <dt>Situation</dt><dd>Wants a result, not seats, and cannot judge agent-written work.</dd>
+          <dt>Loom does</dt><dd>A readable order, an acceptance result and a receipt. Return and warranty rules are written down up front.</dd>
+          <dt>Value</dt><dd>Pays only for accepted work and knows what happens if it is wrong.</dd>
+          <dt>First win</dt><dd>A readable order, a pass or fail, and a bill only for accepted work.</dd>
+        </dl>
+        <div class="gap"><b>Today:</b> the order file and a human acceptance step. <b>Needs:</b> quote and billing. The factory is not taking paid orders.</div>
+      </article>
+      <article class="card">
+        <h3>CTO or FinOps</h3>
+        <dl>
+          <dt>Situation</dt><dd>Agent spend is spread across tools and nobody can say if it became shipped work.</dd>
+          <dt>Loom does</dt><dd>Joins cost events to accepted orders and shows them in the control tower, with ceilings per order.</dd>
+          <dt>Value</dt><dd>One cross-vendor view of spend against accepted work.</dd>
+          <dt>First win</dt><dd>That view, plus a stop-the-line rule.</dd>
+        </dl>
+        <div class="gap"><b>Today:</b> floor UI, cost per order. <b>Needs:</b> E2 report, E9 for more than one agent, E11 for real cost.</div>
+      </article>
+      <article class="card">
+        <h3>Platform lead</h3>
+        <dl>
+          <dt>Situation</dt><dd>Each team sets agent permissions differently, if at all.</dd>
+          <dt>Loom does</dt><dd>One harness policy, checked by Cedar on every tool call in a <code>loom run</code> workspace, that protects policy files, orders, audit and <code>.git</code>.</dd>
+          <dt>Value</dt><dd>One rule set to review instead of per-repo settings.</dd>
+          <dt>First win</dt><dd>A shared policy across two agent tools.</dd>
+        </dl>
+        <div class="gap"><b>Today:</b> enforced for Claude Code only. <b>Needs:</b> E9 for a second agent.</div>
+      </article>
+      <article class="card">
+        <h3>Security and compliance</h3>
+        <dl>
+          <dt>Situation</dt><dd>Asked to approve agent-written changes with no evidence of what happened.</dd>
+          <dt>Loom does</dt><dd>Keeps an audit trail and policy decisions, and attaches provenance to each order.</dd>
+          <dt>Value</dt><dd>Evidence arrives without being requested.</dd>
+          <dt>First win</dt><dd>A policy pack and an audit trail tied to each order's provenance.</dd>
+        </dl>
+        <div class="gap"><b>Today:</b> harness and audit files. <b>Needs:</b> signed receipts (technique T1, section 3).</div>
+      </article>
+    </div>
+
+    <figure style="margin-top:24px">
+      <div class="scroll">
+      <svg viewBox="0 0 900 350" role="img" aria-label="Grid of six users against seven Loom capabilities. Filled dots mark what a user relies on most, rings mark supporting capabilities.">
+        <text class="h" x="10" y="26">WHO RELIES ON WHAT</text>
+        <g class="s" text-anchor="middle">
+          <text x="270" y="30">Outcome</text><text x="270" y="43">Order</text>
+          <text x="368" y="30">Cost ceiling +</text><text x="368" y="43">stop the line</text>
+          <text x="466" y="30">Independent</text><text x="466" y="43">gate</text>
+          <text x="564" y="30">Harness</text><text x="564" y="43">policy</text>
+          <text x="662" y="30">Context</text><text x="662" y="43">packs</text>
+          <text x="760" y="30">Receipt +</text><text x="760" y="43">provenance</text>
+          <text x="858" y="30">Control tower</text><text x="858" y="43">floor UI</text>
+        </g>
+        <rect class="band" x="10" y="62" width="880" height="36"/>
+        <rect class="band" x="10" y="138" width="880" height="36"/>
+        <rect class="band" x="10" y="214" width="880" height="36"/>
+        <text class="t" x="16" y="85">Solo maker</text>
+        <text class="t" x="16" y="123">Services firm</text>
+        <text class="t" x="16" y="161">Outcome buyer</text>
+        <text class="t" x="16" y="199">CTO or FinOps</text>
+        <text class="t" x="16" y="237">Platform lead</text>
+        <text class="t" x="16" y="275">Security, compliance</text>
+        <!-- solo -->
+        <circle class="dotp" cx="270" cy="80" r="9"/><circle class="dotp" cx="368" cy="80" r="9"/><circle class="dotp" cx="466" cy="80" r="9"/><circle class="dots" cx="564" cy="80" r="8"/><circle class="dots" cx="662" cy="80" r="8"/><circle class="dots" cx="760" cy="80" r="8"/><circle class="dots" cx="858" cy="80" r="8"/>
+        <!-- services -->
+        <circle class="dotp" cx="270" cy="118" r="9"/><circle class="dotp" cx="368" cy="118" r="9"/><circle class="dotp" cx="466" cy="118" r="9"/><circle class="dots" cx="564" cy="118" r="8"/><circle class="dots" cx="662" cy="118" r="8"/><circle class="dotp" cx="760" cy="118" r="9"/><circle class="dots" cx="858" cy="118" r="8"/>
+        <!-- buyer -->
+        <circle class="dotp" cx="270" cy="156" r="9"/><circle class="dots" cx="368" cy="156" r="8"/><circle class="dots" cx="466" cy="156" r="8"/><circle class="dotp" cx="760" cy="156" r="9"/>
+        <!-- cto -->
+        <circle class="dots" cx="270" cy="194" r="8"/><circle class="dotp" cx="368" cy="194" r="9"/><circle class="dots" cx="564" cy="194" r="8"/><circle class="dots" cx="760" cy="194" r="8"/><circle class="dotp" cx="858" cy="194" r="9"/>
+        <!-- platform -->
+        <circle class="dots" cx="368" cy="232" r="8"/><circle class="dots" cx="466" cy="232" r="8"/><circle class="dotp" cx="564" cy="232" r="9"/><circle class="dots" cx="662" cy="232" r="8"/><circle class="dots" cx="858" cy="232" r="8"/>
+        <!-- security -->
+        <circle class="dots" cx="270" cy="270" r="8"/><circle class="dots" cx="466" cy="270" r="8"/><circle class="dotp" cx="564" cy="270" r="9"/><circle class="dotp" cx="760" cy="270" r="9"/><circle class="dots" cx="858" cy="270" r="8"/>
+        <circle class="dotp" cx="20" cy="324" r="8"/><text class="s" x="36" y="328">relies on most</text>
+        <circle class="dots" cx="190" cy="324" r="7"/><text class="s" x="204" y="328">supporting</text>
+        <text class="s" x="330" y="328">Placement is my reading of the persona table in docs/vision.md.</text>
+      </svg>
+      </div>
+      <figcaption>The Outcome Order, cost ceiling and independent gate carry the maker and the services firm. The buyer needs the order and the receipt. The CTO needs the cost join and the control tower. Platform and security users depend on the harness.</figcaption>
+    </figure>
+  </section>
+
+  <!-- 3 CAPABILITY TO VALUE -->
+  <section>
+    <h2>5. From capability to business value</h2>
+    <p>Each architecture piece should trace to something a user sees and a result a business cares about. Where the chain breaks, the piece is not earning its place.</p>
+    <figure>
+      <div class="scroll">
+      <svg viewBox="0 0 900 430" role="img" aria-label="Six rows, each connecting a Loom capability to what the user sees and to a business value hypothesis. Order, harness and gate are built; cost ceiling, context packs and receipt are partial.">
+        <text class="h" x="10" y="20">CAPABILITY</text>
+        <text class="h" x="330" y="20">WHAT THE USER SEES</text>
+        <text class="h" x="630" y="20">BUSINESS VALUE (HYPOTHESIS)</text>
+
+        <rect class="box built" x="10" y="34" width="270" height="50" rx="6"/><text class="t" x="22" y="55">Outcome Order</text><text class="s" x="22" y="72">acceptance test, price, ceiling</text>
+        <line class="ln" x1="282" y1="59" x2="328" y2="59"/>
+        <rect class="box plain" x="330" y="34" width="250" height="50" rx="6"/><text class="s" x="342" y="55" style="fill:var(--fg)">An agreed definition of done</text><text class="s" x="342" y="72">before any work starts</text>
+        <line class="ln" x1="582" y1="59" x2="628" y2="59"/>
+        <rect class="box plain" x="630" y="34" width="260" height="50" rx="6"/><text class="s" x="642" y="55" style="fill:var(--fg)">Fewer disputes</text><text class="s" x="642" y="72">pay only for accepted work</text>
+
+        <rect class="box partial" x="10" y="100" width="270" height="50" rx="6"/><text class="t" x="22" y="121">Cost ceiling + stop-the-line</text><text class="s" x="22" y="138">estimate today; real cost is E11</text>
+        <line class="ln" x1="282" y1="125" x2="328" y2="125"/>
+        <rect class="box plain" x="330" y="100" width="250" height="50" rx="6"/><text class="s" x="342" y="121" style="fill:var(--fg)">Spend is capped at the ceiling</text><text class="s" x="342" y="138">can overshoot by about one turn</text>
+        <line class="ln" x1="582" y1="125" x2="628" y2="125"/>
+        <rect class="box plain" x="630" y="100" width="260" height="50" rx="6"/><text class="s" x="642" y="121" style="fill:var(--fg)">Predictable margin</text><text class="s" x="642" y="138">no surprise bill</text>
+
+        <rect class="box built" x="10" y="166" width="270" height="50" rx="6"/><text class="t" x="22" y="187">Independent gate</text><text class="s" x="22" y="204">the agent cannot edit it</text>
+        <line class="ln" x1="282" y1="191" x2="328" y2="191"/>
+        <rect class="box plain" x="330" y="166" width="250" height="50" rx="6"/><text class="s" x="342" y="187" style="fill:var(--fg)">A pass or fail anyone can re-run</text><text class="s" x="342" y="204">not the agent's own opinion</text>
+        <line class="ln" x1="582" y1="191" x2="628" y2="191"/>
+        <rect class="box plain" x="630" y="166" width="260" height="50" rx="6"/><text class="s" x="642" y="187" style="fill:var(--fg)">Trust without reading</text><text class="s" x="642" y="204">every diff</text>
+
+        <rect class="box built" x="10" y="232" width="270" height="50" rx="6"/><text class="t" x="22" y="253">Harness policy</text><text class="s" x="22" y="270">Cedar on every tool call</text>
+        <line class="ln" x1="282" y1="257" x2="328" y2="257"/>
+        <rect class="box plain" x="330" y="232" width="250" height="50" rx="6"/><text class="s" x="342" y="253" style="fill:var(--fg)">One rule set: secrets denied;</text><text class="s" x="342" y="270">CI, spec, policy need a human</text>
+        <line class="ln" x1="582" y1="257" x2="628" y2="257"/>
+        <rect class="box plain" x="630" y="232" width="260" height="50" rx="6"/><text class="s" x="642" y="253" style="fill:var(--fg)">Safer autonomy</text><text class="s" x="642" y="270">faster security sign-off</text>
+
+        <rect class="box partial" x="10" y="298" width="270" height="50" rx="6"/><text class="t" x="22" y="319">Context packs + write-back</text><text class="s" x="22" y="336">listed, not injected; write-back E3</text>
+        <line class="lp" x1="282" y1="323" x2="328" y2="323"/>
+        <rect class="box plain" x="330" y="298" width="250" height="50" rx="6"/><text class="s" x="342" y="319" style="fill:var(--fg)">Later orders start with what</text><text class="s" x="342" y="336">earlier ones learned</text>
+        <line class="lp" x1="582" y1="323" x2="628" y2="323"/>
+        <rect class="box plain" x="630" y="298" width="260" height="50" rx="6"/><text class="s" x="642" y="319" style="fill:var(--fg)">Cost per outcome falls</text><text class="s" x="642" y="336">as packs improve</text>
+
+        <rect class="box partial" x="10" y="364" width="270" height="50" rx="6"/><text class="t" x="22" y="385">Receipt + provenance</text><text class="s" x="22" y="402">audit files; signing not built</text>
+        <line class="ln" x1="282" y1="389" x2="328" y2="389"/>
+        <rect class="box plain" x="330" y="364" width="250" height="50" rx="6"/><text class="s" x="342" y="385" style="fill:var(--fg)">Proof arrives without</text><text class="s" x="342" y="402">being asked for</text>
+        <line class="ln" x1="582" y1="389" x2="628" y2="389"/>
+        <rect class="box plain" x="630" y="364" width="260" height="50" rx="6"/><text class="s" x="642" y="385" style="fill:var(--fg)">Audit and warranty evidence</text><text class="s" x="642" y="402">on demand</text>
+      </svg>
+      </div>
+      <figcaption>Dashed arrows mark a link that depends on something not yet built. The right column is what the vision doc argues for; it needs interviews and real orders before anyone should quote it.</figcaption>
+    </figure>
+    <p style="margin-top:14px">Where the value is captured, per <code>docs/vision.md</code>: the spec, local runtime, CLI, cost tracking, harness policy and acceptance testing are free forever. Paid is Loom Cloud (shared state, SSO, audit retention, hosted runners), support, and a marketplace revenue share on templates and policy packs. The design choice that follows is that single-maker value has to stand on the free local runtime.</p>
+  </section>
+
+  <!-- 4 PATTERNS -->
+  <section>
+    <h2>6. The AI engineering patterns, built in</h2>
+    <p>Context engineering, harness engineering, loop engineering and an AI-driven SDLC are usually practised as habits. Loom turns each into a file in git that a runtime can check, and the Outcome Order is the one unit all four act on. In common usage context engineering sits inside the harness, and loop engineering is still an emerging term; Loom lists them separately because each has its own file. AWS's AI-DLC is the closest prior art for an AI-driven SDLC, and Loom adds stations, orders and acceptance on top. Radar placements below are Thoughtworks' view, one vendor's opinion, as summarized in <code>docs/research/</code>.</p>
+    <figure>
+      <div class="scroll">
+      <svg viewBox="0 0 900 520" role="img" aria-label="Matrix of the loom-core factory. Seven stations (plan, design, build, inspect, package, release, service) show who works, what the human decides, and which gates apply. Beneath, five horizontal layers span all stations: context engineering, harness engineering, loop engineering, tokens and economics, and meeting templates.">
+        <text class="h" x="10" y="22">THE LOOM-CORE FACTORY: STATIONS ACROSS, PATTERNS UNDERNEATH</text>
+
+        <rect class="box plain" x="150" y="34" width="104" height="34" rx="6"/><text class="t" x="202" y="56" text-anchor="middle">Plan</text>
+        <rect class="box plain" x="256" y="34" width="104" height="34" rx="6"/><text class="t" x="308" y="56" text-anchor="middle">Design</text>
+        <rect class="box plain" x="362" y="34" width="104" height="34" rx="6"/><text class="t" x="414" y="56" text-anchor="middle">Build</text>
+        <rect class="box plain" x="468" y="34" width="104" height="34" rx="6"/><text class="t" x="520" y="56" text-anchor="middle">Inspect</text>
+        <rect class="box plain" x="574" y="34" width="104" height="34" rx="6"/><text class="t" x="626" y="56" text-anchor="middle">Package</text>
+        <rect class="box plain" x="680" y="34" width="104" height="34" rx="6"/><text class="t" x="732" y="56" text-anchor="middle">Release</text>
+        <rect class="box plain" x="786" y="34" width="104" height="34" rx="6"/><text class="t" x="838" y="56" text-anchor="middle">Service</text>
+
+        <text class="t" x="10" y="98">Who works</text><text class="s" x="10" y="113">agents do the work</text>
+        <rect class="box built" x="150" y="78" width="104" height="44" rx="6"/><text class="t" x="202" y="97" text-anchor="middle">planner</text><text class="s" x="202" y="112" text-anchor="middle">agent</text>
+        <rect class="box built" x="256" y="78" width="104" height="44" rx="6"/><text class="t" x="308" y="97" text-anchor="middle">spec-author</text><text class="s" x="308" y="112" text-anchor="middle">agent</text>
+        <rect class="box built" x="362" y="78" width="104" height="44" rx="6"/><text class="t" x="414" y="97" text-anchor="middle">builder</text><text class="s" x="414" y="112" text-anchor="middle">agent</text>
+        <rect class="box built" x="468" y="78" width="104" height="44" rx="6"/><text class="t" x="520" y="97" text-anchor="middle">inspector</text><text class="s" x="520" y="112" text-anchor="middle">agent, read-only</text>
+        <rect class="box built" x="574" y="78" width="104" height="44" rx="6"/><text class="t" x="626" y="97" text-anchor="middle">packager</text><text class="s" x="626" y="112" text-anchor="middle">agent</text>
+        <rect class="box plain" x="680" y="78" width="104" height="44" rx="6"/><text class="t" x="732" y="97" text-anchor="middle">maintainer</text><text class="s" x="732" y="112" text-anchor="middle">human</text>
+        <rect class="box plain" x="786" y="78" width="104" height="44" rx="6"/><text class="t" x="838" y="97" text-anchor="middle">maintainer</text><text class="s" x="838" y="112" text-anchor="middle">human</text>
+
+        <text class="t" x="10" y="150">Human decides</text><text class="s" x="10" y="165">approvals stay human</text>
+        <rect class="box plain" x="150" y="130" width="104" height="44" rx="6"/><text class="b" x="202" y="149" text-anchor="middle">marks order</text><text class="b" x="202" y="164" text-anchor="middle">ready</text>
+        <rect class="box plain" x="256" y="130" width="104" height="44" rx="6"/><text class="b" x="308" y="149" text-anchor="middle">approves</text><text class="b" x="308" y="164" text-anchor="middle">spec/ writes</text>
+        <rect class="box plain" x="362" y="130" width="104" height="44" rx="6"/><text class="b" x="414" y="149" text-anchor="middle">approves push,</text><text class="b" x="414" y="164" text-anchor="middle">new deps</text>
+        <rect class="box plain" x="468" y="130" width="104" height="44" rx="6"/><text class="b" x="520" y="149" text-anchor="middle">accepts or</text><text class="b" x="520" y="164" text-anchor="middle">returns</text>
+        <rect class="box plain" x="574" y="130" width="104" height="44" rx="6"/><text class="b" x="626" y="157" text-anchor="middle">none listed</text>
+        <rect class="box plain" x="680" y="130" width="104" height="44" rx="6"/><text class="b" x="732" y="149" text-anchor="middle">tags and</text><text class="b" x="732" y="164" text-anchor="middle">releases</text>
+        <rect class="box plain" x="786" y="130" width="104" height="44" rx="6"/><text class="b" x="838" y="149" text-anchor="middle">returns and</text><text class="b" x="838" y="164" text-anchor="middle">warranty</text>
+
+        <text class="t" x="10" y="214">Gates</text><text class="s" x="10" y="229">outside the agent's</text><text class="s" x="10" y="242">write scope</text>
+        <rect class="box built" x="150" y="182" width="104" height="70" rx="6"/><text class="s" x="202" y="213" text-anchor="middle">wip-limit</text>
+        <rect class="box built" x="256" y="182" width="104" height="70" rx="6"/><text class="s" x="308" y="200" text-anchor="middle">schema-validity</text><text class="s" x="308" y="214" text-anchor="middle">examples</text><text class="s" x="308" y="228" text-anchor="middle">human review</text>
+        <rect class="box built" x="362" y="182" width="104" height="70" rx="6"/><text class="s" x="414" y="206" text-anchor="middle">factory-yaml</text><text class="s" x="414" y="221" text-anchor="middle">frontmatter</text>
+        <rect class="box built" x="468" y="182" width="104" height="70" rx="6"/><text class="s" x="520" y="200" text-anchor="middle">acceptance-test</text><text class="s" x="520" y="214" text-anchor="middle">cost-note</text><text class="s" x="520" y="228" text-anchor="middle">+ 2 lint gates</text>
+        <rect class="box built" x="574" y="182" width="104" height="70" rx="6"/><text class="s" x="626" y="213" text-anchor="middle">cost-note</text>
+        <rect class="box built" x="680" y="182" width="104" height="70" rx="6"/><text class="s" x="732" y="206" text-anchor="middle">human review,</text><text class="s" x="732" y="221" text-anchor="middle">spec + policy</text>
+        <rect class="box plain" x="786" y="182" width="104" height="70" rx="6"/><text class="s" x="838" y="213" text-anchor="middle">none listed</text>
+
+        <line class="rule" x1="10" y1="262" x2="890" y2="262"/>
+
+        <text class="t" x="10" y="292">Context</text><text class="s" x="10" y="307">engineering</text>
+        <rect class="box partial" x="150" y="272" width="740" height="44" rx="6"/>
+        <text class="b" x="162" y="290">Context Packs: versioned and owned, with scores. Each phase lists the packs in its bill of context.</text>
+        <text class="s" x="162" y="306">Plan lists two packs. The runtime checks they exist but does not inject them. Scoring is manual; write-back is E3.</text>
+
+        <text class="t" x="10" y="340">Harness</text><text class="s" x="10" y="355">engineering</text>
+        <rect class="box built" x="150" y="320" width="740" height="44" rx="6"/>
+        <text class="b" x="162" y="338">harness.yaml: default deny, network off, a budget per run. Per-role write scopes are advisory comments.</text>
+        <text class="s" x="162" y="354">Asks a human for spec/, policy, .github, releases, pushes, overruns. Cedar hook covers loom run only; loom-core uses settings.</text>
+
+        <text class="t" x="10" y="388">Loop</text><text class="s" x="10" y="403">engineering</text>
+        <rect class="box built" x="150" y="368" width="740" height="44" rx="6"/>
+        <text class="b" x="162" y="386">Loop contract per station: plan, act, critique, improve, with exit gates and a budget (build-feature: 3 iterations).</text>
+        <text class="s" x="162" y="402">On failure the loop escalates to the maintainer. Metrics: first-pass yield, iterations, cost per accepted outcome.</text>
+
+        <text class="t" x="10" y="436">Tokens and</text><text class="s" x="10" y="451">economics</text>
+        <rect class="box partial" x="150" y="416" width="740" height="44" rx="6"/>
+        <text class="b" x="162" y="434">Cost ceiling per order, an ESTIMATE recorded per phase, over the ceiling stops the line.</text>
+        <text class="s" x="162" y="450">Cost per accepted outcome joins cost events to acceptance. E1, E2 and E11 make the numbers real.</text>
+
+        <text class="t" x="10" y="484">Meeting</text><text class="s" x="10" y="499">templates</text>
+        <rect class="box planned" x="150" y="464" width="740" height="44" rx="6"/>
+        <text class="b" x="162" y="482">A decision becomes an order, and outcomes write back into packs.</text>
+        <text class="e" x="162" y="498">records are manual until the runtime exists</text>
+      </svg>
+      </div>
+      <figcaption>Stations, work centers and gates are read from <code>factories/loom-core/factory.yaml</code>, and the layers from <code>policy/harness.yaml</code> and <code>loops/build-feature.yaml</code>. This is the factory that builds Loom. The v0.1 runtime ships a single <code>manual-lite</code> template and runs the plan, act, critique, improve loop for Claude Code only.</figcaption>
+    </figure>
+
+    <div class="cards">
+      <article class="card">
+        <h3>Context engineering</h3>
+        <dl>
+          <dt>In Loom</dt><dd>Context Packs with an owner, quality score, freshness and write-back mode. A bill of context lists what an order may read. Token budgets exist in the schema only.</dd>
+          <dt>Lives in</dt><dd><code>factories/*/context/</code> and <code>context-pack.schema.json</code>.</dd>
+          <dt>Sets it apart</dt><dd>Context is judged by the defect rate of work built from it, not by whether someone wrote it.</dd>
+        </dl>
+        <div class="gap"><b>Today:</b> the runtime checks listed packs exist but does not inject them. Scoring (<code>/context-score</code>) is manual, though the API shows scores and staleness. <b>Next:</b> E3, E4, E12, T6.</div>
+      </article>
+      <article class="card">
+        <h3>Harness engineering</h3>
+        <dl>
+          <dt>In Loom</dt><dd>A policy file with default deny and rules for read, write, shell, push, network and spend, checked on each tool call in <code>loom run</code> workspaces, plus a gate runner the agent cannot edit.</dd>
+          <dt>Lives in</dt><dd><code>policy/harness.yaml</code>, <code>policy/gates.yaml</code> and the PreToolUse hook.</dd>
+          <dt>Sets it apart</dt><dd>One policy meant to span agent vendors, with verification outside the agent's write scope.</dd>
+        </dl>
+        <div class="gap"><b>Today:</b> Claude Code only; real probes blocked a <code>.env</code> read and a <code>.github/</code> write. <b>Next:</b> E6, E8, E9, T8.</div>
+      </article>
+      <article class="card">
+        <h3>Loop engineering</h3>
+        <dl>
+          <dt>In Loom</dt><dd>A loop contract names phases, actors, context per phase, exit gates, a budget, escalation and metrics.</dd>
+          <dt>Lives in</dt><dd><code>loops/build-feature.yaml</code> and <code>loop-contract.schema.json</code>.</dd>
+          <dt>Sets it apart</dt><dd>A loop knows when to stop and when to escalate, and is measured on yield and cost per accepted outcome.</dd>
+        </dl>
+        <div class="gap"><b>Today:</b> plan, act, critique, improve runs, but the critique once accepted a trivial file. <b>Next:</b> E7, T5, E5, T7.</div>
+      </article>
+      <article class="card">
+        <h3>AI-driven SDLC</h3>
+        <dl>
+          <dt>In Loom</dt><dd>Stations (plan, design, build, inspect, package, release, service) staffed by agents and humans. Agents do the work; humans own approvals.</dd>
+          <dt>Lives in</dt><dd><code>factory.yaml</code> stations and work centers.</dd>
+          <dt>Sets it apart</dt><dd>The SDLC is run as an order flow with acceptance and price, not as a chain of tools.</dd>
+        </dl>
+        <div class="gap"><b>Today:</b> loom-core uses six Claude Code agents and one human. <b>Next:</b> E9, E10, E13, T9.</div>
+      </article>
+    </div>
+
+    <figure style="margin-top:28px">
+      <div class="scroll">
+      <svg viewBox="0 0 900 340" role="img" aria-label="The six-rung verification ladder from whitepaper 02 with v0.1 status. Policy is built; permissions and human review are partial; diff checks, mutation testing and the signed receipt are not built.">
+        <text class="h" x="10" y="16">VERIFICATION LADDER (WHITEPAPER 02), AND WHERE V0.1 STANDS</text>
+        <text class="t" x="10" y="58">1 Permissions</text>
+        <rect class="box partial" x="170" y="34" width="720" height="40" rx="6"/><text class="b" x="182" y="51">Tests, fixtures, CI and the verifier are read-only to the agent</text><text class="s" x="182" y="66">hook protects policy, orders, audit and .git; .github asks; tests only if a deny rule is added</text>
+        <text class="t" x="10" y="104">2 Policy</text>
+        <rect class="box built" x="170" y="80" width="720" height="40" rx="6"/><text class="b" x="182" y="97">Deny or ask before high-risk actions; default-deny writes</text><text class="s" x="182" y="112">harness.yaml defaults to deny; the slice that bounds writes is the pre-flight manifest, E19</text>
+        <text class="t" x="10" y="150">3 Diff and AST</text>
+        <rect class="box planned" x="170" y="126" width="720" height="40" rx="6"/><text class="b" x="182" y="143">No deleted or weakened assertions, skips, snapshot rewrites or mock substitution</text><text class="e" x="182" y="158">not built</text>
+        <text class="t" x="10" y="196">4 Mutation, coverage</text>
+        <rect class="box planned" x="170" y="172" width="720" height="40" rx="6"/><text class="b" x="182" y="189">Mutation testing on changed lines; coverage delta; flaky tests quarantined</text><text class="e" x="182" y="204">not built; T5 is the seed</text>
+        <text class="t" x="10" y="242">5 Human review</text>
+        <rect class="box partial" x="170" y="218" width="720" height="40" rx="6"/><text class="b" x="182" y="235">Risk, residual evidence, and any order amendment signed by the buyer</text><text class="s" x="182" y="250">a human accepts today; review tiers are E16; amendments are not built</text>
+        <text class="t" x="10" y="288">6 Signed receipt</text>
+        <rect class="box planned" x="170" y="264" width="720" height="40" rx="6"/><text class="b" x="182" y="281">Order version, acceptance hash, artifact digest, verifier version, signer</text><text class="e" x="182" y="296">not built; T1</text>
+        <text class="s" x="450" y="328" text-anchor="middle">The verifier sits outside the agent's write boundary. CI is the backstop, not the boundary.</text>
+      </svg>
+      </div>
+      <figcaption>A PR header that says "0 assertions weakened" is self-reported unless a trusted verifier produced it. The trust comes from the boundary, not the badge. In run 2 the project's own policy added a rule denying writes to <code>test/</code>, which is rung 1 done by configuration, not by default.</figcaption>
+    </figure>
+
+    <h3 style="margin-top:28px">Other patterns worth naming</h3>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Pattern</th><th>How Loom treats it</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td class="cap">Spec-driven development</td><td>The acceptance test and the JSON Schemas come first; an order is not ready without a test.</td><td><span class="tag designed">Designed</span></td></tr>
+          <tr><td class="cap">Evals as gates</td><td>Verification gates are the evals: deterministic checks first, an inspector verdict for what tests cannot judge. T5 checks the gate itself, as mutation testing does for tests.</td><td><span class="tag designed">Designed</span></td></tr>
+          <tr><td class="cap">Agent memory</td><td>Treated as a reviewed read model (E4) and write-back PRs (E3), not a store the agent edits on its own.</td><td><span class="tag new">Proposed</span></td></tr>
+          <tr><td class="cap">Human in the loop</td><td>The <code>ask</code> effect in harness policy sends spec, policy, CI, releases, pushes and overruns to a person.</td><td><span class="tag designed">Works for Claude Code</span></td></tr>
+          <tr><td class="cap">Tool and agent interop</td><td>Adapters should be MCP servers or clients; A2A (v1.0, under the Linux Foundation) only when agents on different stacks must hand off work.</td><td><span class="tag designed">Designed</span></td></tr>
+          <tr><td class="cap">Observability</td><td>Cost events exported as OpenTelemetry GenAI data, with Loom's own records kept as the source of truth. The conventions are still in Development status and moved to a separate repo in 2026, so pin a commit or tag.</td><td><span class="tag designed">Designed</span></td></tr>
+          <tr><td class="cap">Pre-flight before spend</td><td>Four hard checks before any token: the acceptance test is executable, context resolves, price covers the ceiling and a warranty reserve, and risk is classified. The output is a slice manifest of the files, packs, tests and budget the run may use (whitepaper 02, E19).</td><td><span class="tag designed">Designed</span> <span class="tag part">WIP, cost and pack checks only</span></td></tr>
+          <tr><td class="cap">Harness quality evaluation (Radar: Assess)</td><td>A golden set rerun on every harness change, with tests for deterministic guardrails and evals for non-deterministic parts (T13, E15).</td><td><span class="tag designed">Proposed</span></td></tr>
+          <tr><td class="cap">Risk-tiered oversight (Radar: Trial)</td><td>Review depth by zone so approvals are not theater, which the Radar puts in Caution (T14, E16).</td><td><span class="tag designed">Proposed</span></td></tr>
+          <tr><td class="cap">Progressive context disclosure (Radar: Adopt)</td><td>Load context per station, record what was actually used (E17), and profile before compressing, since naive compression can break prompt caching.</td><td><span class="tag designed">Proposed</span></td></tr>
+          <tr><td class="cap">Instruction bloat (Radar: Caution)</td><td>Pack scoring should reward deletion and flag contradiction and staleness, and turn instructions into deterministic checks where possible.</td><td><span class="tag designed">Proposed</span></td></tr>
+          <tr><td class="cap">Model choice per station</td><td>Route by risk, competence and cost, and say on the receipt when a cheaper model ran. No silent downgrade (E18).</td><td><span class="tag designed">Proposed</span></td></tr>
+          <tr><td class="cap">Self-improving harness (Radar: Trial)</td><td>Write-back that edits packs or loops needs an eval result, a provenance record and a rollback path, and a human merges.</td><td><span class="tag designed">Proposed</span></td></tr>
+          <tr><td class="cap">Agent sandboxing (Radar: Adopt)</td><td>Default-deny and network off are in the policy; they are enforced through the hook for Claude Code runs only.</td><td><span class="tag part">Partial</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- LIMITS -->
+  <section>
+    <h2>7. Objections, limits and what to measure</h2>
+    <p>The questions a skeptical buyer would ask first, answered with what exists today.</p>
+    <dl class="qa">
+      <div><dt>What if the agent writes a weak acceptance test?</dt><dd>Today a person writes or approves the test when the order is filed, and the gate is only as strong as that test. The first real run showed the critique step accepting a trivial file. T5, the seeded-defect check, is the proposed guard and is not built.</dd></div>
+      <div><dt>Is it really vendor-neutral?</dt><dd>Not yet. Enforcement exists for Claude Code only. Other CLI agents can run through the command executor without enforcement. A second enforced agent (E9) is what would make the claim true.</dd></div>
+      <div><dt>Why files in git instead of my tracker and CI?</dt><dd>Files can be diffed, reviewed and exported, and nothing needs a server. The cost is that there is no tracker or CI integration yet (E10), so orders sit beside your tools, not inside them.</dd></div>
+      <div><dt>What happens if the harness is misconfigured?</dt><dd>The policy defaults to deny, a run without a policy does not start, and the hook fails closed. A wrong allow rule is still a wrong allow rule, and the live probes so far covered only a <code>.env</code> read and a <code>.github/</code> write.</dd></div>
+      <div><dt>Do platform leads actually want a cross-vendor harness?</dt><dd>Unknown. The research behind this is desk-level with no interviews. Its pivot rule says to drop cross-vendor harness policy as a headline, and keep it as a spec feature, if most platform and security leads say vendor-native controls suffice. The proposed test is five or more interviews.</dd></div>
+      <div><dt>Isn't this another heavy platform?</dt><dd>The Radar's advice for an enterprise harness is to keep it thin and federated and to share assets through open standards. Loom's design is files in git plus adapters to tools you already use, and it does not build an agent, a gateway or a billing system. Whether that holds as the runtime grows is untested, and the docs themselves warn about documentation sprawl.</dd></div>
+      <div><dt>Who is liable under the warranty?</dt><dd>Undefined. Warranty is a field on the order (days and remedy). The factory is not accepting paid orders, so there are no terms and no billing.</dd></div>
+    </dl>
+    <div class="measure">
+      <strong>What would prove it.</strong> First-pass yield, cost per accepted outcome, return rate after acceptance, and time from filing an order to the first accepted one. Add gate escape rate: defects found after a gate passed. The loop contract already names yield, iterations and cost per accepted outcome; escape rate and time to first accepted order are my additions, not in the docs.
+    </div>
+
+    <h3 style="margin-top:28px;font-size:17px">The whitepaper's five tests, scored against v0.1</h3>
+    <p>Whitepaper 01 lists five tests that would change the authors' mind. Scored against what the runtime does today:</p>
+    <div class="tbl">
+      <table class="plain-t">
+        <thead><tr><th>Test</th><th>Today</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td class="cap">The receipt is sufficient</td><td><span class="tag new">Untested</span></td><td>No buyer has accepted from a receipt, and the receipt lacks an acceptance hash, artifact digest and provenance.</td></tr>
+          <tr><td class="cap">The receipt is independent</td><td><span class="tag new">Not met</span></td><td>It is one unsigned line with a self-declared signer. A third party cannot verify it from exported files.</td></tr>
+          <tr><td class="cap">The ceiling is real</td><td><span class="tag part">Partly</span></td><td>Each phase is capped to the money left, but a phase can overshoot by about a turn, and cost is an estimate.</td></tr>
+          <tr><td class="cap">The warranty is exercised</td><td><span class="tag new">Not testable</span></td><td>Warranty is a field. There is no billing, rework or credit path.</td></tr>
+          <tr><td class="cap">The contract is portable</td><td><span class="tag new">Not met</span></td><td>One agent is enforced. The command executor can run others, but their evidence is not comparable yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note" style="margin-top:10px">The whitepaper's own reading: if the first two fail, Loom is a dashboard; if the third fails, a spending monitor; if the fourth, a contract in name only; if the fifth, a wrapper around one vendor.</p>
+  </section>
+</main>
+</body>
+</html>
