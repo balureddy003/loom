@@ -413,6 +413,8 @@ sequenceDiagram
 
 The receipt is not a UI summary. It is the projection a buyer can verify: order version, acceptance-test hash, artifact digest, cost actuals, signer, and warranty terms.
 
+> **Today:** this is the target. The runtime writes a receipt line with the order, cost estimate, a self-declared signer and the latest run, and nothing is hashed or signed. See [design.md](design.md#5-receipt-anatomy).
+
 ## 9. Security and trust model
 
 - **Threat stance**: agents are untrusted code with good intentions. Loom assumes prompt injection will happen via context sources, tickets, and transcripts, and limits blast radius rather than relying on detection.
@@ -450,6 +452,8 @@ flowchart TB
 ```
 
 If the agent can edit the test, the verifier, the CI workflow, the test config, the fixtures, or the policy, the gate is advisory rather than binding. The write boundary is the control; the CI check is the backstop.
+
+> **Today:** partly built. The Claude Code adapter denies agent writes to the factory's `policy/`, `orders/` and `audit/` folders and to `.git`, and makes plan and critique read-only; the gate runner is the engine's own process, not a separate verifier. Acceptance tests, fixtures, test config and CI files are not frozen at acceptance, and there is no "signed evidence" or mutation step. See [design.md](design.md#4-test-integrity-is-contract-integrity).
 
 ## 10. Extensibility and versioning
 

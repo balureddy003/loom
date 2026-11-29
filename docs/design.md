@@ -1,6 +1,6 @@
 # Design: the exception-driven factory
 
-Status: draft v0.1. This is the experience and control design for an AI-native factory. It complements [ux.md](ux.md) (surface inventory), [architecture.md](architecture.md) (system boundaries), and the whitepapers in [whitepapers/](whitepapers/README.md).
+Status: draft v0.1. This is the experience and control design for an AI-native factory. It describes the **target**; a **Today** note after a section says what the runtime does now (runtime as of PR #20; Loom is pre-alpha, and a mechanism with no Today note is not built). It complements [ux.md](ux.md) (surface inventory), [architecture.md](architecture.md) (system boundaries), and the whitepapers in [whitepapers/](whitepapers/README.md).
 
 ## Design thesis
 
@@ -86,6 +86,8 @@ Rules:
 4. **The failure packet is carried into the next prompt.** A logged critique that is not in the next attempt is not a feedback loop.
 5. **Every retry is an event.** Attempt, cost, hypothesis, changed files and stop reason are recorded.
 
+**Today:** rule 4 is built in part: a failing gate's output and the last critique are handed to the next improve or act phase. Rule 1 is partial: cost is recorded after each phase as an estimate, and the Claude Code adapter caps each phase to what is left under the order's ceiling (a phase can overshoot by about one turn). Rules 2, 3 and 5 are not built: there are no risk classes, the loop stops only at its iteration limit or a cost, policy or phase failure (not on a repeated failure), and per-retry events with a hypothesis and changed files are not recorded. A step per phase is recorded in the run record.
+
 ## 4. Test integrity is contract integrity
 
 The verifier must be outside the agent's write boundary. The acceptance test is part of the order; changing it is an order amendment, not a CI exception.
@@ -105,6 +107,8 @@ What the agent may not write: acceptance tests, test fixtures, test-runner confi
 
 If the agent can edit any of those, the gate is advisory. CI is the backstop, not the boundary.
 
+**Today:** only rungs 1 and 2 exist, and only in part. The Claude Code adapter denies agent writes to the factory's `policy/`, `orders/` and `audit/` folders and to `.git`, makes the plan and critique phases read-only, and asks a human before writes to `.github/`, `.claude/` and lockfiles. Acceptance tests, fixtures and test-runner config are **not** protected, so a gate that runs them is still advisory against an agent that can edit them. There is no diff or AST check, no mutation testing, and no immutable test hashes (rungs 3 and 4). Human review is a manual `loom state <id> accepted` (rung 5).
+
 ## 5. Receipt anatomy
 
 | Field | Why it exists |
@@ -119,6 +123,8 @@ If the agent can edit any of those, the gate is advisory. CI is the backstop, no
 | SLA and warranty terms | Proves the recourse |
 
 A green PR is not a receipt. A receipt is independently verifiable, exportable, and survives the repository.
+
+**Today:** the receipt (`audit/receipts.ndjson`) records the order id and title, who accepted it and when, cost units and whether they are an estimate, the ceiling, and the latest run (outcome, gates, file). The signer is **self-declared**; nothing is signed or hashed, and there is no acceptance-test hash, artifact digest, verifier version, model version or SLA and warranty terms in it. It is an audit line in a file you control, not an independently verifiable artifact.
 
 ## 6. Interaction rules
 
