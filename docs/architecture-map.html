@@ -145,7 +145,7 @@ ol.order li { margin-bottom: 4px; }
   <header>
     <div class="eyebrow">Loom · pre-alpha v0.1</div>
     <h1>Loom Architecture Map</h1>
-    <p class="lead">What Loom is today, how one order moves through it, and every capability proposed on top, each tagged E1 to E19 so the diagrams and the table at the end refer to the same things. E14 to E19 were added after reading whitepapers 01 and 02 and the research notes in <code>docs/</code>.</p>
+    <p class="lead">What Loom is today, how one order moves through it, and every capability proposed on top, each tagged E1 to E19 so the diagrams and the table at the end refer to the same things. Section 6 lists the technology stack. E14 to E19 were added after reading whitepapers 01 and 02 and the research notes in <code>docs/</code>.</p>
     <div class="key" aria-label="Legend">
       <span><i class="sw built"></i>Built in v0.1</span>
       <span><i class="sw partial"></i>Partial, estimated or unverified</span>
@@ -436,6 +436,75 @@ ol.order li { margin-bottom: 4px; }
       </div>
       <figcaption>Left, history piles up in the log and the packs only change if a person edits them. Right, accepting an order produces a reviewable proposal to the pack and feeds an index the next planner can search. The merge stays human, so memory still changes only through review.</figcaption>
     </figure>
+  </section>
+
+  <!-- TECH -->
+  <section>
+    <h2>6. Technology stack</h2>
+    <p>What the runtime is built with today, read from <code>runtime/package.json</code>, and the libraries proposed in <code>docs/engine-libraries.md</code> that are not adopted yet.</p>
+    <figure>
+      <div class="scroll">
+      <svg viewBox="0 0 900 470" role="img" aria-label="Technology stack in six layers. Entry: commander CLI, Fastify local API, MCP SDK server and a vanilla TypeScript floor UI. Engine: xstate, hookable, Cedar and execa. Spec and files: Ajv with JSON Schema 2020-12, YAML, NDJSON audit and plain files in git. Agents: Claude Code and any CLI agent are built; Codex, Cursor and GitHub adapters are not. Build and ship: Node, TypeScript, vitest, Playwright, GitHub Actions and npm. Proposed libraries: pino, Fastify hardening plugins, OpenTelemetry and in-toto.">
+        <text class="h" x="10" y="22">TECHNOLOGY STACK</text>
+        <text class="t" x="10" y="60">Entry</text><text class="s" x="10" y="76">how people and tools reach it</text>
+        <rect class="box built" x="150" y="40" width="170" height="46" rx="6"/><text class="t" x="235" y="59" text-anchor="middle">CLI</text><text class="s" x="235" y="75" text-anchor="middle">commander 15</text>
+        <rect class="box built" x="340" y="40" width="170" height="46" rx="6"/><text class="t" x="425" y="59" text-anchor="middle">Local API</text><text class="s" x="425" y="75" text-anchor="middle">Fastify 5, OpenAPI schemas</text>
+        <rect class="box built" x="530" y="40" width="170" height="46" rx="6"/><text class="t" x="615" y="59" text-anchor="middle">MCP server</text><text class="s" x="615" y="75" text-anchor="middle">@modelcontextprotocol/sdk</text>
+        <rect class="box built" x="720" y="40" width="170" height="46" rx="6"/><text class="t" x="805" y="59" text-anchor="middle">Floor UI</text><text class="s" x="805" y="75" text-anchor="middle">vanilla TypeScript</text>
+        <text class="t" x="10" y="128">Engine</text><text class="s" x="10" y="144">runs and checks the work</text>
+        <rect class="box built" x="150" y="108" width="170" height="46" rx="6"/><text class="t" x="235" y="127" text-anchor="middle">State machines</text><text class="s" x="235" y="143" text-anchor="middle">xstate 5</text>
+        <rect class="box built" x="340" y="108" width="170" height="46" rx="6"/><text class="t" x="425" y="127" text-anchor="middle">Plugins and hooks</text><text class="s" x="425" y="143" text-anchor="middle">hookable 6</text>
+        <rect class="box built" x="530" y="108" width="170" height="46" rx="6"/><text class="t" x="615" y="127" text-anchor="middle">Policy engine</text><text class="s" x="615" y="143" text-anchor="middle">Cedar (cedar-wasm 4)</text>
+        <rect class="box built" x="720" y="108" width="170" height="46" rx="6"/><text class="t" x="805" y="127" text-anchor="middle">Commands and gates</text><text class="s" x="805" y="143" text-anchor="middle">execa 10</text>
+        <text class="t" x="10" y="196">Spec and files</text><text class="s" x="10" y="212">the contract and the store</text>
+        <rect class="box built" x="150" y="176" width="170" height="46" rx="6"/><text class="t" x="235" y="195" text-anchor="middle">Validation</text><text class="s" x="235" y="211" text-anchor="middle">Ajv 8, JSON Schema 2020-12</text>
+        <rect class="box built" x="340" y="176" width="170" height="46" rx="6"/><text class="t" x="425" y="195" text-anchor="middle">Documents</text><text class="s" x="425" y="211" text-anchor="middle">YAML (yaml 2)</text>
+        <rect class="box built" x="530" y="176" width="170" height="46" rx="6"/><text class="t" x="615" y="195" text-anchor="middle">Audit and writes</text><text class="s" x="615" y="211" text-anchor="middle">NDJSON, write-file-atomic</text>
+        <rect class="box built" x="720" y="176" width="170" height="46" rx="6"/><text class="t" x="805" y="195" text-anchor="middle">Store</text><text class="s" x="805" y="211" text-anchor="middle">plain files in git</text>
+        <text class="t" x="10" y="264">Agents</text><text class="s" x="10" y="280">who does the work</text>
+        <rect class="box built" x="150" y="244" width="170" height="46" rx="6"/><text class="t" x="235" y="263" text-anchor="middle">Claude Code</text><text class="s" x="235" y="279" text-anchor="middle">CLI, your own login</text>
+        <rect class="box built" x="340" y="244" width="170" height="46" rx="6"/><text class="t" x="425" y="263" text-anchor="middle">Any CLI agent</text><text class="s" x="425" y="279" text-anchor="middle">command executor, unenforced</text>
+        <rect class="box planned" x="530" y="244" width="170" height="46" rx="6"/><text class="t" x="615" y="263" text-anchor="middle">Codex, Cursor</text><text class="e" x="615" y="279" text-anchor="middle">E9 · adapters not built</text>
+        <rect class="box planned" x="720" y="244" width="170" height="46" rx="6"/><text class="t" x="805" y="263" text-anchor="middle">GitHub</text><text class="e" x="805" y="279" text-anchor="middle">E10 · adapter not built</text>
+        <text class="t" x="10" y="332">Build, test, ship</text><text class="s" x="10" y="348">toolchain</text>
+        <rect class="box built" x="150" y="312" width="170" height="46" rx="6"/><text class="t" x="235" y="331" text-anchor="middle">Runtime</text><text class="s" x="235" y="347" text-anchor="middle">Node 22.12+, ESM</text>
+        <rect class="box built" x="340" y="312" width="170" height="46" rx="6"/><text class="t" x="425" y="331" text-anchor="middle">Language</text><text class="s" x="425" y="347" text-anchor="middle">TypeScript 6, tsx</text>
+        <rect class="box built" x="530" y="312" width="170" height="46" rx="6"/><text class="t" x="615" y="331" text-anchor="middle">Tests</text><text class="s" x="615" y="347" text-anchor="middle">vitest, Playwright, axe</text>
+        <rect class="box built" x="720" y="312" width="170" height="46" rx="6"/><text class="t" x="805" y="331" text-anchor="middle">Ship</text><text class="s" x="805" y="347" text-anchor="middle">GitHub Actions, npm</text>
+        <text class="t" x="10" y="400">Proposed</text><text class="s" x="10" y="416">research note, not adopted</text>
+        <rect class="box planned" x="150" y="380" width="170" height="46" rx="6"/><text class="t" x="235" y="399" text-anchor="middle">Logging</text><text class="e" x="235" y="415" text-anchor="middle">pino</text>
+        <rect class="box planned" x="340" y="380" width="170" height="46" rx="6"/><text class="t" x="425" y="399" text-anchor="middle">API hardening</text><text class="e" x="425" y="415" text-anchor="middle">helmet, rate-limit, csrf</text>
+        <rect class="box planned" x="530" y="380" width="170" height="46" rx="6"/><text class="t" x="615" y="399" text-anchor="middle">Traces</text><text class="e" x="615" y="415" text-anchor="middle">OpenTelemetry API</text>
+        <rect class="box planned" x="720" y="380" width="170" height="46" rx="6"/><text class="t" x="805" y="399" text-anchor="middle">Provenance</text><text class="e" x="805" y="415" text-anchor="middle">in-toto, SLSA, Sigstore</text>
+        <rect class="box built" x="10" y="446" width="22" height="14" rx="3"/><text class="s" x="40" y="457">in the runtime now</text>
+        <rect class="box planned" x="190" y="446" width="22" height="14" rx="3"/><text class="s" x="220" y="457">proposed or not built</text>
+      </svg>
+      </div>
+      <figcaption>Versions are the caret ranges in <code>package.json</code>. The floor UI is TypeScript compiled by <code>tsc</code> with plain HTML and CSS; its dependencies include no UI framework. The toolchain also uses ESLint with typescript-eslint, and <code>json-schema-to-typescript</code> to generate API types from the JSON Schemas. State is plain files in git; there is no database. The agent runs through the user's own Claude Code login, and the runtime depends on no vendor agent SDK.</figcaption>
+    </figure>
+
+    <h3 style="margin-top:24px;font-size:17px">Libraries proposed or ruled out</h3>
+    <p>From the research note <code>docs/engine-libraries.md</code>. Versions, licences and dates there come from the npm registry on 2026-11-29; I have not re-checked them, and the note says download counts and security history were not checked.</p>
+    <figure>
+      <div class="tbl">
+      <table>
+        <thead><tr><th>Library</th><th>What it would do</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td class="cap">pino</td><td>Replace the hand-rolled audit appender with Fastify's own logger, with token and header redaction.</td><td>Proposed</td></tr>
+          <tr><td class="cap">@fastify/rate-limit, helmet, csrf-protection</td><td>Replace the write API's hand-rolled rate limit, headers and CSRF checks. Keep the loopback Host and Origin checks.</td><td>Proposed. Swap one at a time and rerun the 19 live probes.</td></tr>
+          <tr><td class="cap">@opentelemetry/api</td><td>Traces and cost spans that follow the GenAI conventions, added as a hooks plugin.</td><td>Proposed, when the order arrives. The conventions are still in development.</td></tr>
+          <tr><td class="cap">simple-git</td><td>Branch, commit and push steps for future adapters.</td><td>Proposed</td></tr>
+          <tr><td class="cap">p-queue, croner</td><td>An in-process queue and schedule for several WIP-limited orders.</td><td>Proposed</td></tr>
+          <tr><td class="cap">gpt-tokenizer</td><td>Local token estimate when an agent reports no cost. Approximate for Claude, so labelled an estimate.</td><td>Proposed</td></tr>
+          <tr><td class="cap">chokidar, @clack/prompts</td><td>File watching so the floor UI updates sooner than its 5 second poll; nicer prompts for <code>loom init</code>.</td><td>Optional</td></tr>
+          <tr><td class="cap">@anthropic-ai/claude-agent-sdk</td><td>Would tie the engine to one vendor, and its licence is not confirmed as open source.</td><td>Not adopted</td></tr>
+          <tr><td class="cap">zod</td><td>A second schema language beside Ajv, which already validates the JSON Schemas the spec is written in.</td><td>Not adopted</td></tr>
+          <tr><td class="cap">Temporal, Inngest, Airflow, LangGraph</td><td>Servers or a second language, which break the local-first rule.</td><td>Not adopted</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </figure>
+    <p class="note" style="margin-top:10px">Standards, not libraries, are chosen for the connectors and evidence: MCP for tools and connectors (a Linux Foundation project), JSON Schema 2020-12 for the contract, Cedar for per-tool-call policy, OpenTelemetry GenAI for cost events, and in-toto, SLSA and Sigstore for signed provenance. Cedar was chosen in the runtime; <code>docs/adopt-extend-differentiate.md</code> still lists OPA as the alternative to spike.</p>
   </section>
 
   <!-- TABLE -->
