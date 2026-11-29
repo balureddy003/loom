@@ -83,6 +83,6 @@ Stop rule: if build plus inspection exceeds 5.5 actual, pause and ask before rew
 ## Risks
 
 1. Project settings isolation depends on Claude Code honouring `--setting-sources user`; verify with one real run, not only the flag.
-2. A 5 s watchdog could block a very large Grep that legitimately takes longer; the setting is bounded and documented; tests use a short value.
+2. The 5 s watchdog interrupts waits (stdin, import), not a synchronous CPU stall; a CPU stall is blocked by Claude's 10 s registration timeout plus `onFailure`, but it may have no log reason. The test uses a stdin wait, which the watchdog covers.
 3. The contract stub is not real Claude; it proves the registered settings and hook exit code, not the vendor's implementation.
 4. Pinning exact 4.15.0 may block a future security update; the pin is deliberate and the advisory range is recorded.

@@ -20,7 +20,7 @@ const die = (why) => {
 process.on("uncaughtException", (e) => die(`uncaught ${e?.message ?? e}`));
 process.on("unhandledRejection", (e) => die(`unhandled ${e?.message ?? e}`));
 
-// A hook that hangs would otherwise sit until Claude Code's own timeout kills it, with no reason in LOOM_HOOK_LOG. This watchdog fires first.
+// A hook waiting for stdin (or a slow import) would otherwise sit until Claude Code's 10 s timeout kills it, with no reason in LOOM_HOOK_LOG. This watchdog exits 2 first. A synchronous CPU stall cannot be interrupted by a timer; the registration timeout plus onFailure still block that case, but it may have no log reason.
 const rawTimeout = Number(process.env.LOOM_HOOK_TIMEOUT_MS ?? 5000);
 const timeoutMs = Number.isFinite(rawTimeout) && rawTimeout > 0 ? rawTimeout : 5000;
 const watchdog = setTimeout(() => die(`hook exceeded the ${timeoutMs}ms timeout`), timeoutMs);
