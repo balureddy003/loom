@@ -3,9 +3,10 @@
 // Every function takes `root` (the workspace folder, e.g. <dir>/.loom) and `factoryId` explicitly, never reads
 // process state, returns plain data and throws WorkspaceError with a `problems` list. The CLI is a thin printer,
 // so order 007 (interface write path) can call these functions directly.
-// Imports only fs, path, ajv and yaml: no network, no process spawning.
+// Imports only fs, path, ajv, yaml and write-file-atomic: no network, no process spawning.
 // State moves (draft to ready and so on) are NOT here; ledger.yaml edits go through editLedger so 007 can add setState beside createOrder.
-import { closeSync, linkSync, lstatSync, openSync, readdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync, writeSync } from "node:fs";
+import writeFileAtomic from "write-file-atomic";
+import { closeSync, linkSync, lstatSync, openSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync, writeSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
@@ -213,20 +214,9 @@ function withLock(lockPath, fn) {
   }
 }
 
-/** Replace a file atomically: write a temp file in the same folder, then rename over it. */
+/** Replace a file atomically (temp file in the same folder, then rename), by write-file-atomic (ISC). */
 function replaceFile(path, text) {
-  const tmp = join(dirname(path), `.${Math.random().toString(36).slice(2)}.tmp`);
-  try {
-    writeFileSync(tmp, text, { flag: "wx" });
-    renameSync(tmp, path);
-  } catch (e) {
-    try {
-      unlinkSync(tmp);
-    } catch {
-      /* nothing to clean */
-    }
-    throw e;
-  }
+  writeFileAtomic.sync(path, text);
 }
 
 /** Edit the ledger under its lock. `mutate(doc, data)` changes the yaml Document (comments survive). Seam for ord_000007 state moves. */
