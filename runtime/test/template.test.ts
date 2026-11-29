@@ -281,7 +281,7 @@ describe("the template code stays local (gate 6)", () => {
   });
   it("pins the approved dependency list (every addition is a deliberate, founder-approved change)", () => {
     const pkg = JSON.parse(readFileSync(join(runtimeDir, "package.json"), "utf8")) as { dependencies: Record<string, string> };
-    expect(Object.keys(pkg.dependencies).sort()).toEqual(["ajv", "ajv-formats", "commander", "execa", "fastify", "hookable", "write-file-atomic", "xstate", "yaml"]);
+    expect(Object.keys(pkg.dependencies).sort()).toEqual(["@modelcontextprotocol/sdk", "ajv", "ajv-formats", "commander", "execa", "fastify", "hookable", "write-file-atomic", "xstate", "yaml"]);
   });
 });
 describe("template YAML parses before substitution (the factories-yaml CI gate, run locally)", () => {
