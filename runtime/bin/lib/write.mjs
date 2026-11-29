@@ -6,15 +6,15 @@
 // Imports only fs, path, ajv and yaml: no network, no process spawning, no dynamic code.
 import { closeSync, constants, linkSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, unlinkSync, writeFileSync, writeSync } from "node:fs";
 import writeFileAtomic from "write-file-atomic";
-import { dirname, join, relative, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join, relative, resolve } from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import { parse as parseYaml, parseDocument } from "yaml";
+import { SPEC_DIR } from "./paths.mjs";
 import { renderTemplateFile, TemplateError } from "./template.mjs";
 import { createOrder, editLedger, FACTORY_ID, showOrder, TEMPLATES_DIR, withFactoryLock, WorkspaceError } from "./workspace.mjs";
 
-const PACK_SCHEMA = join(resolve(dirname(fileURLToPath(import.meta.url)), "../../.."), "spec", "schemas", "context-pack.schema.json");
+const PACK_SCHEMA = join(SPEC_DIR, "schemas", "context-pack.schema.json");
 const ORDER_ID = /^ord_[0-9a-z]{6,}$/;
 const PACK_ID = /^[a-z][a-z0-9-]{1,62}$/;
 const CONTROL = /[\u0000-\u001f\u007f]/;

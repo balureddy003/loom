@@ -7,18 +7,16 @@
 // State moves (draft to ready and so on) are NOT here; ledger.yaml edits go through editLedger so 007 can add setState beside createOrder.
 import writeFileAtomic from "write-file-atomic";
 import { closeSync, linkSync, lstatSync, openSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync, writeSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join, resolve } from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import { isMap, isSeq, parse as parseYaml, parseDocument, stringify } from "yaml";
 import { instantiate, TemplateError } from "./template.mjs";
+import { SCHEMAS_DIR, SPEC_DIR, TEMPLATES_DIR } from "./paths.mjs";
 
-const HERE = dirname(fileURLToPath(import.meta.url));
-const REPO_ROOT = resolve(HERE, "../../..");
-const ORDER_SCHEMA = join(REPO_ROOT, "spec", "schemas", "outcome-order.schema.json");
-const LEDGER_SCHEMA = join(REPO_ROOT, "runtime", "schemas", "ledger.schema.json");
-export const TEMPLATES_DIR = join(REPO_ROOT, "factories", "templates");
+const ORDER_SCHEMA = join(SPEC_DIR, "schemas", "outcome-order.schema.json");
+const LEDGER_SCHEMA = join(SCHEMAS_DIR, "ledger.schema.json");
+export { TEMPLATES_DIR };
 export const WORKSPACE_DIR = ".loom";
 export const FACTORY_ID = /^[a-z][a-z0-9-]{1,62}$/;
 const ORDER_ID = /^ord_[0-9a-z]{6,}$/;

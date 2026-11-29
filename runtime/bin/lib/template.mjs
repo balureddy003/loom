@@ -4,14 +4,15 @@
 // Substitution is plain `{{ name }}` replacement of declared parameters. No logic, one pass, values are never rescanned.
 import { lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { fileURLToPath } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import { parse as parseYaml } from "yaml";
 
+import { SPEC_DIR } from "./paths.mjs";
+
 export const MANIFEST_FILE = "template.yaml";
 export const BODY_DIR = "files";
-const SCHEMA_PATH = resolve(dirname(fileURLToPath(import.meta.url)), "../../../spec/schemas/template-manifest.schema.json");
+const SCHEMA_PATH = join(SPEC_DIR, "schemas", "template-manifest.schema.json");
 const MAX_FILE_BYTES = 1024 * 1024;
 const MAX_VALUE_CHARS = 200;
 const PLACEHOLDER = /\{\{([^{}]*)\}\}/g;

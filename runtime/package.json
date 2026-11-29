@@ -1,9 +1,8 @@
 {
-  "name": "@loom/runtime",
+  "name": "loom-factory",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
-  "description": "Loom runtime: a reader of the plain factory files and a read-only local HTTP API (order ord_000003).",
+  "description": "Loom: an open, local-first factory OS for making products with agents. Orders, stations, inspection, plain files in git.",
   "engines": {
     "node": ">=22.12"
   },
@@ -17,7 +16,9 @@
     "test": "npm run generate && npm run build:web && vitest run",
     "build": "npm run generate && tsc -p tsconfig.build.json",
     "build:web": "tsc -p web/tsconfig.json",
-    "test:shots": "npm run generate && npm run build:web && vitest run --config vitest.shots.config.ts"
+    "test:shots": "npm run generate && npm run build:web && vitest run --config vitest.shots.config.ts",
+    "prepack": "node scripts/stage-package.mjs",
+    "postpack": "node scripts/stage-package.mjs clean"
   },
   "dependencies": {
     "@cedar-policy/cedar-wasm": "^4.15.0",
@@ -45,5 +46,35 @@
   },
   "bin": {
     "loom": "bin/loom.mjs"
+  },
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/balureddy003/loom.git",
+    "directory": "runtime"
+  },
+  "keywords": [
+    "agents",
+    "claude-code",
+    "mcp",
+    "harness",
+    "cedar",
+    "factory",
+    "orders"
+  ],
+  "files": [
+    "bin",
+    "dist",
+    "schemas",
+    "web/index.html",
+    "web/app.css",
+    "web/dist",
+    "spec",
+    "templates",
+    "LICENSE",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
   }
 }

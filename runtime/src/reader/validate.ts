@@ -1,4 +1,5 @@
 // Ajv setup copied from spec/validate.mjs (a script, so it is copied and not imported).
+import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Ajv2020 } from "ajv/dist/2020.js";
@@ -7,7 +8,7 @@ import { listFiles, readJson } from "./fs-util.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const runtimeDir = join(here, "..", "..");
-export const specSchemaDir = join(runtimeDir, "..", "spec", "schemas");
+export const specSchemaDir = existsSync(join(runtimeDir, "spec")) ? join(runtimeDir, "spec", "schemas") : join(runtimeDir, "..", "spec", "schemas");
 export const runtimeSchemaDir = join(runtimeDir, "schemas");
 export const apiSchemaDir = join(runtimeSchemaDir, "api");
 

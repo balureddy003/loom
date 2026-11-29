@@ -6,18 +6,15 @@
 // must stay read-only, and a command line is not the server.
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 import { Command, CommanderError } from "commander";
 import { initCmd, orderListCmd, orderNewCmd, orderShowCmd } from "./lib/workspace-cli.mjs";
 import { harnessCheckCmd, runCmd, stateCmd } from "./lib/engine-cli.mjs";
 import { mcpCmd } from "./lib/mcp-cli.mjs";
+import { DIST_SERVER, PKG_DIR, SPEC_DIR, TEMPLATES_DIR } from "./lib/paths.mjs";
 import { instantiate, TemplateError, validateTemplate } from "./lib/template.mjs";
 
-const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-const VALIDATOR = resolve(REPO_ROOT, "spec", "validate.mjs");
-
-const TEMPLATES_DIR = resolve(REPO_ROOT, "factories", "templates");
+const VALIDATOR = resolve(SPEC_DIR, "validate.mjs");
 
 const USAGE = `Usage: loom validate <path>
        loom template validate <template-dir>
@@ -128,11 +125,12 @@ common(program.command("run")).argument("<id>").option("--executor <kind>").opti
 
 common(program.command("harness").command("check")).argument("<action>").argument("<target>").option("--policy <file>").action((a, t, o) => exit(harnessCheckCmd(a, t, o)));
 program.command("serve").option("--root <dir>").option("--factory <id>").option("--port <n>").option("--write").action((o) => {
-  const runtimeDir = resolve(REPO_ROOT, "runtime");
+  const runtimeDir = PKG_DIR;
+  const packaged = existsSync(DIST_SERVER);
   const forward = ["--root", resolve(o.root ?? ".loom"), ...(o.factory ? ["--factory", o.factory] : []), ...(o.port ? ["--port", o.port] : []), ...(o.write ? ["--write"] : [])];
-  const build = spawnSync("npm", ["run", "build:web", "--silent"], { cwd: runtimeDir, stdio: "inherit" });
+  const build = packaged ? { status: 0 } : spawnSync("npm", ["run", "build:web", "--silent"], { cwd: runtimeDir, stdio: "inherit" });
   if (build.status !== 0) fail("could not build the web interface (npm run build:web in runtime/). The floor UI needs this repository checked out with npm install done.");
-  const r = spawnSync(process.execPath, ["--import", "tsx", resolve(runtimeDir, "bin", "serve.mjs"), ...forward], { cwd: runtimeDir, stdio: "inherit" });
+  const r = spawnSync(process.execPath, [...(packaged ? [] : ["--import", "tsx"]), resolve(runtimeDir, "bin", "serve.mjs"), ...forward], { cwd: runtimeDir, stdio: "inherit" });
   exit(r.status ?? 1);
 });
 common(program.command("mcp")).action(async (o) => exit(await mcpCmd(o)));
