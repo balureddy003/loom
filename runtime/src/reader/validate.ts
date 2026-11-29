@@ -8,7 +8,9 @@ import { listFiles, readJson } from "./fs-util.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const runtimeDir = join(here, "..", "..");
-export const specSchemaDir = existsSync(join(runtimeDir, "spec")) ? join(runtimeDir, "spec", "schemas") : join(runtimeDir, "..", "spec", "schemas");
+// In a clone the repo's own spec/ wins, so a stale copy left behind by a failed `npm pack` cannot shadow it.
+const inClone = existsSync(join(runtimeDir, "..", "spec", "schemas")) && existsSync(join(runtimeDir, "..", "factories", "templates"));
+export const specSchemaDir = inClone ? join(runtimeDir, "..", "spec", "schemas") : join(runtimeDir, "spec", "schemas");
 export const runtimeSchemaDir = join(runtimeDir, "schemas");
 export const apiSchemaDir = join(runtimeSchemaDir, "api");
 

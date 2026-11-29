@@ -1,8 +1,9 @@
 import { spawnSync } from "node:child_process";
-import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { initWorkspace } from "../bin/lib/workspace.mjs";
 import { buildPrompt, classifyBlocked, parseClaudeResult, toHarnessAction, toolsFor } from "../bin/lib/claude-map.mjs";
 
 const repo = join(__dirname, "..", "..");
@@ -40,9 +41,54 @@ describe("PreToolUse hook (real process, real Cedar policy)", () => {
     expect(hook({ tool_name: "Bash", tool_input: { command: "rm -rf /" }, cwd: repo })).toBe("deny");
     expect(hook({ tool_name: "Mystery", tool_input: {}, cwd: repo })).toBe("deny");
   });
-  it("fails closed: no policy, bad policy path or bad input is a deny", () => {
+  it("fails closed: no policy is a deny; a bad policy path or bad input exits 2 (the only exit code Claude Code treats as a block)", () => {
     expect(hook({ tool_name: "Read", tool_input: { file_path: "a" } }, { LOOM_HARNESS_POLICY: "" })).toBe("deny");
-    expect(hook({ tool_name: "Read", tool_input: { file_path: "a" } }, { LOOM_HARNESS_POLICY: "/nope.yaml" })).toBe("deny");
+    const run = (input: string, env: Record<string, string> = {}) => spawnSync(process.execPath, [join(repo, "runtime/bin/adapters/claude-hook.mjs")], { input, encoding: "utf8", env: { ...process.env, LOOM_HARNESS_POLICY: policy, ...env } });
+    expect(run(JSON.stringify({ tool_name: "Read", tool_input: { file_path: "a" } }), { LOOM_HARNESS_POLICY: "/nope.yaml" }).status).toBe(2);
+    expect(run("not json").status).toBe(2);
+  });
+  it("never lets the agent write its own rules, ledger, audit trail or git data, in any letter case", () => {
+    for (const f of ["factories/loom-core/policy/gates.yaml", "factories/loom-core/policy/harness.yaml", "factories/loom-core/orders/ledger.yaml", "factories/loom-core/audit/receipts.ndjson", ".git/hooks/pre-commit", ".GIT/hooks/pre-commit", "Factories/Loom-Core/Policy/gates.yaml"]) {
+      expect(hook({ tool_name: "Write", tool_input: { file_path: f }, cwd: repo }), f).toBe("deny");
+    }
+  });
+  it("matches paths without regard to letter case, as macOS and Windows do", () => {
+    expect(hook({ tool_name: "Read", tool_input: { file_path: ".ENV" }, cwd: repo })).toBe("deny");
+    expect(hook({ tool_name: "Read", tool_input: { file_path: "config/.Env.Local" }, cwd: repo })).toBe("deny");
+    for (const [up, low] of [["PACKAGE.JSON", "package.json"], [".GITHUB/workflows/x.yml", ".github/workflows/x.yml"], ["SPEC/schemas/x.json", "spec/schemas/x.json"]]) {
+      const lower = hook({ tool_name: "Write", tool_input: { file_path: low }, cwd: repo });
+      expect(lower, low).not.toBe("allow"); // the policy does gate these
+      expect(hook({ tool_name: "Write", tool_input: { file_path: up }, cwd: repo }), up).toBe(lower);
+    }
+  });
+  it("Grep and Glob are checked across the folder they search, so a search cannot read a denied file", () => {
+    const dir = mkdtempSync(join(tmpdir(), "grep-"));
+    mkdirSync(join(dir, "src"));
+    writeFileSync(join(dir, "src", "a.ts"), "x");
+    writeFileSync(join(dir, ".env"), "SECRET=1");
+    expect(hook({ tool_name: "Grep", tool_input: { pattern: "SECRET" }, cwd: dir })).toBe("deny"); // no path: the whole repository, which holds .env
+    expect(hook({ tool_name: "Grep", tool_input: { pattern: "SECRET", path: "." }, cwd: dir })).toBe("deny");
+    expect(hook({ tool_name: "Glob", tool_input: { pattern: "**/*" }, cwd: dir })).toBe("deny");
+    expect(hook({ tool_name: "Grep", tool_input: { pattern: "x", path: "src" }, cwd: dir })).toBe("allow");
+    expect(hook({ tool_name: "Glob", tool_input: { pattern: "../**/*" }, cwd: dir })).toBe("deny"); // outside the repository
+  });
+  it("plan and critique are read-only whatever the policy allows; act is not", () => {
+    const w = { tool_name: "Write", tool_input: { file_path: "docs/a.md" }, cwd: repo };
+    expect(hook(w, { LOOM_PHASE: "plan" })).toBe("deny");
+    expect(hook(w, { LOOM_PHASE: "critique" })).toBe("deny");
+    expect(hook(w, { LOOM_PHASE: "act" })).toBe("allow");
+    expect(hook({ tool_name: "Read", tool_input: { file_path: "README.md" }, cwd: repo }, { LOOM_PHASE: "critique" })).toBe("allow");
+  });
+  it("the starting policy denies an agent push to main and a force push (the rule matches real command lines)", () => {
+    const dir = mkdtempSync(join(tmpdir(), "tpl-"));
+    initWorkspace({ dir, id: "tf" });
+    const pol = join(dir, ".loom/factories/tf/policy/harness.yaml");
+    const h = (command: string) => hook({ tool_name: "Bash", tool_input: { command }, cwd: dir }, { LOOM_HARNESS_POLICY: pol });
+    expect(h("git push origin main")).toBe("deny");
+    expect(h("git push --force origin feature")).toBe("deny");
+    expect(h("git push -f")).toBe("deny");
+    expect(h("git push origin feature")).toBe("ask");
+    expect(hook({ tool_name: "Write", tool_input: { file_path: ".loom/factories/tf/policy/gates.yaml" }, cwd: dir }, { LOOM_HARNESS_POLICY: pol })).toBe("deny");
   });
 });
 
@@ -80,7 +126,8 @@ describe("prompt and result parsing", () => {
   it("converts dollars to units and refuses an error result", () => {
     expect(parseClaudeResult({ result: "x", total_cost_usd: 0.9 }, { phase: "act", unitUsd: 3 }).costUnits).toBe(0.3);
     expect(parseClaudeResult({ result: "x", total_cost_usd: 0.1234567 }, { phase: "act" }).costUnits).toBe(0.13); // rounds up to cents, as the ledger takes 2 decimals
-    expect(() => parseClaudeResult({ result: "boom", is_error: true }, { phase: "act" })).toThrow(/error/);
+    // an error result is not thrown away: its cost is real, so it comes back marked failed and the engine records the cost, then stops
+    expect(parseClaudeResult({ result: "boom", total_cost_usd: 0.5, is_error: true }, { phase: "act" })).toMatchObject({ failed: true, costUnits: 0.5, summary: expect.stringContaining("error") });
   });
   it("plan and critique get read-only tools; act gets edit and write but no shell", () => {
     expect(toolsFor("plan")).toEqual(["Read", "Grep", "Glob"]);
@@ -104,6 +151,38 @@ describe("adapter program with a fake claude", () => {
     expect(args).toContain("--allowedTools Read Grep Glob");
     expect(args).toContain("PreToolUse");
     expect(args).toContain("--max-budget-usd 2");
+  });
+  const fakeRun = (script: string, order: Record<string, unknown> = {}, phase = "plan", env: Record<string, string> = {}) => {
+    const dir = mkdtempSync(join(tmpdir(), "fakeclaude-"));
+    const fake = join(dir, "claude");
+    writeFileSync(fake, `#!/bin/sh\necho "$@" > "${dir}/args.txt"\necho "$LOOM_PHASE" > "${dir}/phase.txt"\n${script}\n`);
+    chmodSync(fake, 0o755);
+    const req = { phase: { name: phase, actor: "x" }, iteration: 1, order: { id: "ord_000001", title: "T", acceptanceGates: ["g"], ...order }, packs: { read: [], missing: [] } };
+    const r = spawnSync(process.execPath, [join(repo, "runtime/bin/adapters/claude-code.mjs")], { input: JSON.stringify(req), encoding: "utf8", env: { ...process.env, LOOM_CLAUDE_BIN: fake, LOOM_HARNESS_POLICY: policy, ...env } });
+    return { r, dir, args: () => readFileSync(join(dir, "args.txt"), "utf8"), phase: () => readFileSync(join(dir, "phase.txt"), "utf8").trim() };
+  };
+  const ok = `printf '%s' '{"result":"done","total_cost_usd":0.25,"is_error":false}'`;
+  it("tells the hook the phase and disallows every tool the phase does not need", () => {
+    const x = fakeRun(ok, {}, "critique");
+    expect(x.phase()).toBe("critique");
+    expect(x.args()).toContain("--disallowedTools Edit Write MultiEdit NotebookEdit Bash WebFetch WebSearch");
+    const y = fakeRun(ok, {}, "act");
+    expect(y.args()).toContain("--disallowedTools MultiEdit NotebookEdit Bash WebFetch WebSearch");
+  });
+  it("caps a phase to the money left under the order's ceiling, and will not run when none is left", () => {
+    const x = fakeRun(ok, { costCeiling: { amount: 3 }, costUnits: 2.5 });
+    expect(x.args()).toContain("--max-budget-usd 0.5");
+    const y = fakeRun(ok, { costCeiling: { amount: 3 }, costUnits: 3 });
+    expect(JSON.parse(y.r.stdout)).toMatchObject({ failed: true, costUnits: 0 });
+    expect(() => readFileSync(join(y.dir, "args.txt"))).toThrow(); // claude was never started
+    expect(fakeRun(ok, { costCeiling: { amount: 50 }, costUnits: 1 }).args()).toContain("--max-budget-usd 2");
+  });
+  it("a phase that fails after spending still reports its cost, so the ledger sees it", () => {
+    const x = fakeRun(`printf '%s' '{"result":"Reached max budget","total_cost_usd":1.5,"is_error":true}'\nexit 1`);
+    expect(x.r.status).toBe(0);
+    expect(JSON.parse(x.r.stdout)).toMatchObject({ failed: true, costUnits: 1.5 });
+    const t = fakeRun(`sleep 3`, {}, "plan", {});
+    expect(t.r.status === 0 || t.r.status === 1).toBe(true); // (the real 15 minute timeout is not waited for here)
   });
   it("refuses to run without a harness policy", () => {
     const r = spawnSync(process.execPath, [join(repo, "runtime/bin/adapters/claude-code.mjs")], { input: "{}", encoding: "utf8", env: { ...process.env, LOOM_HARNESS_POLICY: "" } });

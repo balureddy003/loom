@@ -49,7 +49,7 @@ Examples:
   loom state ord_000001 ready           move an order (WIP and cost rules apply)
   loom run ord_000001 --executor claude-code   run a ready order with Claude Code (your own login) under the harness
   loom run ord_000001 [--executor stub|command]  stub agent (tests, demos) or any command-line agent
-  loom serve [--root <dir>] [--port <n>] [--write]  the factory floor UI for this workspace (needs this repository checked out)
+  loom serve [--root <dir>] [--port <n>] [--write]  the factory floor UI for this workspace
   loom template instantiate manual-lite ./my-factory --param id=my-factory
 
 Exit codes: 0 all valid, 1 validation failed, 2 bad usage.`;
@@ -129,7 +129,7 @@ program.command("serve").option("--root <dir>").option("--factory <id>").option(
   const packaged = existsSync(DIST_SERVER);
   const forward = ["--root", resolve(o.root ?? ".loom"), ...(o.factory ? ["--factory", o.factory] : []), ...(o.port ? ["--port", o.port] : []), ...(o.write ? ["--write"] : [])];
   const build = packaged ? { status: 0 } : spawnSync("npm", ["run", "build:web", "--silent"], { cwd: runtimeDir, stdio: "inherit" });
-  if (build.status !== 0) fail("could not build the web interface (npm run build:web in runtime/). The floor UI needs this repository checked out with npm install done.");
+  if (build.status !== 0) fail("could not build the web interface (npm run build:web in runtime/). Installed from npm, the floor is prebuilt, so this means the package is incomplete (reinstall it). From a clone, run npm install in runtime/ first.");
   const r = spawnSync(process.execPath, [...(packaged ? [] : ["--import", "tsx"]), resolve(runtimeDir, "bin", "serve.mjs"), ...forward], { cwd: runtimeDir, stdio: "inherit" });
   exit(r.status ?? 1);
 });

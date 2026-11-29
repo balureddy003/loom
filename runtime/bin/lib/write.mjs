@@ -3,7 +3,7 @@
 // Rules: every input is validated before anything is written; ledger edits go through editLedger (lock, schema check, atomic rename);
 // new files are claimed by temp file plus hard link and never overwrite; writes stay inside the factory's orders/, context/ and audit/
 // folders (a symbolic link in the way is refused); every write appends one line to audit/writes.ndjson (never a token or header).
-// Imports only fs, path, ajv and yaml: no network, no process spawning, no dynamic code.
+// Imports only fs, path, ajv, yaml and write-file-atomic: no network, no process spawning, no dynamic code.
 import { closeSync, constants, linkSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, unlinkSync, writeFileSync, writeSync } from "node:fs";
 import writeFileAtomic from "write-file-atomic";
 import { join, relative, resolve } from "node:path";
@@ -305,6 +305,11 @@ function syncOrderStatus(fdir, file, status) {
  * Write a receipt line to audit/receipts.ndjson for an order that is accepted: who accepted it, when, its cost (estimate) and the evidence
  * the engine had (the latest run record's outcome and gate results). The signer is whatever the caller says; there is no authentication.
  */
+/** Throws unless a receipt could be written for this factory. Called BEFORE an order moves to accepted (a terminal state), so a broken audit folder refuses the acceptance instead of leaving an accepted order with no receipt. */
+export function assertReceiptWritable({ root, factoryId }) {
+  prepareAudit(factoryFolder(root, factoryId), "receipts.ndjson");
+}
+
 export function recordAcceptance({ root, factoryId, id, by, now }) {
   const fdir = factoryFolder(root, factoryId);
   const problems = [];

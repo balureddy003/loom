@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -33,6 +33,27 @@ describe("loom init sets the project up for git and agents", () => {
     expect(r.stdout).toContain("nothing was committed");
     expect(git(dir, "log", "--oneline")).toBe("");
   });
+  it("commits only what init wrote: a .env and other files already in the folder stay out of git, and are ignored", () => {
+    const dir = mkdtempSync(join(tmpdir(), "fs-"));
+    writeFileSync(join(dir, ".env"), "SECRET=1\n");
+    writeFileSync(join(dir, "notes.txt"), "mine\n");
+    writeFileSync(join(dir, "server.pem"), "key\n");
+    expect(loom(dir, "init", ".", "--id", "fs").status).toBe(0);
+    const tracked = git(dir, "ls-files");
+    expect(tracked).toContain(".loom/factories/fs/factory.yaml");
+    expect(tracked).not.toContain(".env");
+    expect(tracked).not.toContain("notes.txt");
+    expect(tracked).not.toContain("server.pem");
+    expect(git(dir, "status", "--porcelain", "--ignored")).toContain("!! .env");
+    expect(git(dir, "status", "--porcelain")).toContain("?? notes.txt"); // still the user's to add
+  });
+  it("in a repository the user already has, it adds only its one lock line to .gitignore", () => {
+    const dir = mkdtempSync(join(tmpdir(), "fs-"));
+    git(dir, "init", "-q");
+    writeFileSync(join(dir, ".gitignore"), "dist/\n");
+    expect(loom(dir, "init", ".", "--id", "fs").status).toBe(0);
+    expect(readFileSync(join(dir, ".gitignore"), "utf8")).toBe("dist/\n.loom/factories/*/orders/.ledger.lock\n");
+  });
   it("--no-git skips git and .gitignore", () => {
     const dir = mkdtempSync(join(tmpdir(), "fs-"));
     expect(loom(dir, "init", ".", "--id", "fs", "--no-git").status).toBe(0);
@@ -63,5 +84,30 @@ describe("loom order new records SLA, warranty and bill of context", () => {
     expect(loom(dir, ...base, "--sla", "-3").status).toBe(1);
     expect(loom(dir, ...base, "--warranty", "5", "--remedy", "pizza").status).toBe(1);
     expect(loom(dir, "order", "list").stdout).toContain("no orders yet");
+  });
+});
+
+describe("loom run exit codes", () => {
+  it("an order that is already over its ceiling stops with 3 (by design), the same as one that crosses it mid-run", () => {
+    const dir = mkdtempSync(join(tmpdir(), "fs-"));
+    expect(loom(dir, "init", ".", "--id", "fs", "--no-git").status).toBe(0);
+    expect(loom(dir, "order", "new", "--title", "t", "--outcome", "o", "--gate", "g", "--ceiling", "1", "--price", "5").status).toBe(0);
+    expect(loom(dir, "state", "ord_000001", "ready").status).toBe(0);
+    expect(loom(dir, "run", "ord_000001", "--executor", "stub", "--accept-on", "99").status).toBe(3); // crosses the ceiling mid-run
+    expect(loom(dir, "state", "ord_000001", "ready", "--override-reason", "re-run for the exit code test").status).toBe(0);
+    const again = loom(dir, "run", "ord_000001", "--executor", "stub", "--accept-on", "99");
+    expect(again.status).toBe(3); // was 1: over its ceiling before the run starts
+    expect(again.stderr).toContain("ceiling");
+  });
+  it("accepting is refused up front when the receipt could not be written (accepted is final, so no accepted order without a receipt)", () => {
+    const dir = mkdtempSync(join(tmpdir(), "fs-"));
+    expect(loom(dir, "init", ".", "--id", "fs", "--no-git").status).toBe(0);
+    expect(loom(dir, "order", "new", "--title", "t", "--outcome", "o", "--gate", "g", "--ceiling", "9", "--price", "5").status).toBe(0);
+    expect(loom(dir, "state", "ord_000001", "ready").status).toBe(0);
+    expect(loom(dir, "state", "ord_000001", "in-progress").status).toBe(0);
+    expect(loom(dir, "state", "ord_000001", "in-inspection").status).toBe(0);
+    mkdirSync(join(dir, ".loom/factories/fs/audit/receipts.ndjson"), { recursive: true }); // a folder where the receipt file should be
+    expect(loom(dir, "state", "ord_000001", "accepted").status).not.toBe(0);
+    expect(loom(dir, "order", "show", "ord_000001", "--json").stdout).toContain('"state": "in-inspection"');
   });
 });

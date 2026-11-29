@@ -4,7 +4,7 @@
 //   Loom adds one rule on top: if any matching permit is an "ask" rule, the answer is "ask" (a human decides), never "allow".
 // Cedar is not given paths it can be fooled with: file targets are normalised first and anything outside the repository is denied.
 // This function only ANSWERS. It enforces nothing by itself: whoever runs an agent must call it (a Claude Code hook, the engine) and obey.
-import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, isAbsolute, posix, relative, resolve, sep } from "node:path";
 import cedar from "@cedar-policy/cedar-wasm/nodejs";
 import { parse as parseYaml } from "yaml";
@@ -20,9 +20,9 @@ export class HarnessError extends Error {
 }
 
 /** One Loom glob (with `|` alternatives and one level of {a,b}) to Cedar `like` patterns. `*` and `**` both match anything, `/` included. */
-function patterns(match) {
+function patterns(match, fold = false) {
   const out = [];
-  for (const alt of String(match).split("|")) {
+  for (const alt of (fold ? String(match).toLowerCase() : String(match)).split("|")) {
     let list = [alt.trim()];
     for (let i = 0; i < 4; i++) {
       list = list.flatMap((p) => {
@@ -48,7 +48,7 @@ export function compileHarness(doc) {
     if (!ACTIONS.includes(r?.action)) problems.push(`rule ${i + 1}: action must be one of ${ACTIONS.join(", ")}`);
     if (typeof r?.match !== "string" || r.match === "") problems.push(`rule ${i + 1}: match must be a non-empty string`);
     if (problems.length) return;
-    const cond = patterns(r.match).map((p) => `context.target like "${p}"`).join(" || ");
+    const cond = patterns(r.match, r.action === "fs.read" || r.action === "fs.write").map((p) => `context.target like "${p}"`).join(" || ");
     const head = r.effect === "deny" ? "forbid" : "permit";
     staticPolicies[`r${i}`] = `${head}(principal, action == Action::"${r.action}", resource) when { ${cond} };`;
   });
@@ -97,22 +97,51 @@ function escapesThroughLink(repoRoot, rel) {
   }
 }
 
+/** Folders no agent may write to whatever the policy file says (repo-relative, matched without regard to case). */
+const SKIP_WALK = new Set(["node_modules", ".git"]);
+
+/** Up to `limit` repo-relative files under a folder (the part an agent search would read), skipping node_modules and .git. */
+function filesUnder(repoRoot, rel, limit = 20000) {
+  const out = [];
+  const stack = [rel === "" ? "." : rel];
+  while (stack.length && out.length < limit) {
+    const d = stack.pop();
+    let entries;
+    try { entries = readdirSync(resolve(repoRoot, d), { withFileTypes: true }); } catch { continue; }
+    for (const e of entries) {
+      const p = d === "." ? e.name : `${d}/${e.name}`;
+      if (e.isDirectory()) { if (!SKIP_WALK.has(e.name)) stack.push(p); } else out.push(p);
+    }
+  }
+  return out;
+}
+
 /**
- * check(compiled, { action, target, repoRoot? }) -> { decision: "allow"|"deny"|"ask", reason, rule }
+ * check(compiled, { action, target, repoRoot?, protect?, tree? }) -> { decision: "allow"|"deny"|"ask", reason, rule }
  * `rule` is the 1-based number of the rule that decided; `reason` the rule's own reason text when it has one.
+ * protect: repo-relative folders/files that fs.write may never touch (the harness policy, the ledger, .git), on top of the policy's own rules.
+ * tree: the target is a folder an agent is about to SEARCH (Grep, Glob): every file under it is checked too, and one denied file denies the search.
+ * File targets are compared in lower case, because the default macOS and Windows file systems treat .ENV and .env as the same file.
  */
-export function check(compiled, { action, target, repoRoot = process.cwd() }) {
+export function check(compiled, { action, target, repoRoot = process.cwd(), protect = [], tree = false }) {
   if (!ACTIONS.includes(action)) return { decision: "deny", reason: `unknown action ${String(action).slice(0, 40)}`, rule: null };
   const t = cleanTarget(action, target, repoRoot);
   if (t === null) return { decision: "deny", reason: "path is outside the repository", rule: null };
-  const answer = cedar.isAuthorized({
+  const fold = action === "fs.read" || action === "fs.write";
+  const key = fold ? t.toLowerCase() : t;
+  if (action === "fs.write") {
+    const hit = [".git", ...protect].map((p) => String(p).replace(/^\.\//, "").replace(/\/+$/, "").toLowerCase()).find((p) => p && (key === p || key.startsWith(`${p}/`)));
+    if (hit) return { decision: "deny", reason: `${hit} is protected: an agent may not change its own rules, ledger or git data`, rule: null };
+  }
+  const one = (k) => cedar.isAuthorized({
     principal: { type: "Agent", id: "agent" },
     action: { type: "Action", id: action },
     resource: { type: "Target", id: "target" },
-    context: { target: t },
+    context: { target: k },
     policies: { staticPolicies: compiled.staticPolicies },
     entities: [],
   });
+  const answer = one(key);
   if (answer.type !== "success") throw new HarnessError(answer.errors.map((e) => e.message));
   const { decision, diagnostics } = answer.response;
   const ids = diagnostics.reason; // the policies that decided
@@ -120,6 +149,12 @@ export function check(compiled, { action, target, repoRoot = process.cwd() }) {
   if (decision === "deny") {
     const rule = ids[0] ? num(ids[0]) : null;
     return { decision: "deny", rule: rule === null ? null : rule + 1, reason: rule === null ? "no rule allows this (default deny)" : (compiled.rules[rule].reason ?? "denied by rule") };
+  }
+  if (tree && action === "fs.read") {
+    for (const f of filesUnder(repoRoot, t)) {
+      const a = one(f.toLowerCase());
+      if (a.type === "success" && a.response.decision === "deny") return { decision: "deny", rule: null, reason: `this search would read ${f}, which the policy denies; search a narrower folder that does not contain it` };
+    }
   }
   const ask = ids.map(num).filter((i) => compiled.rules[i].effect === "ask");
   if (ask.length) return { decision: "ask", rule: ask[0] + 1, reason: compiled.rules[ask[0]].reason ?? "a human must approve this" };
