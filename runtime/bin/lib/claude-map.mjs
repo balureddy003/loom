@@ -4,7 +4,13 @@
 /** Claude Code PreToolUse input -> { action, target } for the harness, or null when the tool has no harness action (then it is denied, never allowed). */
 export function toHarnessAction(toolName, input = {}) {
   const t = String(toolName);
-  if (["Read", "Grep", "Glob", "NotebookRead", "LS"].includes(t)) return { action: "fs.read", target: String(input.file_path ?? input.path ?? input.pattern ?? ".") };
+  if (["Read", "NotebookRead", "LS"].includes(t)) return { action: "fs.read", target: String(input.file_path ?? input.path ?? ".") };
+  // Grep and Glob read many files: the target is the folder they search (the whole repository when no path is given), and every file under it is checked.
+  if (t === "Grep" || t === "Glob") {
+    const pat = String(input.pattern ?? "");
+    const wide = t === "Glob" && (pat.startsWith("/") || pat.includes(".."));
+    return { action: "fs.read", target: String(input.path ?? (wide ? pat.split(/[*?[{]/)[0] || "/" : ".")), tree: true };
+  }
   if (["Write", "Edit", "MultiEdit", "NotebookEdit"].includes(t)) return { action: "fs.write", target: String(input.file_path ?? input.notebook_path ?? "") };
   if (t === "WebFetch" || t === "WebSearch") return { action: "net.request", target: String(input.url ?? input.query ?? "") };
   if (t === "Bash") {
@@ -51,7 +57,7 @@ export function parseClaudeResult(json, { phase, unitUsd = 1, blocked = [] }) {
   const usd = Number(json?.total_cost_usd ?? 0);
   const out = { detail: text.trim().slice(0, 6000), blocked: blocked.length ? blocked : undefined, summary: text.replace(/\s+/g, " ").trim().slice(0, 400) || "(no text)", costUnits: Math.ceil((usd / unitUsd) * 100 - 1e-9) / 100 }; // whole cents, rounded UP: the ledger takes 2 decimals and an estimate should not undercount
   if (phase === "critique") out.verdict = /VERDICT:\s*ACCEPT\s*$/i.test(text.trim()) ? "accept" : "reject";
-  if (json?.is_error) throw new Error(`Claude Code reported an error: ${out.summary}`);
+  if (json?.is_error) { out.failed = true; out.summary = `Claude Code reported an error: ${out.summary}`.slice(0, 400); } // the cost above is still real: the engine records it, then stops
   return out;
 }
 

@@ -6,11 +6,11 @@ import { initWorkspace, createOrder, showOrder } from "../bin/lib/workspace.mjs"
 import { commandExecutor, commandGateRunner, compileHarness, plugins, runOrder, stubExecutor } from "../bin/lib/engine/index.mjs";
 import { setOrderState } from "../bin/lib/write.mjs";
 
-function setup(ceiling = 8) {
+function setup(ceiling = 8, loop?: string) {
   const dir = mkdtempSync(join(tmpdir(), "engine-"));
   initWorkspace({ dir, id: "tf" });
   const root = join(dir, ".loom");
-  const o = createOrder({ root, factoryId: "tf", title: "x", outcome: "y", gates: ["g"], price: 10, costCeiling: ceiling });
+  const o = createOrder({ root, factoryId: "tf", title: "x", outcome: "y", gates: ["g"], price: 10, costCeiling: ceiling, ...(loop ? { loop } : {}) });
   return { root, id: o.id as string };
 }
 
@@ -126,5 +126,39 @@ describe("engine skeleton", () => {
     const r2 = await runOrder({ root: b.root, factoryId: "tf", id: b.id, executor: deny as never });
     expect(r2.outcome).toBe("critique-accepted");
     expect((r2.blocked as unknown[]).length).toBeGreaterThan(0);
+  });
+});
+
+describe("engine honesty", () => {
+  const agent = (extra: string) => commandExecutor({ file: process.execPath, args: ["-e", `let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{const r=JSON.parse(d);${extra}})`] });
+  it("a phase that failed after spending is recorded, then the run stops as a failure (not lost)", async () => {
+    const { root, id } = setup();
+    setOrderState({ root, factoryId: "tf", id, to: "ready" });
+    const r = await runOrder({ root, factoryId: "tf", id, executor: agent(`console.log(JSON.stringify({summary:"budget hit",costUnits:1.5,failed:true}))`) });
+    expect(r.outcome).toBe("phase-failed");
+    expect(r.error).toContain("budget hit");
+    const o = showOrder({ root, factoryId: "tf", id });
+    expect(o.costUnits).toBe(1.5);
+    expect(o.state).toBe("stopped");
+  });
+  it("gates with no command prove nothing: the run is critique-accepted, never gates-passed", async () => {
+    const { root, id } = setup(8, "l");
+    setOrderState({ root, factoryId: "tf", id, to: "ready" });
+    mkdirSync(join(root, "factories/tf/loops"), { recursive: true });
+    writeFileSync(join(root, "factories/tf/loops/l.yaml"), "id: l\nphases: [{ name: plan, actor: p }, { name: critique, actor: i }]\nexit: { gates: [tests] }\nbudget: { maxIterations: 2 }\n");
+    writeFileSync(join(root, "factories/tf/policy/gates.yaml"), "kind: x-VerificationGates\nspecVersion: 0.1.0\ngates:\n  - { id: tests }\n"); // a gate with no command
+    const r = await runOrder({ root, factoryId: "tf", id, executor: agent(`console.log(JSON.stringify({summary:"ok",verdict:r.phase==="critique"?"accept":undefined}))`), gateRunner: commandGateRunner({ root, factoryId: "tf", cwd: root }) });
+    expect(r.outcome).toBe("critique-accepted");
+    expect(r.manualGates).toEqual(["tests"]);
+  });
+  it("a loop with no critique phase still runs its gates", async () => {
+    const { root, id } = setup(8, "n");
+    setOrderState({ root, factoryId: "tf", id, to: "ready" });
+    mkdirSync(join(root, "factories/tf/loops"), { recursive: true });
+    mkdirSync(join(root, "factories/tf/policy"), { recursive: true });
+    writeFileSync(join(root, "factories/tf/loops/n.yaml"), "id: n\nphases: [{ name: act, actor: b }]\nexit: { gates: [tests] }\nbudget: { maxIterations: 1 }\n");
+    writeFileSync(join(root, "factories/tf/policy/gates.yaml"), 'kind: x-VerificationGates\nspecVersion: 0.1.0\ngates:\n  - { id: tests, command: "node -e process.exit(0)" }\n');
+    const r = await runOrder({ root, factoryId: "tf", id, executor: agent(`console.log(JSON.stringify({summary:"built"}))`), gateRunner: commandGateRunner({ root, factoryId: "tf", cwd: root }) });
+    expect(r.outcome).toBe("gates-passed");
   });
 });

@@ -52,7 +52,9 @@ const found = listFactories(root);
 factory ??= found.length === 1 ? found[0] : undefined;
 if (!factory || !found.includes(factory)) bail(`No factory to serve under ${root}/factories (found: ${found.join(", ") || "none"}). Pass --factory <id> or run loom init first.`);
 
-const { buildServer } = await import("../src/api/server.ts");
+const { DIST_SERVER } = await import("./lib/paths.mjs");
+const { existsSync } = await import("node:fs");
+const { buildServer } = existsSync(DIST_SERVER) ? await import(DIST_SERVER) : await import("../src/api/server.ts");
 const { app } = buildServer({ root, factory });
 const token = write ? randomBytes(32).toString("base64url") : null;
 if (token) registerWriteApi(app, { root, factory, token });

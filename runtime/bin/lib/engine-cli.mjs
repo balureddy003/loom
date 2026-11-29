@@ -7,7 +7,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { commandExecutor, commandGateRunner, plugins, runOrder, stubExecutor } from "./engine/index.mjs";
 import { check, HarnessError, loadHarness } from "./harness.mjs";
-import { recordAcceptance, setOrderState } from "./write.mjs";
+import { assertReceiptWritable, recordAcceptance, setOrderState } from "./write.mjs";
 import { guard, resolveTarget, UsageError } from "./workspace-cli.mjs";
 import { WorkspaceError } from "./workspace.mjs";
 
@@ -21,11 +21,19 @@ function whoAmI() {
 export function stateCmd(id, to, o, out = process.stdout, err = process.stderr) {
   return guard(() => {
     const target = resolveTarget(o);
+    if (to === "accepted") assertReceiptWritable(target); // accepted is final: refuse now if the receipt could not be written
     const r = setOrderState({ ...target, id, to, via: "cli", override: o.overrideReason ? { reason: o.overrideReason } : undefined });
     out.write(`${r.id}: ${r.from} -> ${r.state}${r.overridden ? " (override recorded)" : ""}\n`);
     for (const w of r.warnings) out.write(`warning: ${w}\n`);
     if (to === "accepted") {
-      const { receipt } = recordAcceptance({ ...target, id, by: o.by ?? whoAmI() });
+      let receipt;
+      try {
+        ({ receipt } = recordAcceptance({ ...target, id, by: o.by ?? whoAmI() }));
+      } catch (e) {
+        // The check above makes this rare, but accepted cannot be undone: say plainly what state things are in.
+        err.write(`loom: ${id} is now accepted but its receipt could NOT be written (${e.message}). Fix the audit folder and write the receipt by hand; do not rely on this order's audit trail until then.\n`);
+        throw e;
+      }
       out.write(`receipt: accepted by ${receipt.acceptedBy} (self-declared) at ${receipt.at}, cost ${receipt.costUnits ?? "not recorded"} units${receipt.estimated ? " (estimate)" : ""}; latest run: ${receipt.latestRun ? `${receipt.latestRun.outcome}, file ${receipt.latestRun.file}` : "none on record"}\n`);
     }
     return 0;
@@ -43,7 +51,7 @@ function describe(f, order, out) {
   if (f.outcome === "gates-passed") say(`OK  ${f.orderId}: gates passed (${f.gates.map((g) => `${g.gate}: ${g.status}`).join(", ")}) after ${f.steps.length} steps, ${unit}. State: in-inspection. A human or the inspector accepts: loom state ${f.orderId} accepted.${manual}`);
   else if (f.outcome === "critique-accepted") {
     say(`OK  ${f.orderId}: the agent's critique accepted it after ${f.steps.length} steps, ${unit}. State: in-inspection.`);
-    say(`    NO automated gate ran (add one with a command in policy/gates.yaml). These acceptance checks were NOT verified by the engine:`);
+    say(`    NO automated gate passed${f.manualGates?.length ? ` (${f.manualGates.join(", ")} have no command, so they are manual)` : ""}; add a command in policy/gates.yaml. These acceptance checks were NOT verified by the engine:`);
     for (const g of order?.acceptanceGates ?? []) say(`      - ${g}`);
   } else if (f.outcome === "max-iterations") {
     say(`FAIL ${f.orderId}: did not converge after ${Math.max(...f.steps.map((s) => s.iteration))} iterations, ${unit}. State: stopped.`);
@@ -55,6 +63,7 @@ function describe(f, order, out) {
     for (const p of f.needsHuman) say(`     - ${line(0, p)}`);
     say(`     Do it yourself or change policy/harness.yaml, then: loom state ${f.orderId} ready   and run again. State: stopped, ${unit}.`);
   } else if (f.outcome === "stopped-over-ceiling") say(`STOP ${f.orderId}: cost ceiling reached, ${unit}. State: stopped. Raise the ceiling or re-scope, then loom state ${f.orderId} ready.`);
+  else if (f.outcome === "phase-failed") say(`FAIL ${f.orderId}: a phase failed (${f.error ?? "no detail"}), ${unit} recorded. State: stopped.`);
   else if (f.outcome.startsWith("stopped-")) say(`STOP ${f.orderId}: ${f.outcome}, ${unit}. State: stopped.`);
   else say(`FAIL ${f.orderId}: ${f.outcome}${f.error ? `: ${f.error}` : ""}, ${unit}. State: stopped.`);
   if (f.blocked?.length) {
@@ -100,7 +109,7 @@ export async function runCmd(id, o, out = process.stdout, err = process.stderr) 
   } catch (e) {
     if (e instanceof WorkspaceError) {
       for (const p of e.problems) err.write(`loom: ${p}\n`);
-      return 1;
+      return e.code === "stop-the-line" ? 3 : 1; // over its ceiling before the run starts is a stop by design, same as stopping mid-run
     }
     throw e;
   }

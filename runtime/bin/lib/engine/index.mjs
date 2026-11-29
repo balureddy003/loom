@@ -59,6 +59,7 @@ export async function runOrder({ root, factoryId, id, executor, gateRunner, plug
   const run = { orderId: id, factoryId, loop: loop.id, executor: executor.label ?? "custom", startedAt: now().toISOString(), estimated: true, gateNames };
   await hooks.callHook("run:before", run);
   const critiqueSaid = new Map(); // iteration -> verdict
+  const hasCritique = phases.some((p) => p.name === "critique");
   const result = await runLoop({
     phases,
     maxIterations: loop.budget?.maxIterations ?? 3,
@@ -68,7 +69,7 @@ export async function runOrder({ root, factoryId, id, executor, gateRunner, plug
       await hooks.callHook("phase:before", event);
       let gates;
       if (phase.name === "gates") {
-        if (critiqueSaid.get(iteration) !== "accept") {
+        if (hasCritique && critiqueSaid.get(iteration) !== "accept") { // a loop with no critique phase runs its gates every iteration
           event.result = { summary: "skipped: the critique did not accept", costUnits: 0, verdict: "reject" };
         } else {
           gates = [];
@@ -82,6 +83,7 @@ export async function runOrder({ root, factoryId, id, executor, gateRunner, plug
       }
       event.policy = [...(event.result.blocked ?? [])];
       await hooks.callHook("phase:after", event);
+      if (event.result.failed && !event.stop) event.stop = "phase-failed"; // after the hooks, so the cost of a failed phase is recorded first
       const decides = phase.name === "gates" || (phase.name === "critique" && !gateNames.length);
       return {
         verdict: decides ? event.result.verdict : undefined,
@@ -92,11 +94,14 @@ export async function runOrder({ root, factoryId, id, executor, gateRunner, plug
   });
   const failedGates = [...result.steps].reverse().find((x) => x.gates)?.gates?.filter((g) => g.status === "fail") ?? [];
   run.final = result.final;
-  run.outcome = result.final === "stopped" ? (result.stop === "over-ceiling" ? "stopped-over-ceiling" : `stopped-${result.stop}`) : ({ accepted: gateNames.length ? "gates-passed" : "critique-accepted", exhausted: "max-iterations", failed: "error" }[result.final] ?? result.final);
+  const lastGates = [...result.steps].reverse().find((x) => x.gates)?.gates ?? [];
+  // "gates-passed" only when at least one gate really ran and passed; gates with no command are "manual" and prove nothing.
+  const accepted = lastGates.some((g) => g.status === "pass") ? "gates-passed" : "critique-accepted";
+  run.outcome = result.final === "stopped" ? (result.stop === "phase-failed" ? "phase-failed" : result.stop === "over-ceiling" ? "stopped-over-ceiling" : `stopped-${result.stop}`) : ({ accepted, exhausted: "max-iterations", failed: "error" }[result.final] ?? result.final);
   run.needsHuman = result.steps.flatMap((st) => (st.policy ?? []).filter((p) => p.decision === "ask"));
   run.blocked = result.steps.flatMap((st) => (st.policy ?? []).filter((p) => p.decision === "deny"));
   run.steps = result.steps;
-  run.error = result.error ?? undefined;
+  run.error = result.error ?? (run.outcome === "phase-failed" ? [...result.steps].reverse()[0]?.summary : undefined);
   run.gates = [...result.steps].reverse().find((x) => x.gates)?.gates ?? [];
   run.failedGates = failedGates.map((g) => g.gate);
   run.manualGates = run.gates.filter((g) => g.status === "manual").map((g) => g.gate);

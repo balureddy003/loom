@@ -7,18 +7,16 @@
 // State moves (draft to ready and so on) are NOT here; ledger.yaml edits go through editLedger so 007 can add setState beside createOrder.
 import writeFileAtomic from "write-file-atomic";
 import { closeSync, linkSync, lstatSync, openSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync, writeSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join, resolve } from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import { isMap, isSeq, parse as parseYaml, parseDocument, stringify } from "yaml";
 import { instantiate, TemplateError } from "./template.mjs";
+import { SCHEMAS_DIR, SPEC_DIR, TEMPLATES_DIR } from "./paths.mjs";
 
-const HERE = dirname(fileURLToPath(import.meta.url));
-const REPO_ROOT = resolve(HERE, "../../..");
-const ORDER_SCHEMA = join(REPO_ROOT, "spec", "schemas", "outcome-order.schema.json");
-const LEDGER_SCHEMA = join(REPO_ROOT, "runtime", "schemas", "ledger.schema.json");
-export const TEMPLATES_DIR = join(REPO_ROOT, "factories", "templates");
+const ORDER_SCHEMA = join(SPEC_DIR, "schemas", "outcome-order.schema.json");
+const LEDGER_SCHEMA = join(SCHEMAS_DIR, "ledger.schema.json");
+export { TEMPLATES_DIR };
 export const WORKSPACE_DIR = ".loom";
 export const FACTORY_ID = /^[a-z][a-z0-9-]{1,62}$/;
 const ORDER_ID = /^ord_[0-9a-z]{6,}$/;
@@ -287,8 +285,24 @@ function buildOrder(input, specVersion, factoryId) {
   if (!Array.isArray(dependsOn) || dependsOn.some((d) => typeof d !== "string" || !ORDER_ID.test(d))) problems.push("dependsOn must be order ids such as ord_000001");
   const catalogItem = checkText("catalog item", input.catalogItem, 80, problems, false);
   const loop = checkText("loop", input.loop, 80, problems, false);
+  let sla;
+  if (input.sla !== undefined) {
+    const h = Number(input.sla);
+    if (!Number.isFinite(h) || h <= 0) problems.push(`sla must be a positive number of hours (got ${JSON.stringify(input.sla)})`);
+    else sla = { maxCycleHours: h };
+  }
+  let warranty;
+  if (input.warrantyDays !== undefined || input.warrantyRemedy !== undefined) {
+    const d = input.warrantyDays === undefined ? 0 : Number(input.warrantyDays);
+    const remedy = input.warrantyRemedy ?? "rework";
+    if (!Number.isInteger(d) || d < 0) problems.push(`warranty must be a whole number of days (got ${JSON.stringify(input.warrantyDays)})`);
+    else if (!["rework", "refund", "credit"].includes(remedy)) problems.push(`remedy must be rework, refund or credit (got ${JSON.stringify(remedy)})`);
+    else warranty = { days: d, remedy };
+  }
+  const context = input.context ?? [];
+  if (!Array.isArray(context) || context.some((c) => typeof c !== "string" || !/^[a-z][a-z0-9-]*(@[0-9][0-9A-Za-z.+-]*)?$/.test(c))) problems.push("context must be pack ids such as product-context or product-context@0.1.0");
   if (problems.length) throw new WorkspaceError(problems);
-  return { title, outcome, gates: cleanGates, price, ceiling, currency, dependsOn: [...new Set(dependsOn)], catalogItem, loop, specVersion, factoryId };
+  return { title, outcome, gates: cleanGates, price, ceiling, currency, dependsOn: [...new Set(dependsOn)], catalogItem, loop, sla, warranty, context, specVersion, factoryId };
 }
 
 /**
@@ -303,6 +317,14 @@ export function createOrder(input) {
   const factoryDoc = parseYaml(readFileSync(join(dir, "factory.yaml"), "utf8")) ?? {};
   const specVersion = typeof factoryDoc.specVersion === "string" ? factoryDoc.specVersion : data.specVersion;
   const o = buildOrder(input, specVersion, factoryId);
+  const billOfContext = o.context.map((c) => {
+    const [pack, ver] = c.split("@");
+    const file = join(dir, "context", `${pack}.md`);
+    if (!lstatOrNull(file)) throw new WorkspaceError([`context pack ${pack} not found (expected context/${pack}.md in the factory)`]);
+    const version = ver ?? /^version:\s*["']?([^"'\s]+)/m.exec(readFileSync(file, "utf8"))?.[1];
+    if (!version) throw new WorkspaceError([`context pack ${pack} has no version in its front matter; pass ${pack}@<version>`]);
+    return { pack, version };
+  });
   const unknown = o.dependsOn.filter((d) => !data.orders.some((e) => e.id === d));
   if (unknown.length) throw new WorkspaceError([`dependsOn names an order that is not on the ledger: ${unknown.join(", ")}`]);
   let created = null;
@@ -338,6 +360,9 @@ export function createOrder(input) {
         acceptanceTest: { gates: o.gates, buyerSignoff: true },
         price: { amount: o.price, currency: o.currency },
         costCeiling: { amount: o.ceiling, currency: o.currency },
+        ...(o.sla ? { sla: o.sla } : {}),
+        ...(o.warranty ? { warranty: o.warranty } : {}),
+        ...(billOfContext.length ? { billOfContext } : {}),
         status: "quoted",
       };
       if (!compiled().order(order)) throw new WorkspaceError(["the order would not be valid; nothing was written", ...plainErrors("order", compiled().order.errors)]);
