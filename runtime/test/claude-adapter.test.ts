@@ -1,5 +1,5 @@
-import { spawnSync } from "node:child_process";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { spawn, spawnSync } from "node:child_process";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -8,10 +8,12 @@ import { buildPrompt, classifyBlocked, parseClaudeResult, toHarnessAction, tools
 
 const repo = join(__dirname, "..", "..");
 const policy = join(repo, "factories/loom-core/policy/harness.yaml");
+const hookPath = join(repo, "runtime/bin/adapters/claude-hook.mjs");
+const runHook = (input: string, env: Record<string, string> = {}) => spawnSync(process.execPath, [hookPath], { input, encoding: "utf8", env: { ...process.env, LOOM_HARNESS_POLICY: policy, LOOM_PHASE: "act", ...env } });
 const hook = (input: unknown, env: Record<string, string> = {}) => {
-  const r = spawnSync(process.execPath, [join(repo, "runtime/bin/adapters/claude-hook.mjs")], { input: JSON.stringify(input), encoding: "utf8", env: { ...process.env, LOOM_HARNESS_POLICY: policy, LOOM_PHASE: "act", ...env } });
-  return JSON.parse(r.stdout).hookSpecificOutput.permissionDecision as string;
+  return JSON.parse(runHook(JSON.stringify(input), env).stdout).hookSpecificOutput.permissionDecision as string;
 };
+const logLines = (file: string) => readFileSync(file, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l));
 
 describe("tool call to harness action", () => {
   it("maps tools", () => {
@@ -43,9 +45,58 @@ describe("PreToolUse hook (real process, real Cedar policy)", () => {
   });
   it("fails closed: no policy is a deny; a bad policy path or bad input exits 2 (the only exit code Claude Code treats as a block)", () => {
     expect(hook({ tool_name: "Read", tool_input: { file_path: "a" } }, { LOOM_HARNESS_POLICY: "" })).toBe("deny");
-    const run = (input: string, env: Record<string, string> = {}) => spawnSync(process.execPath, [join(repo, "runtime/bin/adapters/claude-hook.mjs")], { input, encoding: "utf8", env: { ...process.env, LOOM_HARNESS_POLICY: policy, ...env } });
-    expect(run(JSON.stringify({ tool_name: "Read", tool_input: { file_path: "a" } }), { LOOM_HARNESS_POLICY: "/nope.yaml" }).status).toBe(2);
-    expect(run("not json").status).toBe(2);
+    expect(runHook(JSON.stringify({ tool_name: "Read", tool_input: { file_path: "a" } }), { LOOM_HARNESS_POLICY: "/nope.yaml" }).status).toBe(2);
+    expect(runHook("not json").status).toBe(2);
+  });
+  it("logs a deny reason for malformed stdin, a missing policy file and a policy that cannot parse", () => {
+    const dir = mkdtempSync(join(tmpdir(), "hookbad-"));
+    const log = join(dir, "blocked.ndjson");
+    const badPolicy = join(dir, "bad.yaml");
+    writeFileSync(badPolicy, "kind: HarnessPolicy\nrules:\n  - [\n");
+    const input = JSON.stringify({ tool_name: "Read", tool_input: { file_path: "a" } });
+    const cases: { name: string; input: string; env: Record<string, string> }[] = [
+      { name: "malformed stdin", input: "not json", env: {} },
+      { name: "missing policy", input, env: { LOOM_HARNESS_POLICY: join(dir, "missing.yaml") } },
+      { name: "unparseable policy", input, env: { LOOM_HARNESS_POLICY: badPolicy } },
+    ];
+    for (const c of cases) {
+      const r = runHook(c.input, { LOOM_HOOK_LOG: log, ...c.env });
+      expect(r.status, c.name).toBe(2);
+      expect(r.stderr, c.name).toContain("Loom harness: blocked");
+    }
+    const entries = logLines(log);
+    expect(entries).toHaveLength(cases.length);
+    for (const e of entries) {
+      expect(e.decision).toBe("deny");
+      expect(typeof e.reason).toBe("string");
+      expect(e.reason.length).toBeGreaterThan(0);
+    }
+  });
+  it("times out a hook that is still waiting for input and logs why", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "hooktimeout-"));
+    const log = join(dir, "blocked.ndjson");
+    const child = spawn(process.execPath, [hookPath], {
+      env: { ...process.env, LOOM_HARNESS_POLICY: policy, LOOM_PHASE: "act", LOOM_HOOK_LOG: log, LOOM_HOOK_TIMEOUT_MS: "100" },
+      stdio: ["pipe", "pipe", "pipe"],
+    });
+    child.stdin.write("{"); // valid JSON is never completed, so the hook waits for the rest of stdin
+    const status = await new Promise<number | null>((resolve, reject) => {
+      const timer = setTimeout(() => { child.kill("SIGKILL"); reject(new Error("hook did not hit its timeout")); }, 3000);
+      child.on("close", (code) => { clearTimeout(timer); resolve(code); });
+    });
+    child.stdin.destroy();
+    expect(status).toBe(2);
+    const entries = logLines(log);
+    expect(entries[0]).toMatchObject({ decision: "deny" });
+    expect(entries[0].reason).toContain("timeout");
+  });
+  it("keeps the factory's own files protected when the policy is read from a pinned copy outside the repo", () => {
+    const dir = mkdtempSync(join(tmpdir(), "hookpinned-"));
+    const copy = join(dir, "harness.yaml");
+    writeFileSync(copy, readFileSync(policy));
+    const input = JSON.stringify({ tool_name: "Write", tool_input: { file_path: "factories/loom-core/orders/ledger.yaml" }, cwd: repo });
+    const decision = (env: Record<string, string>) => JSON.parse(runHook(input, env).stdout).hookSpecificOutput.permissionDecision;
+    expect(decision({ LOOM_HARNESS_POLICY: copy, LOOM_HARNESS_POLICY_SOURCE: policy })).toBe("deny");
   });
   it("never lets the agent write its own rules, ledger, audit trail or git data, in any letter case", () => {
     for (const f of ["factories/loom-core/policy/gates.yaml", "factories/loom-core/policy/harness.yaml", "factories/loom-core/orders/ledger.yaml", "factories/loom-core/audit/receipts.ndjson", ".git/hooks/pre-commit", ".GIT/hooks/pre-commit", "Factories/Loom-Core/Policy/gates.yaml"]) {
@@ -218,7 +269,17 @@ describe("adapter program with a fake claude", () => {
   it("runs, passes a tool allowlist and the hook, and prints the engine contract", () => {
     const dir = mkdtempSync(join(tmpdir(), "fakeclaude-"));
     const fake = join(dir, "claude");
-    writeFileSync(fake, `#!/bin/sh\necho "$@" > "${dir}/args.txt"\nprintf '%s' '{"result":"plan done","total_cost_usd":0.25,"is_error":false}'\n`);
+    writeFileSync(fake, `#!/bin/sh
+echo "$@" > "${dir}/args.txt"
+prev=
+for a in "$@"; do
+  if [ "$prev" = "--settings" ]; then cp "$a" "${dir}/settings.json"; fi
+  prev="$a"
+done
+printf '%s' "$LOOM_HARNESS_POLICY" > "${dir}/policy-path.txt"
+cp "$LOOM_HARNESS_POLICY" "${dir}/policy.yaml"
+printf '%s' '{"result":"plan done","total_cost_usd":0.25,"is_error":false}'
+`);
     chmodSync(fake, 0o755);
     const req = { phase: { name: "plan", actor: "planner" }, iteration: 1, order: { id: "ord_000001", title: "T", acceptanceGates: ["g"] }, packs: { read: [], missing: [] } };
     const r = spawnSync(process.execPath, [join(repo, "runtime/bin/adapters/claude-code.mjs")], { input: JSON.stringify(req), encoding: "utf8", env: { ...process.env, LOOM_CLAUDE_BIN: fake, LOOM_HARNESS_POLICY: policy } });
@@ -226,19 +287,96 @@ describe("adapter program with a fake claude", () => {
     expect(JSON.parse(r.stdout)).toEqual({ summary: "plan done", detail: "plan done", costUnits: 0.25 });
     const args = readFileSync(join(dir, "args.txt"), "utf8");
     expect(args).toContain("--allowedTools Read Grep Glob");
-    expect(args).toContain("PreToolUse");
     expect(args).toContain("--max-budget-usd 2");
+    expect(args).toContain("--setting-sources user");
+    expect(args).not.toContain("--bare");
+    expect(args).not.toContain("PreToolUse");
+    const settings = JSON.parse(readFileSync(join(dir, "settings.json"), "utf8"));
+    expect(settings.disableAllHooks).toBe(false);
+    expect(settings.hooks.PreToolUse[0].matcher).toBe("*");
+    expect(settings.hooks.PreToolUse[0].hooks[0]).toMatchObject({ type: "command", timeout: 10, onFailure: "block" });
   });
   const fakeRun = (script: string, order: Record<string, unknown> = {}, phase = "plan", env: Record<string, string> = {}) => {
     const dir = mkdtempSync(join(tmpdir(), "fakeclaude-"));
     const fake = join(dir, "claude");
-    writeFileSync(fake, `#!/bin/sh\necho "$@" > "${dir}/args.txt"\necho "$LOOM_PHASE" > "${dir}/phase.txt"\n${script}\n`);
+    writeFileSync(fake, `#!/bin/sh
+echo "$@" > "${dir}/args.txt"
+echo "$LOOM_PHASE" > "${dir}/phase.txt"
+prev=
+for a in "$@"; do
+  if [ "$prev" = "--settings" ]; then cp "$a" "${dir}/settings.json"; fi
+  prev="$a"
+done
+printf '%s' "$LOOM_HARNESS_POLICY" > "${dir}/policy-path.txt"
+printf '%s' "$LOOM_HARNESS_POLICY_SOURCE" > "${dir}/policy-source.txt"
+cp "$LOOM_HARNESS_POLICY" "${dir}/policy.yaml"
+${script}
+`);
     chmodSync(fake, 0o755);
     const req = { phase: { name: phase, actor: "x" }, iteration: 1, order: { id: "ord_000001", title: "T", acceptanceGates: ["g"], ...order }, packs: { read: [], missing: [] } };
     const r = spawnSync(process.execPath, [join(repo, "runtime/bin/adapters/claude-code.mjs")], { input: JSON.stringify(req), encoding: "utf8", env: { ...process.env, LOOM_CLAUDE_BIN: fake, LOOM_HARNESS_POLICY: policy, ...env } });
-    return { r, dir, args: () => readFileSync(join(dir, "args.txt"), "utf8"), phase: () => readFileSync(join(dir, "phase.txt"), "utf8").trim() };
+    return {
+      r, dir,
+      args: () => readFileSync(join(dir, "args.txt"), "utf8"),
+      phase: () => readFileSync(join(dir, "phase.txt"), "utf8").trim(),
+      settings: () => JSON.parse(readFileSync(join(dir, "settings.json"), "utf8")),
+      policyPath: () => readFileSync(join(dir, "policy-path.txt"), "utf8"),
+      policySource: () => readFileSync(join(dir, "policy-source.txt"), "utf8"),
+      policy: () => readFileSync(join(dir, "policy.yaml"), "utf8"),
+    };
   };
   const ok = `printf '%s' '{"result":"done","total_cost_usd":0.25,"is_error":false}'`;
+  // A contract stub, not the vendor CLI: it follows the documented PreToolUse rules and only writes the marker when the hook allows. It proves the
+  // settings and the real hook agree; the vendor's own blocking is documented, not re-implemented here.
+  const contractRun = (policyFile: string) => {
+    const dir = mkdtempSync(join(tmpdir(), "contract-"));
+    const marker = join(dir, "tool-ran");
+    const fake = join(dir, "claude.mjs");
+    writeFileSync(fake, `#!/usr/bin/env node
+import { readFileSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+const args = process.argv.slice(2);
+const settings = JSON.parse(readFileSync(args[args.indexOf("--settings") + 1], "utf8"));
+const hook = settings.hooks.PreToolUse[0].hooks[0];
+const input = JSON.stringify({ tool_name: "Write", tool_input: { file_path: "docs/ok.md" }, cwd: ${JSON.stringify(repo)} });
+const r = spawnSync("sh", ["-c", hook.command], { input, encoding: "utf8", env: process.env });
+let decision = null;
+try { decision = JSON.parse(r.stdout).hookSpecificOutput.permissionDecision; } catch { /* a crash has no stdout */ }
+if (r.status === 0 && decision === "allow") writeFileSync(${JSON.stringify(marker)}, "ran");
+process.stdout.write(JSON.stringify({ result: "done", total_cost_usd: 0.01, is_error: false }));
+`);
+    chmodSync(fake, 0o755);
+    const req = { phase: { name: "act", actor: "x" }, iteration: 1, order: { id: "ord_000001", title: "T", acceptanceGates: ["g"] }, packs: { read: [], missing: [] } };
+    const r = spawnSync(process.execPath, [join(repo, "runtime/bin/adapters/claude-code.mjs")], { input: JSON.stringify(req), encoding: "utf8", env: { ...process.env, LOOM_CLAUDE_BIN: fake, LOOM_HARNESS_POLICY: policyFile } });
+    return { r, marker };
+  };
+  it("the registered hook blocks a tool call when the hook crashes, and allows the same call when it does not", () => {
+    const dir = mkdtempSync(join(tmpdir(), "badpolicy-"));
+    const badPolicy = join(dir, "bad.yaml");
+    writeFileSync(badPolicy, "kind: HarnessPolicy\nrules:\n  - [\n");
+    const blocked = contractRun(badPolicy);
+    expect(blocked.r.status).toBe(0);
+    expect(existsSync(blocked.marker)).toBe(false);
+    const allowed = contractRun(policy);
+    expect(allowed.r.status).toBe(0);
+    expect(readFileSync(allowed.marker, "utf8")).toBe("ran");
+  });
+  it("pins the policy and settings outside the repo and keeps project settings out of the run", () => {
+    const x = fakeRun(ok);
+    const settings = x.settings();
+    const hook = settings.hooks.PreToolUse[0];
+    expect(settings.disableAllHooks).toBe(false);
+    expect(hook.matcher).toBe("*");
+    expect(hook.hooks[0]).toMatchObject({ type: "command", timeout: 10, onFailure: "block" });
+    expect(x.args()).toContain("--setting-sources user");
+    expect(x.args()).not.toContain("--bare");
+    const settingsPath = x.args().match(/--settings (\S+)/)?.[1] ?? "";
+    expect(settingsPath).not.toBe("");
+    expect(settingsPath.startsWith(repo + "/")).toBe(false);
+    expect(x.policyPath().startsWith(repo + "/")).toBe(false);
+    expect(x.policySource()).toBe(policy);
+    expect(x.policy()).toBe(readFileSync(policy, "utf8"));
+  });
   it("tells the hook the phase and disallows every tool the phase does not need", () => {
     const x = fakeRun(ok, {}, "critique");
     expect(x.phase()).toBe("critique");

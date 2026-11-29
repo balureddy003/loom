@@ -4,9 +4,9 @@
 // every other tool explicitly disallowed, and a PreToolUse hook that asks the Loom harness (Cedar) about every tool call. The hook is told the
 // phase (LOOM_PHASE) and denies writes in the read-only phases itself, so the phase does not rest on the allowlist alone (an allowlist only skips prompts).
 // Each phase is capped to the money left under the order's ceiling. A failed phase still reports what it cost.
-// Env: LOOM_CLAUDE_BIN (default "claude"), LOOM_HARNESS_POLICY (required), LOOM_UNIT_USD (default 1, as in operations.yaml), LOOM_MAX_USD_PER_PHASE (default 2, lowered to what is left under the order's ceiling).
+// Env: LOOM_CLAUDE_BIN (default "claude"), LOOM_HARNESS_POLICY (required), LOOM_UNIT_USD (default 1, as in operations.yaml), LOOM_MAX_USD_PER_PHASE (default 2, lowered to what is left under the order's ceiling), LOOM_HOOK_TIMEOUT_MS (default 5000, clamped to 9000).
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -37,11 +37,52 @@ if (Number.isFinite(ceiling) && ceiling > 0) {
 const writes = ["Edit", "Write", "MultiEdit", "NotebookEdit"];
 const allowed = toolsFor(phase);
 const disallowed = [...writes, "Bash", "WebFetch", "WebSearch"].filter((t) => !allowed.includes(t));
-const settings = { hooks: { PreToolUse: [{ matcher: "*", hooks: [{ type: "command", command: `${JSON.stringify(process.execPath)} ${JSON.stringify(resolve(here, "claude-hook.mjs"))}` }] }] } };
-const args = ["-p", buildPrompt({ ...req, phase }), "--output-format", "json", "--no-session-persistence", "--max-budget-usd", String(capUsd), "--allowedTools", ...allowed, "--disallowedTools", ...disallowed, "--settings", JSON.stringify(settings)];
 const logDir = mkdtempSync(join(tmpdir(), "loom-hook-"));
 const hookLog = join(logDir, "blocked.ndjson");
-const r = spawnSync(process.env.LOOM_CLAUDE_BIN ?? "claude", args, { encoding: "utf8", env: { ...process.env, LOOM_HARNESS_POLICY: resolve(policy), LOOM_HOOK_LOG: hookLog, LOOM_PHASE: String(phase) }, maxBuffer: 20 * 1024 * 1024, timeout: Number(process.env.LOOM_CLAUDE_TIMEOUT_MS) || 15 * 60 * 1000 });
+const sourcePolicy = resolve(policy);
+// Keep the hook's own watchdog inside Claude's registration timeout so the reason is logged before Claude kills it.
+const configuredHookTimeoutMs = Number(process.env.LOOM_HOOK_TIMEOUT_MS);
+const hookWatchdogMs = configuredHookTimeoutMs > 0 ? Math.min(configuredHookTimeoutMs, 9000) : 5000;
+
+// Pin the policy bytes outside the workspace: the agent cannot edit the copy, and the hook never reads a path the agent can write.
+const pinnedPolicy = join(logDir, "harness.yaml");
+try {
+  copyFileSync(sourcePolicy, pinnedPolicy);
+} catch (e) {
+  rmSync(logDir, { recursive: true, force: true });
+  process.stderr.write(`could not pin the harness policy at ${sourcePolicy}: ${e?.message ?? e}\n`);
+  process.exit(2);
+}
+
+// The explicit settings file is outside the workspace. --setting-sources user keeps project and local .claude/settings.json out of the run, so they
+// cannot disable the hook; disableAllHooks: false is explicit for the user-level setting. timeout + onFailure cover a hook that hangs, crashes or
+// cannot start, while exit 2 remains the hook's own fail-closed path. onFailure requires Claude Code 2.1.295+ (verified on 2.1.332). The hook
+// watchdog (5 s) fires before Claude's 10 s registration timeout.
+const hookTimeoutSeconds = 10;
+const settings = {
+  disableAllHooks: false,
+  hooks: { PreToolUse: [{ matcher: "*", hooks: [{ type: "command", command: `${JSON.stringify(process.execPath)} ${JSON.stringify(resolve(here, "claude-hook.mjs"))}`, timeout: hookTimeoutSeconds, onFailure: "block" }] }] },
+};
+const settingsPath = join(logDir, "settings.json");
+try {
+  writeFileSync(settingsPath, `${JSON.stringify(settings, null, 2)}\n`, { mode: 0o600 });
+} catch (e) {
+  rmSync(logDir, { recursive: true, force: true });
+  process.stderr.write(`could not write the pinned settings file: ${e?.message ?? e}\n`);
+  process.exit(2);
+}
+
+const args = [
+  "-p", buildPrompt({ ...req, phase }),
+  "--output-format", "json",
+  "--no-session-persistence",
+  "--max-budget-usd", String(capUsd),
+  "--allowedTools", ...allowed,
+  "--disallowedTools", ...disallowed,
+  "--setting-sources", "user",
+  "--settings", settingsPath,
+];
+const r = spawnSync(process.env.LOOM_CLAUDE_BIN ?? "claude", args, { encoding: "utf8", env: { ...process.env, LOOM_HARNESS_POLICY: pinnedPolicy, LOOM_HARNESS_POLICY_SOURCE: sourcePolicy, LOOM_HOOK_LOG: hookLog, LOOM_PHASE: String(phase), LOOM_HOOK_TIMEOUT_MS: String(hookWatchdogMs) }, maxBuffer: 20 * 1024 * 1024, timeout: Number(process.env.LOOM_CLAUDE_TIMEOUT_MS) || 15 * 60 * 1000 });
 let blocked = [];
 try { blocked = readFileSync(hookLog, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)); } catch { /* nothing was blocked */ }
 rmSync(logDir, { recursive: true, force: true });
