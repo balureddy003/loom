@@ -145,7 +145,7 @@ ol.order li { margin-bottom: 4px; }
   <header>
     <div class="eyebrow">Loom · pre-alpha v0.1</div>
     <h1>Loom Architecture Map</h1>
-    <p class="lead">What Loom is today, how one order moves through it, and every capability proposed on top, each tagged E1 to E19 so the diagrams and the table at the end refer to the same things. Sections 6 and 7 cover the technology stack and how it is deployed and extended. E14 to E19 were added after reading whitepapers 01 and 02 and the research notes in <code>docs/</code>.</p>
+    <p class="lead">What Loom is today, how one order moves through it, and every capability proposed on top, each tagged E1 to E19 so the diagrams and the table at the end refer to the same things. Sections 6 to 8 cover the technology stack, how it is deployed and extended, and research-backed enhancements. E14 to E19 were added after reading whitepapers 01 and 02 and the research notes in <code>docs/</code>.</p>
     <div class="key" aria-label="Legend">
       <span><i class="sw built"></i>Built in v0.1</span>
       <span><i class="sw partial"></i>Partial, estimated or unverified</span>
@@ -582,6 +582,147 @@ ol.order li { margin-bottom: 4px; }
       </table>
       </div>
     </figure>
+  </section>
+
+  <!-- RESEARCH -->
+  <section>
+    <h2>8. Research-backed enhancements</h2>
+    <p>The best technology, patterns and architecture to add, from a deep-research pass over six areas as of late 2026. The pattern across all of them is to keep files in git, fail closed, and put heavy or hosted machinery behind an optional interface. The evidence is thinner than it sounds: much of it rests on search summaries, vendor posts and single-author preprints, so read each recommendation as a hypothesis to confirm with Loom's own measurements.</p>
+    <figure>
+      <div class="scroll">
+      <svg viewBox="0 0 900 520" role="img" aria-label="Roadmap in dependency order. Item 0 verifies open questions first. A foundation of six hardening items follows: fail-closed hook, path guard, sandbox profiles, event log hash chain, pre-spend budget and journaled steps. Nine capability items build on it: approvals as files, gate hardening, golden-set runner, signed receipt, pack hygiene, plugin contract, Loom MCP server, OTel exporter and catalog with templates. Later items wait for a measured trigger.">
+        <text class="h" x="10" y="22">RESEARCH-BACKED ROADMAP, IN DEPENDENCY ORDER</text>
+        <text class="k" x="10" y="46">FIRST WEEK</text>
+        <rect class="box plain" x="10" y="54" width="880" height="44" rx="6"/>
+        <text class="t" x="22" y="74">0 Verify the open questions first</text><text class="e" x="868" y="74" text-anchor="end">0.5 wk · low</text>
+        <text class="s" x="22" y="90">Does Claude Code have a native defer decision? Licences of sandbox-runtime and promptfoo. sigstore-js and cedar-wasm capabilities and advisory.</text>
+        <text class="k" x="10" y="120">FOUNDATION: HARDEN WHAT EXISTS</text>
+        <rect class="box planned" x="10" y="130" width="138" height="66" rx="6"/>
+        <text class="t" x="20" y="150" style="font-size:12px">1 Fail-closed hook</text>
+        <text class="s" x="20" y="168">needs 0 · 1 wk · low</text>
+        <text class="s" x="20" y="183">set onFailure, timeout</text>
+        <rect class="box planned" x="158" y="130" width="138" height="66" rx="6"/>
+        <text class="t" x="168" y="150" style="font-size:12px">2 Path guard</text>
+        <text class="s" x="168" y="168">needs 1 · 1.5 wk · med</text>
+        <text class="s" x="168" y="183">realpath, control files</text>
+        <rect class="box planned" x="306" y="130" width="138" height="66" rx="6"/>
+        <text class="t" x="316" y="150" style="font-size:12px">3 Sandbox profiles</text>
+        <text class="s" x="316" y="168">needs 1 · 1 wk · low</text>
+        <text class="s" x="316" y="183">sandbox + container</text>
+        <rect class="box planned" x="454" y="130" width="138" height="66" rx="6"/>
+        <text class="t" x="464" y="150" style="font-size:12px">4 Event log chain</text>
+        <text class="s" x="464" y="168">no deps · 1.5 wk · low</text>
+        <text class="s" x="464" y="183">redaction, hash chain</text>
+        <rect class="box planned" x="602" y="130" width="138" height="66" rx="6"/>
+        <text class="t" x="612" y="150" style="font-size:12px">5 Pre-spend budget</text>
+        <text class="s" x="612" y="168">needs 4 · 1.5 wk · med</text>
+        <text class="s" x="612" y="183">stop rules, exceptions</text>
+        <rect class="box planned" x="750" y="130" width="138" height="66" rx="6"/>
+        <text class="t" x="760" y="150" style="font-size:12px">6 Journaled steps</text>
+        <text class="s" x="760" y="168">needs 4, 5 · 2.5 wk · med</text>
+        <text class="s" x="760" y="183">xstate + step journal</text>
+        <text class="k" x="10" y="218">CAPABILITIES THAT BUILD ON IT (AMBER = NEEDS A SPEC RFC AND HUMAN APPROVAL)</text>
+        <rect class="box partial" x="10" y="228" width="170" height="66" rx="6"/>
+        <text class="t" x="20" y="248">7 Approvals as files</text>
+        <text class="s" x="20" y="266">needs 1, 6 · 2 wk · medium</text>
+        <text class="s" x="20" y="281">deny, record, resume</text>
+        <rect class="box planned" x="188" y="228" width="170" height="66" rx="6"/>
+        <text class="t" x="198" y="248">8 Gate hardening</text>
+        <text class="s" x="198" y="266">needs 2 · 2 wk · medium</text>
+        <text class="s" x="198" y="281">seeded defects, held-out</text>
+        <rect class="box planned" x="366" y="228" width="170" height="66" rx="6"/>
+        <text class="t" x="376" y="248">9 Golden-set runner</text>
+        <text class="s" x="376" y="266">needs 4, 8 · 2 wk · low</text>
+        <text class="s" x="376" y="281">YAML cases, NDJSON out</text>
+        <rect class="box partial" x="544" y="228" width="170" height="66" rx="6"/>
+        <text class="t" x="554" y="248">10 Signed receipt</text>
+        <text class="s" x="554" y="266">needs 4 · 2 wk · medium</text>
+        <text class="s" x="554" y="281">in-toto Statement in DSSE</text>
+        <rect class="box partial" x="722" y="228" width="170" height="66" rx="6"/>
+        <text class="t" x="732" y="248">11 Pack hygiene</text>
+        <text class="s" x="732" y="266">needs 9 · 2 wk · low</text>
+        <text class="s" x="732" y="281">owner, expiry, ablation</text>
+        <rect class="box partial" x="10" y="304" width="170" height="66" rx="6"/>
+        <text class="t" x="20" y="324">12 Plugin contract</text>
+        <text class="s" x="20" y="342">needs 2, 3 · 3 wk · high</text>
+        <text class="s" x="20" y="357">subprocess adapters</text>
+        <rect class="box planned" x="188" y="304" width="170" height="66" rx="6"/>
+        <text class="t" x="198" y="324">13 Loom MCP + Cedar</text>
+        <text class="s" x="198" y="342">needs 1, 12 · 2 wk · medium</text>
+        <text class="s" x="198" y="357">Cedar on its own tools</text>
+        <rect class="box planned" x="366" y="304" width="170" height="66" rx="6"/>
+        <text class="t" x="376" y="324">14 OTel exporter</text>
+        <text class="s" x="376" y="342">needs 4 · 1 wk · low</text>
+        <text class="s" x="376" y="357">optional, pinned semconv</text>
+        <rect class="box partial" x="544" y="304" width="170" height="66" rx="6"/>
+        <text class="t" x="554" y="324">15 Catalog, templates</text>
+        <text class="s" x="554" y="342">needs 12 · 3 wk · medium</text>
+        <text class="s" x="554" y="357">git index, 3-way update</text>
+        <text class="k" x="10" y="392">DEFERRED UNTIL A MEASURED TRIGGER</text>
+        <rect class="box plain" x="10" y="402" width="880" height="76" rx="6"/>
+        <text class="t" x="22" y="422">16 Later, each with its own trigger</text>
+        <text class="s" x="22" y="440">FTS5 index, then sqlite-vec: when grep recall drops or evals show paraphrase misses. Sigstore and Rekor: when a third party must verify without trusting the operator.</text>
+        <text class="s" x="22" y="456">Ink 7 TUI: when users demand in-terminal diff review. Durable engine adapter: multi-day timers or multi-machine fan-out. Hosted sync and A2A: later.</text>
+        <rect class="box planned" x="10" y="494" width="22" height="14" rx="3"/><text class="s" x="40" y="505">proposed</text>
+        <rect class="box partial" x="130" y="494" width="22" height="14" rx="3"/><text class="s" x="160" y="505">needs a spec RFC</text>
+        <text class="s" x="290" y="505">Effort in engineer-weeks, one person, an estimate. Items 4, 5, 6, 8 and 13 may need an RFC if their schemas sit in spec/.</text>
+      </svg>
+      </div>
+      <figcaption>Hardening comes before features: almost every capability item depends on the foundation. Item 1 is partly built already. The hook script exits with code 2 on any internal error, as its header comment says, so Claude Code blocks the call. What the registration does not set is <code>onFailure</code> or a hook timeout, and I did not check whether the run uses <code>--bare</code>, which skips hooks.</figcaption>
+    </figure>
+
+    <h3 style="margin-top:24px;font-size:17px">Area by area</h3>
+    <figure>
+      <div class="tbl">
+      <table>
+        <thead><tr><th>Area</th><th>Recommendation</th><th>Confidence</th><th>What would change it</th></tr></thead>
+        <tbody>
+          <tr><td class="cap">Surfaces and TUI</td><td>No TUI first. Drive a CLI, the web floor UI and any later TUI from the same file logs. Ink 7 if a TUI is demanded.</td><td>Medium</td><td>Demand for in-terminal diff review inside a live session, or a decision to ship compiled binaries.</td></tr>
+          <tr><td class="cap">Headless and attended runs</td><td>Deny-and-record approvals: the hook denies, a pending-approval file is written, a human decides, and the run resumes by session ID. Make the hook fail closed.</td><td>Medium-high</td><td>A native pause or defer decision in the Claude Code hook API.</td></tr>
+          <tr><td class="cap">Sandboxing</td><td>Use the agent CLI's own sandbox, plus a container or microVM for unattended and untrusted runs. Support WSL2 on Windows.</td><td>Medium</td><td>Hosted runners for untrusted tenants, which would call for microVMs.</td></tr>
+          <tr><td class="cap">Evals</td><td>A thin in-repo golden-set runner over recorded decisions. Seeded-defect tests for every gate, with gate files write-protected from the agent.</td><td>Medium</td><td>A licence or telemetry problem in promptfoo, or a need for large held-out datasets.</td></tr>
+          <tr><td class="cap">Observability</td><td>Keep the NDJSON log as the source of truth. Add an optional OpenTelemetry exporter pinned to a semconv version. Redact before writing.</td><td>Medium-high; low on attribute names</td><td>OpenTelemetry GenAI conventions reaching stable status.</td></tr>
+          <tr><td class="cap">Memory and context</td><td>Short, human-written packs. Grep first, then a derived FTS5 index, then vectors on measured need. Write-back only by reviewed PR.</td><td>Medium-high</td><td>Evidence that PR-gated write-back is too slow, or a much larger corpus.</td></tr>
+          <tr><td class="cap">Durable execution</td><td>An <code>xstate</code> snapshot plus an append-only step journal. One agent invocation is one step. Temporal or Restate as optional backends.</td><td>Medium</td><td>Multi-day timers or multi-machine fan-out.</td></tr>
+          <tr><td class="cap">Hosted tier</td><td>Keep git canonical with a one-way mirror to a hosted ingest API. Keep the core Apache-2.0 and decide the open and paid split now.</td><td>Low-medium</td><td>Commercial demand, or a relicensing precedent affecting the split.</td></tr>
+          <tr><td class="cap">Provenance</td><td>An in-toto Statement v1 with your own predicate type, wrapped in DSSE and signed with a Node Ed25519 key. Sigstore keyless as an opt-in.</td><td>Medium-high on the envelope</td><td>A ratified agent predicate, or a third-party verifier requirement.</td></tr>
+          <tr><td class="cap">Policy</td><td>Keep Cedar. Handle budgets, rates and path normalisation outside the engine, by passing running totals and resolved paths as context.</td><td>Medium</td><td>The cedar-wasm advisory affecting the pinned version, or a real OPA comparison.</td></tr>
+          <tr><td class="cap">Plugins and marketplace</td><td>Subprocess adapters over MCP stdio or a small JSON stdio contract. One namespaced <code>extensions</code> map per object. A git-index catalog pinned by commit, no auto-update, no payments.</td><td>Medium-high on MCP, medium on the rest</td><td>The final MCP spec changing, or custom JSON Schema keywords not working with <code>unevaluatedProperties</code>.</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </figure>
+
+    <h3 style="margin-top:24px;font-size:17px">The roadmap, with spec changes and dependencies to flag</h3>
+    <p>Spec changes need an RFC and human approval. Items touching <code>policy/</code> or <code>.github/</code> also need a human. The last column is what to flag as a dependency under the repo rules.</p>
+    <figure>
+      <div class="tbl">
+      <table>
+        <thead><tr><th>#</th><th>Item</th><th>Relates to</th><th>Spec change?</th><th>Dependency to flag</th></tr></thead>
+        <tbody>
+          <tr><td class="id">0</td><td class="cap">Verify open questions</td><td>none</td><td>No</td><td>No</td></tr>
+          <tr><td class="id">1</td><td class="cap">Fail-closed Cedar hook</td><td>the existing hook</td><td>No. Touches <code>policy/</code>, so a human approves</td><td><code>@cedar-policy/cedar-wasm</code> is already used: pin it and check the 2026 advisory</td></tr>
+          <tr><td class="id">2</td><td class="cap">Path and protected-file layer</td><td>none</td><td>No</td><td>No</td></tr>
+          <tr><td class="id">3</td><td class="cap">Sandbox profiles</td><td>E6</td><td>No</td><td>Maybe <code>@anthropic-ai/sandbox-runtime</code>; check its licence</td></tr>
+          <tr><td class="id">4</td><td class="cap">Hash-chained event log, in-process redaction</td><td>E1</td><td>Yes, if the event or cost-event schema is in <code>spec/</code></td><td>A secret scanner for CI</td></tr>
+          <tr><td class="id">5</td><td class="cap">Pre-spend budget, stop rules, exception cards</td><td>E1, E11</td><td>Yes, if they are new spec objects</td><td>No</td></tr>
+          <tr><td class="id">6</td><td class="cap">Journaled steps, resume</td><td>none</td><td>Possibly (order state or step records)</td><td><code>xstate</code> is already used</td></tr>
+          <tr><td class="id">7</td><td class="cap">Approvals as files</td><td>none</td><td>Yes, a new approval object</td><td>No</td></tr>
+          <tr><td class="id">8</td><td class="cap">Gate hardening</td><td>E7</td><td>Possibly (gate fields in <code>policy/gates.yaml</code>, human approval)</td><td>StrykerJS, optional</td></tr>
+          <tr><td class="id">9</td><td class="cap">Golden-set eval runner</td><td>E15</td><td>No</td><td>promptfoo, optional; check its licence</td></tr>
+          <tr><td class="id">10</td><td class="cap">Signed receipt (in-toto Statement, DSSE)</td><td>E14</td><td>Yes, receipt schema and predicate type</td><td>A canonicalisation (JCS) library or small own code</td></tr>
+          <tr><td class="id">11</td><td class="cap">Pack hygiene</td><td>E3, E12, E17</td><td>Yes, Context Pack fields</td><td>No</td></tr>
+          <tr><td class="id">12</td><td class="cap">Plugin contract</td><td>E9</td><td>Yes, extensions map and permission manifest</td><td>The MCP SDK is already used: pin spec 2026-07-28</td></tr>
+          <tr><td class="id">13</td><td class="cap">Loom's own MCP server with Cedar</td><td>none</td><td>Possibly</td><td>MCP SDK, as above</td></tr>
+          <tr><td class="id">14</td><td class="cap">Optional OTel exporter</td><td>E1</td><td>No</td><td>OpenTelemetry JS packages</td></tr>
+          <tr><td class="id">15</td><td class="cap">Git-index catalog, template updates</td><td>E5</td><td>Yes, catalog and template-answers schemas</td><td>Possibly Copier (Python)</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </figure>
+
+    <p class="note" style="margin-top:12px">Memory poisoning is the strongest argument for keeping write-back as a reviewed PR: 2026 papers report one successful write persisting, with average attack success of 50.46% in one benchmark. The widely repeated "90% fewer tokens" memory claim comes from one vendor's own paper with no independent reproduction. An ETH Zurich study found LLM-generated context files did not help and raised cost 20 to 23%.</p>
+    <p class="note" style="margin-top:8px"><strong>Not verified by the researchers:</strong> whether Claude Code hooks have a native defer decision; licences for sandbox-runtime, promptfoo, Restate, DBOS, Inngest and Trigger.dev; sigstore-js features and its Node range; whether cedar-wasm exposes policy analysis and which versions the 2026 advisory affects; and the severity of CVE-2026-39861 (rated 7.7 and 10 by two sources). OPA, OpenFGA, Casbin and agent identity were barely researched, and OpenAI memory, SPIFFE, MCP authorization and packaging were not.</p>
   </section>
 
   <!-- TABLE -->
