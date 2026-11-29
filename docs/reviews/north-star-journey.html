@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang='en'>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>North-star journey — Maya, solo maker</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: transparent; color: var(--foreground); font-family: var(--font-sans); line-height: 1.45; }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  .eyebrow { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted-foreground); }
+  h1 { font-size: clamp(26px, 4vw, 38px); line-height: 1.1; margin: 6px 0 10px; letter-spacing: -0.02em; }
+  .dek { font-size: 15px; color: var(--muted-foreground); max-width: 760px; margin: 0 0 8px; }
+  .thesis { margin: 18px 0 6px; padding: 14px 16px; border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 7%, transparent); font-size: 15px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; margin: 30px 0 12px; color: var(--muted-foreground); }
+  .personas { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+  .persona { border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+  .persona h3 { margin: 0 0 2px; font-size: 16px; }
+  .persona .role { font-size: 12px; color: var(--muted-foreground); margin-bottom: 8px; }
+  .persona p { margin: 0 0 6px; font-size: 13.5px; }
+  .persona .goal { font-size: 13px; color: var(--muted-foreground); }
+  .act { margin-top: 22px; }
+  .act-head { border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-bottom: 10px; }
+  .act-head .n { font-size: 11px; color: var(--accent); font-weight: 600; letter-spacing: .08em; margin-right: 8px; }
+  .act-head .t { font-size: 14px; font-weight: 600; }
+  .act-head .s { display: block; font-size: 12px; color: var(--muted-foreground); margin-top: 2px; }
+  .stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px; }
+  .stage { border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 14px 12px; display: flex; flex-direction: column; gap: 7px; }
+  .stage-top { display: flex; align-items: center; gap: 8px; }
+  .num { font-variant-numeric: tabular-nums; font-size: 11px; color: var(--muted-foreground); }
+  .name { font-weight: 600; font-size: 14px; }
+  .pill { margin-left: auto; white-space: nowrap; font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; font-weight: 600; }
+  .real { color: var(--success); background: color-mix(in srgb, var(--success) 14%, transparent); }
+  .partial { color: var(--warning); background: color-mix(in srgb, var(--warning) 16%, transparent); }
+  .none { color: var(--destructive); background: color-mix(in srgb, var(--destructive) 12%, transparent); }
+  .does { font-size: 12.5px; }
+  .does b { font-weight: 600; }
+  .quote { font-size: 13px; font-style: italic; color: var(--foreground); border-left: 2px solid var(--border); padding-left: 9px; }
+  .ev { font-size: 11.5px; color: var(--muted-foreground); }
+  code { font-family: var(--font-mono); font-size: .92em; }
+  .tag { font-size: 9.5px; letter-spacing: .06em; text-transform: uppercase; border: 1px solid var(--border); border-radius: 4px; padding: 1px 4px; margin-right: 5px; color: var(--muted-foreground); }
+  .ledger { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 6px; }
+  .stat { border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; }
+  .stat .v { font-size: 26px; font-weight: 650; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .stat .k { font-size: 11px; color: var(--muted-foreground); text-transform: uppercase; letter-spacing: .06em; }
+  .collapse { margin-top: 14px; border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; background: color-mix(in srgb, var(--warning) 8%, transparent); }
+  .collapse h3 { margin: 0 0 6px; font-size: 15px; }
+  .collapse p { margin: 0; font-size: 13.5px; }
+  .next { margin-top: 14px; border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+  .next h3 { margin: 0 0 6px; font-size: 15px; }
+  .next ol { margin: 8px 0 8px 18px; padding: 0; font-size: 13px; }
+  .next li { margin-bottom: 4px; }
+  .next .test { font-size: 13px; padding-top: 8px; border-top: 1px dashed var(--border); }
+  .foot { margin-top: 22px; font-size: 11px; color: var(--muted-foreground); border-top: 1px solid var(--border); padding-top: 10px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11px; color: var(--muted-foreground); margin-top: 8px; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+  @media (max-width: 560px) { .act-head .s { display: none; } }
+</style>
+</head>
+<body>
+<div class='wrap'>
+  <div class='eyebrow'>Persona test · 2026-11-29 · merged runtime c7bda60</div>
+  <h1>The north-star journey: a paid outcome</h1>
+  <p class='dek'>One order, two people, nine stages. I played Maya and tested each stage against what exists. Value counts only when the artefact survives the next stage — a build is not a sale, and a price is not a payment.</p>
+  <div class='thesis'><b>What I found.</b> Loom today produces a disciplined build at an estimated cost — coordination value for a developer. It produces almost no value for a seller: the order cannot name the buyer, the context is not read, the gates do not run, and acceptance leaves nothing the buyer can sign.</div>
+  <h2>The people</h2>
+  <div class='personas'>
+    <div class='persona'>
+      <h3>Maya, 34 — the maker</h3>
+      <div class='role'>Solo founder · former ops consultant · not an engineer</div>
+      <p>Sells fixed-fee workflow software to small firms. Uses Claude Code daily; has no dev team, no QA, no PM.</p>
+      <p class='goal'><b>Goal:</b> a $2,000 client portal delivered and paid in two weeks; first outcome within 60 minutes. She leaves in minutes if the first run confuses her.</p>
+    </div>
+    <div class='persona'>
+      <h3>Priya, 41 — the buyer</h3>
+      <div class='role'>Operations lead · 12-person accounting firm · not technical</div>
+      <p>Pays for the outcome. Wants to know what she gets, by when, what it costs, and what happens if it is wrong.</p>
+      <p class='goal'><b>Goal:</b> sign off without a call, once, on evidence she can read. Never sees a terminal.</p>
+    </div>
+  </div>
+  <h2>The journey and what each stage was worth</h2>
+  <div class='act'>
+    <div class='act-head'><span class='n'>ACT I</span><span class='t'>Win the order</span><span class='s'>The contract must be worth signing before anything is built</span></div>
+    <div class='stages'>
+      <div class='stage'>
+        <div class='stage-top'><span class='num'>01</span><span class='name'>Qualify</span><span class='pill none'>none</span></div>
+        <div class='does'><b>Maya:</b> turns Priya's problem into a catalog item or a draft order.</div>
+        <div class='quote'>“I described Priya's problem in an email. Loom has no place to put it.”</div>
+        <div class='ev'><span class='tag'>code</span>No catalog picker; <code>catalogItem</code> is a field with no source. The founder works in email and a doc.</div>
+      </div>
+      <div class='stage'>
+        <div class='stage-top'><span class='num'>02</span><span class='name'>Quote</span><span class='pill partial'>partial</span></div>
+        <div class='does'><b>Maya:</b> sets outcome, gates, price 2000, ceiling 300, SLA, warranty, context, buyer.</div>
+        <div class='quote'>“I can price it. I can't put her name, a date, or a promise on it.”</div>
+        <div class='ev'><span class='tag'>tested</span><code>--buyer/--sla/--warranty/--context</code> are unknown options; the schema rejects <code>buyer</code>; SLA and warranty validate but <code>order show</code> and its JSON drop them.</div>
+      </div>
+      <div class='stage'>
+        <div class='stage-top'><span class='num'>03</span><span class='name'>Fund</span><span class='pill none'>none</span></div>
+        <div class='does'><b>Maya:</b> takes a deposit and authorises spend up to the ceiling.</div>
+        <div class='quote'>“I set a $300 ceiling. The tool can spend $2 before it notices.”</div>
+        <div class='ev'><span class='tag'>code</span>No deposit, invoice or spend authorisation. The ceiling is checked after each phase; the adapter may spend $2 in one phase first.</div>
+      </div>
+    </div>
+  </div>
+  <div class='act'>
+    <div class='act-head'><span class='n'>ACT II</span><span class='t'>Deliver</span><span class='s'>The build is the only stage that produced something real</span></div>
+    <div class='stages'>
+      <div class='stage'>
+        <div class='stage-top'><span class='num'>04</span><span class='name'>Context &amp; plan</span><span class='pill none'>none</span></div>
+        <div class='does'><b>Maya:</b> attaches the client brief as a Context Pack and asks for a plan.</div>
+        <div class='quote'>“I attached the brief. The agent was told 'none'.”</div>
+        <div class='ev'><span class='tag'>tested</span>The engine reads <code>phase.contextPacks</code>, not the order's <code>billOfContext</code>; the default loop has none, so the prompt says “none”. The pack is inert.</div>
+      </div>
+      <div class='stage'>
+        <div class='stage-top'><span class='num'>05</span><span class='name'>Build</span><span class='pill real'>real*</span></div>
+        <div class='does'><b>Maya:</b> runs Claude Code under the harness against the order and its ceiling.</div>
+        <div class='quote'>“It built. I watched nothing for three minutes, and it still didn't pass.”</div>
+        <div class='ev'><span class='tag'>tested</span>3m21s, 12 calls, 1.5/3 units, working code. Ended <code>max-iterations</code> after three identical rejects: the critique never reached improve, and the blocked <code>package.json</code> was never surfaced.</div>
+      </div>
+      <div class='stage'>
+        <div class='stage-top'><span class='num'>06</span><span class='name'>Verify</span><span class='pill none'>none</span></div>
+        <div class='does'><b>Maya:</b> runs the acceptance gates and gets an independent inspection.</div>
+        <div class='quote'>“The agent that wrote it says it's fine. Priya won't.”</div>
+        <div class='ev'><span class='tag'>tested</span><code>gates: []</code>; the default loop runs no gates and has no gate runner; the critique is the same model that wrote the code; no evidence artefact.</div>
+      </div>
+    </div>
+  </div>
+  <div class='act'>
+    <div class='act-head'><span class='n'>ACT III</span><span class='t'>Get paid</span><span class='s'>Every stage here is missing, and this is where the value is</span></div>
+    <div class='stages'>
+      <div class='stage'>
+        <div class='stage-top'><span class='num'>07</span><span class='name'>Signoff</span><span class='pill none'>none</span></div>
+        <div class='does'><b>Priya:</b> reads the evidence and accepts, so payment can release.</div>
+        <div class='quote'>“I have a green word and a JSON file. Nothing she can sign.”</div>
+        <div class='ev'><span class='tag'>tested</span><code>accepted</code> only moves the ledger: no buyer identity, signer, time or evidence; the order file still says <code>status: quoted</code>.</div>
+      </div>
+      <div class='stage'>
+        <div class='stage-top'><span class='num'>08</span><span class='name'>Deliver &amp; settle</span><span class='pill none'>none</span></div>
+        <div class='does'><b>Maya:</b> ships the release package, invoices, and books the margin.</div>
+        <div class='quote'>“I can't invoice from this.”</div>
+        <div class='ev'><span class='tag'>tested</span>No release package, invoice, payment or margin line. The 2000 USD price is a number in YAML; the 1.5-unit cost is an estimate.</div>
+      </div>
+      <div class='stage'>
+        <div class='stage-top'><span class='num'>09</span><span class='name'>Warrant &amp; repeat</span><span class='pill none'>none</span></div>
+        <div class='does'><b>Maya:</b> honours the 30-day warranty, fixes the claim, and reuses what she learned.</div>
+        <div class='quote'>“My 30-day warranty is decoration.”</div>
+        <div class='ev'><span class='tag'>tested</span>Warranty and SLA are never read by <code>run</code> or <code>state</code>; a due date in the past did not stop the run. No cost per accepted outcome, no reuse from the order.</div>
+      </div>
+    </div>
+  </div>
+  <h2>Value ledger</h2>
+  <div class='ledger'>
+    <div class='stat'><div class='v'>1 / 9</div><div class='k'>stages with real utility</div></div>
+    <div class='stat'><div class='v'>1 / 9</div><div class='k'>stages with partial value</div></div>
+    <div class='stat'><div class='v'>0</div><div class='k'>trust artefacts a buyer can check</div></div>
+    <div class='stat'><div class='v'>0</div><div class='k'>economic stages (invoice, payment, margin)</div></div>
+  </div>
+  <div class='collapse'>
+    <h3>The collapse point is between verify and signoff.</h3>
+    <p>Maya can get code built. She cannot get it verified independently, cannot hand Priya evidence she trusts, and cannot turn a signature into money. The missing half is not more build; it is the receipt: gates that ran, cost against ceiling, who accepted, and what the warranty covers.</p>
+  </div>
+  <div class='next'>
+    <h3>The smallest slice that would move value from 0 to 1</h3>
+    <ol>
+      <li>Put the buyer and the promise in the contract: party, SLA and warranty visible in <code>order show</code>, or removed.</li>
+      <li>Run the gates (or record manual evidence with hashes) and stop on <code>ask</code> instead of denying silently.</li>
+      <li><code>loom accept --by &lt;buyer&gt; --evidence &lt;file&gt;</code> writes a receipt: gates, cost, margin, warranty.</li>
+      <li>A settlement stub: one invoice line, one paid flag. Not a payment platform.</li>
+    </ol>
+    <div class='test'><b>Test:</b> Priya signs without a call; Maya states the margin without a spreadsheet; one return is handled inside the warranty. <b>Prerequisite:</b> fix the critique→improve handoff first, or the receipt certifies a failed build.</div>
+  </div>
+  <div class='legend'>
+    <span><span class='dot' style='background: var(--success)'></span>real — survives the next stage</span>
+    <span><span class='dot' style='background: var(--warning)'></span>partial — usable, but leaks</span>
+    <span><span class='dot' style='background: var(--destructive)'></span>none — the founder substitutes</span>
+    <span><span class='tag'>tested</span>observed in a run or probe</span>
+    <span><span class='tag'>code</span>read from the source, not exercised</span>
+  </div>
+  <div class='foot'>Tested against the merged runtime at c7bda60. Real build: topwords (one order, price 5 USD, ceiling 3). SLA probe: a stub run on an order due 2026-11-20 with a 30-day warranty. Buyer side is unbuilt, so Priya is a persona, not a test participant; n=1 maker. Value is counted as utility × trust × economics: a stage only counts if its artefact survives the next stage.</div>
+</div>
+</body>
+</html>

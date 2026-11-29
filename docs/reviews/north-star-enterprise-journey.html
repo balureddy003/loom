@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang='en'>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>North-star journey — one spine, four sizes</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: transparent; color: var(--foreground); font-family: var(--font-sans); line-height: 1.45; }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  .eyebrow { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted-foreground); }
+  h1 { font-size: clamp(26px, 4vw, 38px); line-height: 1.1; margin: 6px 0 10px; letter-spacing: -0.02em; }
+  .dek { font-size: 15px; color: var(--muted-foreground); max-width: 780px; margin: 0 0 8px; }
+  .thesis { margin: 18px 0 6px; padding: 14px 16px; border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 7%, transparent); font-size: 14.5px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; margin: 30px 0 10px; color: var(--muted-foreground); }
+  .personas { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; }
+  .persona { border: 1px solid var(--border); border-radius: var(--radius); padding: 15px; }
+  .persona h3 { margin: 0 0 2px; font-size: 15px; }
+  .persona .role { font-size: 11.5px; color: var(--muted-foreground); margin-bottom: 7px; }
+  .persona p { margin: 0 0 6px; font-size: 12.5px; }
+  .persona .need { color: var(--muted-foreground); font-size: 12px; }
+  .persona .need b { color: var(--foreground); font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  th, td { border-bottom: 1px solid var(--border); padding: 7px 6px; text-align: left; vertical-align: top; }
+  th { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted-foreground); font-weight: 600; }
+  td:first-child { font-weight: 600; width: 78px; white-space: nowrap; }
+  .m td { font-size: 11px; }
+  .m td:first-child { width: 74px; }
+  .sym { font-weight: 700; margin-right: 4px; }
+  .s-real { color: var(--success); }
+  .s-partial { color: var(--warning); }
+  .s-none { color: var(--muted-foreground); }
+  .s-blocked { color: var(--destructive); }
+  .note { font-size: 11px; color: var(--muted-foreground); margin: 6px 0 0; }
+  code { font-family: var(--font-mono); font-size: .92em; }
+  .verdicts { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; }
+  .verdict { border: 1px solid var(--border); border-left-width: 3px; border-radius: var(--radius); padding: 13px 14px; }
+  .verdict h3 { margin: 0 0 3px; font-size: 13.5px; }
+  .verdict .tag { display: inline-block; font-size: 9.5px; letter-spacing: .06em; text-transform: uppercase; padding: 1px 6px; border-radius: 999px; font-weight: 700; margin-bottom: 5px; }
+  .v-partial { border-left-color: var(--warning); } .v-partial .tag { background: color-mix(in srgb, var(--warning) 16%, transparent); color: var(--warning); }
+  .v-weak { border-left-color: var(--warning); } .v-weak .tag { background: color-mix(in srgb, var(--warning) 16%, transparent); color: var(--warning); }
+  .v-blocked { border-left-color: var(--destructive); } .v-blocked .tag { background: color-mix(in srgb, var(--destructive) 12%, transparent); color: var(--destructive); }
+  .verdict p { margin: 0 0 5px; font-size: 12.5px; }
+  .verdict .q { font-style: italic; font-size: 12px; color: var(--muted-foreground); }
+  .collapse { margin-top: 14px; border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; background: color-mix(in srgb, var(--warning) 8%, transparent); }
+  .collapse h3 { margin: 0 0 6px; font-size: 15px; }
+  .collapse p { margin: 0; font-size: 13px; }
+  .next { margin-top: 14px; border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+  .next h3 { margin: 0 0 6px; font-size: 15px; }
+  .next p { margin: 0 0 7px; font-size: 13px; }
+  .next .test { font-size: 13px; padding-top: 8px; border-top: 1px dashed var(--border); }
+  .foot { margin-top: 20px; font-size: 11px; color: var(--muted-foreground); border-top: 1px solid var(--border); padding-top: 10px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11px; color: var(--muted-foreground); margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class='wrap'>
+  <div class='eyebrow'>North-star journey · one spine · four sizes · 2026-11-29</div>
+  <h1>From one founder to twelve thousand people</h1>
+  <p class='dek'>The journey does not fork by company size. Qualify, quote, fund, context, build, verify, signoff, settle, warrant — the same nine stages. What changes is who must sign, what proof they demand, and what money moves. Loom's artefacts stay small while the requirements grow.</p>
+  <div class='thesis'><b>The finding.</b> Loom's value does not rise with company size; its requirements do. The build works for one maker and a forty-person studio. From the mid-market up, the order cannot name the parties, carry a purchase order, show evidence, or prove which model and commit produced the work. Procurement stops it before the first line of code.</div>
+  <h2>Four buyers, one contract</h2>
+  <div class='personas'>
+    <div class='persona'>
+      <h3>Maya · 1 person</h3>
+      <div class='role'>Solo maker · not an engineer</div>
+      <p>Sells $2k workflow tools to small firms. Buyer: Priya, ops lead at a 12-person accounting firm.</p>
+      <p class='need'><b>Signs:</b> email. <b>Proves:</b> a test run. <b>Pays:</b> card. <b>Needs:</b> price, date, proof she can read, an invoice.</p>
+    </div>
+    <div class='persona'>
+      <h3>Sam · 40 people</h3>
+      <div class='role'>Startup CTO · six engineers</div>
+      <p>Runs a product studio for startups and SMBs. Buyer: client founder or his own CEO.</p>
+      <p class='need'><b>Signs:</b> SOW + acceptance email. <b>Proves:</b> CI + peer review. <b>Pays:</b> Net 30. <b>Needs:</b> repeatable delivery, cost per outcome, a security questionnaire he can answer.</p>
+    </div>
+    <div class='persona'>
+      <h3>Maria · 800 people</h3>
+      <div class='role'>VP Platform · internal factory</div>
+      <p>Serves 20 product teams with agents; chargeback. Buyer: product GM + finance + security.</p>
+      <p class='need'><b>Signs:</b> PO + committee. <b>Proves:</b> evidence bundle + SOC 2 + DPA. <b>Pays:</b> PO + chargeback. <b>Needs:</b> audit trail, data classification, independent verification, cost allocation.</p>
+    </div>
+    <div class='persona'>
+      <h3>Lin · 12,000 people</h3>
+      <div class='role'>Head of AI Governance · regulated</div>
+      <p>Multiple business units; third-party risk; EU AI Act and NIST AI RMF. Buyer: BU owner + legal + security + procurement.</p>
+      <p class='need'><b>Signs:</b> MSA/DPA/SLA + PO. <b>Proves:</b> attestations + audit rights + residency. <b>Pays:</b> ERP + tax + multi-currency. <b>Needs:</b> parties, model provenance, insurance, liability cap, incident response.</p>
+    </div>
+  </div>
+  <h2>The nine stages, four buyers</h2>
+  <table class='m'>
+    <thead><tr><th>Stage</th><th>Solo · 1</th><th>Startup · &lt;100</th><th>Mid · 100–2k</th><th>Large · 2k+</th></tr></thead>
+    <tbody>
+      <tr><td>Qualify</td><td><span class='sym s-none'>○</span>email</td><td><span class='sym s-none'>○</span>no intake</td><td><span class='sym s-blocked'>✕</span>no vendor intake</td><td><span class='sym s-blocked'>✕</span>no risk tier</td></tr>
+      <tr><td>Quote</td><td><span class='sym s-partial'>◐</span>price only</td><td><span class='sym s-partial'>◐</span>price, no terms</td><td><span class='sym s-blocked'>✕</span>no parties, MSA, PO</td><td><span class='sym s-blocked'>✕</span>no AI clauses</td></tr>
+      <tr><td>Fund</td><td><span class='sym s-none'>○</span>no deposit</td><td><span class='sym s-none'>○</span>no PO or Net 30</td><td><span class='sym s-blocked'>✕</span>no PO or chargeback</td><td><span class='sym s-blocked'>✕</span>no procurement</td></tr>
+      <tr><td>Context</td><td><span class='sym s-none'>○</span>pack ignored</td><td><span class='sym s-none'>○</span>no repo link</td><td><span class='sym s-blocked'>✕</span>no data class</td><td><span class='sym s-blocked'>✕</span>no residency</td></tr>
+      <tr><td>Build</td><td><span class='sym s-real'>●</span>real*</td><td><span class='sym s-real'>●</span>real*</td><td><span class='sym s-partial'>◐</span>no approved model</td><td><span class='sym s-blocked'>✕</span>no private model, AIBOM</td></tr>
+      <tr><td>Verify</td><td><span class='sym s-none'>○</span>no gates</td><td><span class='sym s-none'>○</span>no CI gate</td><td><span class='sym s-blocked'>✕</span>no independent inspector</td><td><span class='sym s-blocked'>✕</span>no attestation, audit</td></tr>
+      <tr><td>Signoff</td><td><span class='sym s-none'>○</span>no receipt</td><td><span class='sym s-none'>○</span>no acceptance record</td><td><span class='sym s-blocked'>✕</span>no committee or PO</td><td><span class='sym s-blocked'>✕</span>no legal or security sign</td></tr>
+      <tr><td>Settle</td><td><span class='sym s-none'>○</span>no invoice</td><td><span class='sym s-none'>○</span>no Net 30</td><td><span class='sym s-blocked'>✕</span>no PO match</td><td><span class='sym s-blocked'>✕</span>no ERP, tax, FX</td></tr>
+      <tr><td>Warrant</td><td><span class='sym s-none'>○</span>warranty ignored</td><td><span class='sym s-none'>○</span>no SLA credits</td><td><span class='sym s-blocked'>✕</span>no credits, insurance</td><td><span class='sym s-blocked'>✕</span>no indemnity, IR</td></tr>
+    </tbody>
+  </table>
+  <div class='legend'><span><span class='sym s-real'>●</span>real</span><span><span class='sym s-partial'>◐</span>partial</span><span><span class='sym s-none'>○</span>absent</span><span><span class='sym s-blocked'>✕</span>blocked by procurement or legal</span></div>
+  <p class='note'>The solo and startup rows are tested or read from the source. The mid and large rows are requirements read against the same source — not runs. There is no enterprise lane to run yet.</p>
+  <h2>What changes with size</h2>
+  <table>
+    <thead><tr><th></th><th>Solo</th><th>Startup</th><th>Mid</th><th>Large</th></tr></thead>
+    <tbody>
+      <tr><td>Who signs</td><td>buyer email</td><td>SOW + email</td><td>PO + committee</td><td>legal + security + BU</td></tr>
+      <tr><td>What proof</td><td>a test run</td><td>CI + peer review</td><td>evidence + SOC 2 + DPA</td><td>attestations + audit rights + residency</td></tr>
+      <tr><td>What money</td><td>card</td><td>Net 30</td><td>PO + chargeback</td><td>ERP + tax + multi-currency</td></tr>
+    </tbody>
+  </table>
+  <p class='note'>One schema could carry every tier with parties, evidence and settlement blocks. Today it rejects all three.</p>
+  <h2>Value today, by tier</h2>
+  <div class='verdicts'>
+    <div class='verdict v-partial'><span class='tag'>partial</span><h3>Solo</h3><p>A real build, but the maker patches Loom and inspects it herself. Negative value for a non-engineer.</p><p class='q'>“I can build it. I can't prove it or bill it.”</p></div>
+    <div class='verdict v-weak'><span class='tag'>weak</span><h3>Startup</h3><p>The same build, with no client-ready proof. The security questionnaire has no answers.</p><p class='q'>“My client's security team will ask what I can't answer.”</p></div>
+    <div class='verdict v-blocked'><span class='tag'>blocked</span><h3>Mid-market</h3><p>No parties, MSA/DPA, PO, audit trail, or independent verification. Procurement cannot start.</p><p class='q'>“Finance won't cut a PO against a YAML file.”</p></div>
+    <div class='verdict v-blocked'><span class='tag'>blocked + risk</span><h3>Large enterprise</h3><p>No model or commit provenance, no residency, no attestation. The artefact raises third-party risk.</p><p class='q'>“I can't let an unprovenanced agent touch client data.”</p></div>
+  </div>
+  <div class='collapse'>
+    <h3>The receipt is the product, and it has four rungs.</h3>
+    <p><b>Solo:</b> price, date, proof. <b>Startup:</b> + acceptance record, invoice. <b>Mid:</b> + parties, MSA/DPA, PO, evidence bundle, SLA. <b>Large:</b> + attestations, model and commit provenance, residency, insurance, audit rights. It cannot produce the last three rungs: the schema rejects <code>parties</code>, <code>purchaseOrder</code>, <code>evidence</code> and <code>extensions</code>; the run record has no model, commit or prompt hash; the audit log is unsigned NDJSON.</p>
+  </div>
+  <div class='next'>
+    <h3>The next test is a receipt, not a UI</h3>
+    <p>Take one real order at the mid-market boundary — Maria's internal factory or a fixed-price studio. Hand-build the receipt: parties, gates that ran, cost against ceiling, model and commit hashes, signer, warranty.</p>
+    <p>Put it in front of a procurement or security reviewer, not a designer. <b>Pass:</b> they accept it as evidence for a PO, and a buyer signs without a call. <b>Fail:</b> they ask for a vendor risk assessment Loom cannot fill.</p>
+    <div class='test'><b>Prerequisite:</b> fix critique→improve and surface <code>ask</code> to a human, or the receipt certifies a failed build. <b>Wedge:</b> if three mid-market buyers won't accept the receipt, the contract is not the wedge. If SOC 2 is required before a pilot, start with studios, not enterprises — and design the receipt for the enterprise buyer anyway.</div>
+  </div>
+  <div class='foot'>Tested: the topwords build (solo), quote/SLA/accept probes, rejection of <code>parties</code>, <code>purchaseOrder</code>, <code>evidence</code> and <code>extensions</code>, run-record and audit inspection. Mid and large verdicts are requirements read against the source, not runs. n=1 maker, no real buyer, no enterprise reviewer. Value = utility × trust × economics, counted only when the artefact survives the next stage.</div>
+</div>
+</body>
+</html>
