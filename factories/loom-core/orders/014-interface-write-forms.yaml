@@ -1,0 +1,29 @@
+# Conforms to spec/schemas/outcome-order.schema.json. Title, dependencies, loop and actuals are in orders/ledger.yaml.
+# "007b" (ord_000014): UI forms, accessibility and the human usability gate on top of the write API. Split from ord_000007 on 2026-11-29 (007-plan.md). Re-plan after ord_000007 is accepted.
+# Foundation slice F5 on the path to a usable local interface (docs/build-path.md). Price and ceiling re-quoted per split.
+kind: OutcomeOrder
+specVersion: 0.1.0
+id: ord_000014
+factory: loom-core
+catalogItem: implement-runtime-feature
+mode: make-to-order
+outcome: "A person can use the local interface to create a Context Pack from a template and an Outcome Order, record cost and move an order's state through accessible forms, with plain-language errors, on top of the opt-in write API."
+acceptanceTest:
+  gates:
+    - "From the running local interface (started with --write) a tester creates a Context Pack from a template and an Outcome Order, and both pass `loom validate`"
+    - "A tester records a cost and moves an order's state; the ledger changes and the cost-against-ceiling view updates after refetch, with no optimistic update"
+    - "Invalid input shows a plain-language message tied to its field and writes nothing to disk"
+    - "Without a write token or without --write the interface is read-only and says why in plain words"
+    - "axe-core finds no violations with each dialog open; both creations complete using only the keyboard; Esc closes and returns focus; reduced motion and Off leave no running animation"
+    - "Three testers each create their first order in under 10 minutes without help [H], recorded in the PR (tester selection is an open maintainer question, Q9)"
+    - "Tests, typecheck and lint pass; deviations from docs/ux.md listed"
+  buyerSignoff: true
+price: { amount: 8, currency: XXX }
+costCeiling: { amount: 7, currency: XXX }
+sla: { maxCycleHours: 96 }
+warranty: { days: 30, remedy: rework }
+billOfContext:
+  - { pack: product-context, version: 0.1.0 }
+  - { pack: engineering-conventions, version: 0.1.0 }
+  - { pack: definition-of-done, version: 0.1.0 }
+status: quoted
