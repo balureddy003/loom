@@ -1,6 +1,6 @@
 // `loom state`, `loom run` and `loom harness check`: thin printers over write.mjs, engine/ and harness.mjs. Parsing is done by commander in loom.mjs.
 // Exit codes for `loom run`: 0 the run was accepted (gates passed, or critique accepted when the factory has no automated gate),
-// 1 it failed (error, never converged, a gate still failing), 3 it stopped by design (needs a human, or cost ceiling reached).
+// 1 it failed (error, never converged, a gate still failing), 3 it stopped by design (needs a human, cost ceiling reached, or the loop ended with nothing having checked the work).
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -118,7 +118,8 @@ export async function runCmd(id, o, out = process.stdout, err = process.stderr) 
   let order = null;
   try { order = showOrder({ ...target, id }); } catch { /* the summary still prints */ }
   describe(f, order, out);
-  if (f.outcome === "gates-passed" || f.outcome === "critique-accepted" || f.outcome === "accepted-unverified") return 0;
+  if (f.outcome === "gates-passed" || f.outcome === "critique-accepted") return 0;
+  if (f.outcome === "accepted-unverified") return 3; // the loop ended but nothing checked the work: a human has to look, so it is not a plain success
   return f.outcome.startsWith("stopped") ? 3 : 1;
 }
 

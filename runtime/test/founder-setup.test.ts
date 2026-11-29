@@ -127,4 +127,16 @@ describe("loom run exit codes", () => {
     expect(c("src/.git/hooks/pre-commit").status).toBe(1);
     expect(c("docs/a.md").status).toBe(0);
   });
+  it("a loop that ends with nothing having checked the work exits 3, not 0", () => {
+    const dir = mkdtempSync(join(tmpdir(), "fs-"));
+    expect(loom(dir, "init", ".", "--id", "fs", "--no-git").status).toBe(0);
+    mkdirSync(join(dir, ".loom/factories/fs/loops"), { recursive: true });
+    writeFileSync(join(dir, ".loom/factories/fs/loops/m.yaml"), "id: m\nphases: [{ name: act, actor: b }]\nexit: { gates: [tests] }\nbudget: { maxIterations: 1 }\n");
+    writeFileSync(join(dir, ".loom/factories/fs/policy/gates.yaml"), "kind: x-VerificationGates\nspecVersion: 0.1.0\ngates:\n  - { id: tests }\n");
+    expect(loom(dir, "order", "new", "--title", "t", "--outcome", "o", "--gate", "g", "--ceiling", "9", "--price", "5", "--loop", "m").status).toBe(0);
+    expect(loom(dir, "state", "ord_000001", "ready").status).toBe(0);
+    const r = loom(dir, "run", "ord_000001", "--executor", "stub");
+    expect(r.stdout).toContain("NOTHING checked the work");
+    expect(r.status).toBe(3);
+  });
 });

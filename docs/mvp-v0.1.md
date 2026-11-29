@@ -124,3 +124,15 @@ The inspector rejected the fixes narrowly. What it found and what was done:
 - A wide or `..` Glob pattern is judged where it points even when a path is given. A cost Claude did not report cleanly is recorded as 0 with a note, and a non-positive `LOOM_UNIT_USD` or `LOOM_MAX_USD_PER_PHASE` is refused.
 
 Still true: `context/` is writable by the agent; a link planted by a human or another tool and pointing outside the repo is denied, but the checks are on the policy side, not a sandbox; shell commands are not sandboxed (Bash is off in every phase). These fixes have had a probing inspector pass but no run against real Claude Code.
+
+## Third inspection of the fixes
+It rejected narrowly (no blocker). Fixed:
+- A dangling link (one whose target does not exist yet, so a write would create it) to a protected path or out of the repository is now followed and denied. Every link on a path is resolved, and the protected paths are computed from real locations, so a repository reached through a link, or a policy given by its real path, still protects its folders.
+- An `ask` rule on reads is now honoured by Grep and Glob (a search that would read an `ask` path asks), and a newline in a file name can no longer hide a denied file from a search.
+- `node_modules` is skipped only at the project root, and only when the root `.gitignore` ignores it.
+- `loom run` exits 3 (a human has to look) when the loop ended with nothing having checked the work (`accepted-unverified`), instead of 0.
+
+Known limits, stated plainly:
+- `..` in a path is collapsed before links are followed (`docs/link/../x` is judged as `docs/x`). Claude Code does the same, but this has not been confirmed against a real run.
+- A custom loop whose phases are not named `plan`, `act`, `critique` or `improve` gets read-only tools and cannot write, because the adapter's tool list and the hook's write rule are keyed on those four names. It fails closed. Name a building phase `act` or `improve`.
+- Symbolic links are not followed by a search (as with ripgrep's default), so a denied file behind a linked folder is not seen when its parent is searched; searching the linked folder itself is checked.
