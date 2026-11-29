@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -9,7 +9,7 @@ import { buildPrompt, classifyBlocked, parseClaudeResult, toHarnessAction, tools
 const repo = join(__dirname, "..", "..");
 const policy = join(repo, "factories/loom-core/policy/harness.yaml");
 const hook = (input: unknown, env: Record<string, string> = {}) => {
-  const r = spawnSync(process.execPath, [join(repo, "runtime/bin/adapters/claude-hook.mjs")], { input: JSON.stringify(input), encoding: "utf8", env: { ...process.env, LOOM_HARNESS_POLICY: policy, ...env } });
+  const r = spawnSync(process.execPath, [join(repo, "runtime/bin/adapters/claude-hook.mjs")], { input: JSON.stringify(input), encoding: "utf8", env: { ...process.env, LOOM_HARNESS_POLICY: policy, LOOM_PHASE: "act", ...env } });
   return JSON.parse(r.stdout).hookSpecificOutput.permissionDecision as string;
 };
 
@@ -71,6 +71,77 @@ describe("PreToolUse hook (real process, real Cedar policy)", () => {
     expect(hook({ tool_name: "Glob", tool_input: { pattern: "**/*" }, cwd: dir })).toBe("deny");
     expect(hook({ tool_name: "Grep", tool_input: { pattern: "x", path: "src" }, cwd: dir })).toBe("allow");
     expect(hook({ tool_name: "Glob", tool_input: { pattern: "../**/*" }, cwd: dir })).toBe("deny"); // outside the repository
+  });
+  it("an unset or unknown phase is read-only too (fail closed), and only act and improve may write", () => {
+    const w = { tool_name: "Write", tool_input: { file_path: "docs/a.md" }, cwd: repo };
+    expect(hook(w, { LOOM_PHASE: "" })).toBe("deny");
+    expect(hook(w, { LOOM_PHASE: "PLAN" })).toBe("deny");
+    expect(hook(w, { LOOM_PHASE: "bogus" })).toBe("deny");
+    expect(hook(w, { LOOM_PHASE: "improve" })).toBe("allow");
+  });
+  it("protects the whole factory definition (loops, operations, factory.yaml) and any nested .git, and sees through a link to a protected folder", () => {
+    for (const f of ["factories/loom-core/loops/build-feature.yaml", "factories/loom-core/operations.yaml", "factories/loom-core/factory.yaml", "src/.git/hooks/pre-commit", "sub/.GIT/config"]) {
+      expect(hook({ tool_name: "Write", tool_input: { file_path: f }, cwd: repo }), f).toBe("deny");
+    }
+    const dir = mkdtempSync(join(tmpdir(), "lnk-"));
+    mkdirSync(join(dir, "factories/f/policy"), { recursive: true });
+    writeFileSync(join(dir, "factories/f/policy/harness.yaml"), readFileSync(policy, "utf8"));
+    symlinkSync(join(dir, "factories/f/policy"), join(dir, "lnk"));
+    const pol = join(dir, "factories/f/policy/harness.yaml");
+    expect(hook({ tool_name: "Write", tool_input: { file_path: "lnk/gates.yaml" }, cwd: dir }, { LOOM_HARNESS_POLICY: pol })).toBe("deny");
+    expect(hook({ tool_name: "Write", tool_input: { file_path: "docs/ok.md" }, cwd: dir }, { LOOM_HARNESS_POLICY: pol })).toBe("allow");
+  });
+  it("a dangling link to a protected path (or out of the repo) is followed, and a repo reached through a link still gets its protected paths", () => {
+    const dir = mkdtempSync(join(tmpdir(), "dang-"));
+    mkdirSync(join(dir, "factories/f/policy"), { recursive: true });
+    mkdirSync(join(dir, "docs"));
+    writeFileSync(join(dir, "factories/f/policy/harness.yaml"), readFileSync(policy, "utf8"));
+    const pol = join(dir, "factories/f/policy/harness.yaml");
+    symlinkSync("../factories/f/policy/newfile", join(dir, "docs/np")); // target does not exist yet
+    symlinkSync(join(dir, "factories/f/policy/nf"), join(dir, "docs/np2")); // absolute, dangling
+    symlinkSync("../../outside/newfile", join(dir, "docs/onew")); // dangling, out of the repo
+    for (const f of ["docs/np", "docs/np2", "docs/onew"]) expect(hook({ tool_name: "Write", tool_input: { file_path: f }, cwd: dir }, { LOOM_HARNESS_POLICY: pol }), f).toBe("deny");
+    const viaLink = join(mkdtempSync(join(tmpdir(), "rootlink-")), "r");
+    symlinkSync(dir, viaLink); // the repository is reached through a link; the policy is given by its real path
+    expect(hook({ tool_name: "Write", tool_input: { file_path: "factories/f/orders/x.yaml" }, cwd: viaLink }, { LOOM_HARNESS_POLICY: pol })).toBe("deny");
+  });
+  it("an ask rule on reads is honoured by a search, a newline in a file name does not hide a denied file, and node_modules is skipped at the root only", () => {
+    const dir = mkdtempSync(join(tmpdir(), "askr-"));
+    mkdirSync(join(dir, "secrets"));
+    writeFileSync(join(dir, "secrets/k"), "x");
+    mkdirSync(join(dir, "a"));
+    writeFileSync(join(dir, "a/.env\nx"), "x");
+    const pol = join(dir, "p.yaml");
+    writeFileSync(pol, "kind: HarnessPolicy\nspecVersion: 0.1.0\nid: t\ndefaultEffect: deny\nrules:\n  - { effect: allow, action: fs.read, match: \"**\" }\n  - { effect: ask, action: fs.read, match: \"secrets/**\", reason: needs a human }\n  - { effect: deny, action: fs.read, match: \"**/.env*\" }\n");
+    const env = { LOOM_HARNESS_POLICY: pol };
+    expect(hook({ tool_name: "Read", tool_input: { file_path: "secrets/k" }, cwd: dir }, env)).toBe("ask");
+    expect(hook({ tool_name: "Grep", tool_input: { pattern: "x", path: "secrets" }, cwd: dir }, env)).toBe("ask");
+    expect(hook({ tool_name: "Grep", tool_input: { pattern: "x", path: "a" }, cwd: dir }, env)).toBe("deny");
+    mkdirSync(join(dir, "pkg/node_modules/m"), { recursive: true });
+    writeFileSync(join(dir, "pkg/node_modules/m/.env"), "x");
+    writeFileSync(join(dir, ".gitignore"), "node_modules/\n");
+    expect(hook({ tool_name: "Grep", tool_input: { pattern: "x", path: "pkg" }, cwd: dir }, env)).toBe("deny"); // a nested node_modules is not what the root ignore covers
+  });
+  it("a search that cannot be fully checked is refused: too many files, and node_modules unless the project ignores it", () => {
+    const mk = () => { const d = mkdtempSync(join(tmpdir(), "walk-")); mkdirSync(join(d, "src")); writeFileSync(join(d, "src/a.ts"), "x"); return d; };
+    const many = mk();
+    for (let i = 0; i < 30; i++) writeFileSync(join(many, "src", `f${i}.ts`), "x");
+    writeFileSync(join(many, "src", "zzz.env"), ""); // not a denied name; only the count matters here
+    expect(hook({ tool_name: "Grep", tool_input: { pattern: "x", path: "src" }, cwd: many })).toBe("allow");
+    expect(hook({ tool_name: "Grep", tool_input: { pattern: "x", path: "src" }, cwd: many }, { LOOM_WALK_CAP: "10" })).toBe("deny"); // over the cap: refuse, never allow what was not checked
+    const nm = mk();
+    mkdirSync(join(nm, "node_modules/pkg"), { recursive: true });
+    writeFileSync(join(nm, "node_modules/pkg/.env"), "SECRET=1");
+    expect(hook({ tool_name: "Grep", tool_input: { pattern: "S" }, cwd: nm })).toBe("deny"); // node_modules is searched unless the project ignores it
+    writeFileSync(join(nm, ".gitignore"), "node_modules/\n");
+    expect(hook({ tool_name: "Grep", tool_input: { pattern: "S" }, cwd: nm })).toBe("allow");
+  });
+  it("a wide or .. Glob pattern is judged where it points, even when a path is given", () => {
+    const dir = mkdtempSync(join(tmpdir(), "glob-"));
+    mkdirSync(join(dir, "src"));
+    expect(hook({ tool_name: "Glob", tool_input: { path: "src", pattern: "../../**/*" }, cwd: dir })).toBe("deny");
+    expect(hook({ tool_name: "Glob", tool_input: { path: "src", pattern: "/etc/*" }, cwd: dir })).toBe("deny");
+    expect(hook({ tool_name: "Glob", tool_input: { path: "src", pattern: "*.ts" }, cwd: dir })).toBe("allow");
   });
   it("plan and critique are read-only whatever the policy allows; act is not", () => {
     const w = { tool_name: "Write", tool_input: { file_path: "docs/a.md" }, cwd: repo };
@@ -181,8 +252,16 @@ describe("adapter program with a fake claude", () => {
     const x = fakeRun(`printf '%s' '{"result":"Reached max budget","total_cost_usd":1.5,"is_error":true}'\nexit 1`);
     expect(x.r.status).toBe(0);
     expect(JSON.parse(x.r.stdout)).toMatchObject({ failed: true, costUnits: 1.5 });
-    const t = fakeRun(`sleep 3`, {}, "plan", {});
-    expect(t.r.status === 0 || t.r.status === 1).toBe(true); // (the real 15 minute timeout is not waited for here)
+  });
+  it("a timeout charges the per-phase cap as an estimate and reports the phase failed (a real timeout, not a sleep that finishes)", () => {
+    const t = fakeRun("exec sleep 5", { costCeiling: { amount: 50 }, costUnits: 0 }, "plan", { LOOM_CLAUDE_TIMEOUT_MS: "400", LOOM_MAX_USD_PER_PHASE: "1.5" });
+    expect(t.r.status).toBe(0);
+    expect(JSON.parse(t.r.stdout)).toMatchObject({ failed: true, costUnits: 1.5, summary: expect.stringContaining("timed out") });
+  });
+  it("refuses a nonsense unit price or cap instead of recording a bogus cost", () => {
+    expect(fakeRun(ok, {}, "plan", { LOOM_UNIT_USD: "0" }).r.status).toBe(2);
+    expect(fakeRun(ok, {}, "plan", { LOOM_MAX_USD_PER_PHASE: "abc" }).r.status).toBe(2);
+    expect(parseClaudeResult({ result: "x", total_cost_usd: "lots" }, { phase: "act" })).toMatchObject({ costUnits: 0, summary: expect.stringContaining("cost not reported") });
   });
   it("refuses to run without a harness policy", () => {
     const r = spawnSync(process.execPath, [join(repo, "runtime/bin/adapters/claude-code.mjs")], { input: "{}", encoding: "utf8", env: { ...process.env, LOOM_HARNESS_POLICY: "" } });

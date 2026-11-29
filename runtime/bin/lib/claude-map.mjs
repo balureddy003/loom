@@ -1,5 +1,6 @@
 // Pure helpers for the Claude Code adapter: map a Claude Code tool call to a harness action, build phase prompts, parse results.
 // No I/O here so it can be tested without running Claude Code.
+import { posix } from "node:path";
 
 /** Claude Code PreToolUse input -> { action, target } for the harness, or null when the tool has no harness action (then it is denied, never allowed). */
 export function toHarnessAction(toolName, input = {}) {
@@ -8,8 +9,9 @@ export function toHarnessAction(toolName, input = {}) {
   // Grep and Glob read many files: the target is the folder they search (the whole repository when no path is given), and every file under it is checked.
   if (t === "Grep" || t === "Glob") {
     const pat = String(input.pattern ?? "");
-    const wide = t === "Glob" && (pat.startsWith("/") || pat.includes(".."));
-    return { action: "fs.read", target: String(input.path ?? (wide ? pat.split(/[*?[{]/)[0] || "/" : ".")), tree: true };
+    const base = t === "Glob" && (pat.startsWith("/") || pat.includes("..")) ? pat.split(/[*?[{]/)[0] || "/" : "";
+    const dir = String(input.path ?? ".");
+    return { action: "fs.read", target: base ? (base.startsWith("/") ? base : posix.join(dir, base)) : dir, tree: true }; // a wide or `..` Glob pattern is judged where it points, whatever `path` says
   }
   if (["Write", "Edit", "MultiEdit", "NotebookEdit"].includes(t)) return { action: "fs.write", target: String(input.file_path ?? input.notebook_path ?? "") };
   if (t === "WebFetch" || t === "WebSearch") return { action: "net.request", target: String(input.url ?? input.query ?? "") };
@@ -54,8 +56,10 @@ export const toolsFor = (phase) => (phase === "act" || phase === "improve" ? WRI
 /** Claude Code `--output-format json` result -> the engine's executor contract. No explicit VERDICT line means reject. */
 export function parseClaudeResult(json, { phase, unitUsd = 1, blocked = [] }) {
   const text = String(json?.result ?? "");
-  const usd = Number(json?.total_cost_usd ?? 0);
-  const out = { detail: text.trim().slice(0, 6000), blocked: blocked.length ? blocked : undefined, summary: text.replace(/\s+/g, " ").trim().slice(0, 400) || "(no text)", costUnits: Math.ceil((usd / unitUsd) * 100 - 1e-9) / 100 }; // whole cents, rounded UP: the ledger takes 2 decimals and an estimate should not undercount
+  const reported = Number(json?.total_cost_usd ?? 0);
+  const usd = Number.isFinite(reported) && reported >= 0 ? reported : 0; // a cost Claude did not report cleanly is recorded as 0, and the summary says so (below)
+  const out = { detail: text.trim().slice(0, 6000), blocked: blocked.length ? blocked : undefined, summary: text.replace(/\s+/g, " ").trim().slice(0, 400) || "(no text)", costUnits: Math.ceil((usd / unitUsd) * 100 - 1e-9) / 100 || 0 }; // whole cents, rounded UP: the ledger takes 2 decimals and an estimate should not undercount
+  if (usd !== reported) out.summary = `(cost not reported by claude, recorded as 0) ${out.summary}`.slice(0, 400);
   if (phase === "critique") out.verdict = /VERDICT:\s*ACCEPT\s*$/i.test(text.trim()) ? "accept" : "reject";
   if (json?.is_error) { out.failed = true; out.summary = `Claude Code reported an error: ${out.summary}`.slice(0, 400); } // the cost above is still real: the engine records it, then stops
   return out;
