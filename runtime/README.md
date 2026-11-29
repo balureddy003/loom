@@ -95,6 +95,25 @@ A datum that is not a plain file value is an object `{ value, source, asOf, esti
 - `src/reader/fs-util.ts` is the only file that imports `node:fs`, and it imports read functions only. ESLint (`no-restricted-imports`, `no-restricted-globals`, `no-restricted-syntax` in `eslint.config.js`) forbids file writes, network and process modules, `fetch` and dynamic imports in `src/`. A test proves the rules fire.
 - A test hashes each fixture tree before and after requests and shows it unchanged.
 
+## Write API (opt-in, `npm run serve -- --write`, order ord_000007, no UI yet)
+
+`npm start` stays read-only. `npm run serve -- --root <workspace> --factory <id> --write` starts the same server plus four POST routes under `/api/v1/write/`. Without `--write` they are 405. The UI forms come in ord_000014; until then use a client such as `curl` or a test.
+
+Start it and the terminal prints one address, `http://127.0.0.1:<port>/ui/#token=<random>`. The part after `#` is a per-session token, held in memory only (never in a file, never logged, gone on restart). Send it as header `x-loom-token`. This is a guard against web pages and other origins, not authentication of people: any process of the same OS user that can read your terminal can use it.
+
+| Route | Body (all fields required unless marked) | Does |
+|---|---|---|
+| `POST /orders` | `title, outcome, gates[], price, costCeiling`; optional `currency, dependsOn, catalogItem, loop` | New order, state `draft` (same as `loom order new`) |
+| `POST /packs` | `id, title, owner, source{type, ref, sensitivity?}` | Writes `context/<id>.md` from `factories/templates/context-pack`, quality `0.0` (not scored) |
+| `POST /cost` | `orderId, units, source`; optional `note` | Adds units (up to 2 decimals, at most 1000) to `actuals.costUnits`. `source` is `token-estimate`, `manual-estimate` or `provider-invoice`; anything but an invoice stays labelled an estimate. `provider-invoice` is self-declared and unverified under local-user trust: `estimated: false` means "claimed invoiced", not verified |
+| `POST /state` | `orderId, to`; optional `override{reason}` | Moves state by the table below |
+
+State table (`TRANSITIONS` in `bin/lib/write.mjs`): draft to ready or stopped; ready to draft, in-progress or stopped; in-progress to in-inspection, ready or stopped; in-inspection to accepted, returned or stopped; returned to in-progress or stopped; stopped to draft or ready; accepted to nothing. Entering in-progress or in-inspection is refused with 409 `wip-limit` (total or station limit in `operations.yaml`) or `stop-the-line` (cost over the order ceiling) unless the request has `override: { reason }` (10 to 200 characters); the reason goes to the audit log and the ledger entry's `history`. An override sent when nothing is breached is not applied: the response has `overrideIgnored: true` and the audit line records it. Open dependencies only produce a warning.
+
+Every POST is checked in this order: Host allowlist, `Origin` equal to `http://<Host>` (missing is refused), `Sec-Fetch-Site` same-origin if present, `Content-Type: application/json` only, token (constant-time compare), 30 writes a minute (429), body at most 32 KiB (413). Unknown fields are refused. Nothing in a request is used as a path: ids must match their patterns, and writes go only to the factory's `orders/`, `context/` and `audit/` folders (a symbolic link in the way is refused, files are never overwritten, the ledger is replaced atomically under its lock). Invalid input returns a plain message and writes nothing.
+
+Each write appends one JSON line to `factories/<id>/audit/writes.ndjson` (time, action, ids, paths, before and after; never the token or headers). The response lists `paths` (absolute) and an `undo` block: run `git restore -- <path>` for a `modified` path from any folder inside the git repository that holds the workspace (a workspace outside a repo cannot be undone this way). Restoring `ledger.yaml` reverts ALL earlier writes to it, not just this one. A `created` path is new, so delete it (`git clean -f -- <path>`); `git restore` does not remove it. The server never runs git. Cost recording adds one optional field, `actuals.source`, to `schemas/ledger.schema.json` (`mixed` means several sources were added up).
+
 ## The interface (`/ui/`, order ord_000011)
 
 A static factory floor served by the same process as the API, on the same port: `http://127.0.0.1:4173/ui/`. It reads only `GET /api/v1/*` and holds no factory or station name of its own, so a second factory renders itself.
@@ -167,4 +186,4 @@ Safety, each covered by a test: all checks run before the first write; a target 
 
 ## Layout
 
-`src/reader/` (load-factory, load-ledger, load-orders, load-packs, view, validate, derive, index), `src/api/` (server, routes, project, openapi, ui), `src/bin/tower.ts`, `web/` (index.html, app.css, src/ compiled to dist/), `bin/` (loom.mjs, lib/template.mjs, lib/workspace.mjs, lib/workspace-cli.mjs), `schemas/`, `scripts/generate.mjs`, `test/` with fixtures `loom-core-annotated`, `wip-breach`, `factory-b`, `broken-order`, `hostile-text`.
+`src/reader/` (load-factory, load-ledger, load-orders, load-packs, view, validate, derive, index), `src/api/` (server, routes, project, openapi, ui), `src/bin/tower.ts`, `web/` (index.html, app.css, src/ compiled to dist/), `bin/` (loom.mjs, serve.mjs, lib/template.mjs, lib/workspace.mjs, lib/workspace-cli.mjs, lib/write.mjs, lib/write-api.mjs), `schemas/`, `scripts/generate.mjs`, `test/` with fixtures `loom-core-annotated`, `wip-breach`, `factory-b`, `broken-order`, `hostile-text`.

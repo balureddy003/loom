@@ -242,6 +242,12 @@ export function editLedger(root, factoryId, mutate) {
   });
 }
 
+/** Run `fn` while holding the factory's ledger lock (the same lock editLedger takes; not re-entrant, do not call editLedger inside). Used by ord_000007 to claim new files. */
+export function withFactoryLock(root, factoryId, fn) {
+  const dir = factoryDir(root, factoryId);
+  return withLock(join(dir, "orders", ".ledger.lock"), fn);
+}
+
 function slugify(title) {
   const s = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40).replace(/-+$/g, "");
   return s || "order";
