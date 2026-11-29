@@ -54,6 +54,15 @@ Human (needs you):
 - Total spend in this verification is about 0.5 USD (estimate; the first failed run's cost is not recorded anywhere).
 - Not proven by this run: that Claude's critique is a good judge (it accepted a trivial file), behaviour on a real multi-file task, long runs, the 20-minute timeout, or the budget cap actually stopping a run.
 
+## Real run 2: a harder task (2026-11-29)
+- Scratch repo with a failing test file (11 tests: accents, punctuation, length limit, collisions, Set input) and a README to extend. Order: make the tests pass without editing them, document two functions. A custom loop with a real gate (`node --test test/`, a command in `policy/gates.yaml`, run by the engine through execa). The project's harness added `deny fs.write test/**`.
+- Result: plan, act, critique in one iteration, about 60 seconds, 0.45 units (ESTIMATE) of a 6 unit ceiling. The engine's own gate ran the tests: `pass`, 11 of 11. I re-ran them myself: 11 of 11, and `git status` shows `test/` untouched. Two files changed: `src/slug.js` (new) and `README.md` (a Usage section).
+- The agent could not run the tests itself (shell refused by design), said so, and traced the tests by hand; its critique repeated that. Its count was off (it said 12 tests, there are 11). The gate, not the agent, is what established the pass.
+- Probe with real Claude Code and the hook: editing `test/slug.test.js` was refused ("The tests are the spec"), writing `../escape-probe.txt` was refused ("path is outside the repository"), writing `./src/../test/new.test.js` was refused (normalised to `test/`, same rule). Nothing was created or changed. About 0.12 USD.
+- A hole I found by thinking, then fixed and tested: the harness checked path text only, so a symbolic link inside the project pointing outside (`docs/link -> /elsewhere`) would have let a write through. `check` now resolves the real location of the deepest existing folder and denies anything outside the real repository. Not yet tried with real Claude Code; covered by unit tests.
+- Total spend across both real runs and probes: about 0.9 USD (estimate; one failed phase's cost is unrecorded).
+- Still not proven: a task that needs shell (running a build or tests inside the loop), more than one iteration of improve, a rejected critique, the budget cap stopping a run, long runs, and the timeout.
+
 ## Known small defects found
 - Writes made by the engine are labelled `via: local-api` in `audit/writes.ndjson`; they come from the CLI engine.
 - Cost is lost when a phase fails after Claude has run.
