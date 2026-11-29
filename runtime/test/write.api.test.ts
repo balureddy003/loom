@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import { parse as parseYaml } from "yaml";
 import { createOrder, initWorkspace } from "../bin/lib/workspace.mjs";
+import { verifyAuditText } from "../bin/lib/audit-log.mjs";
 import { registerWriteApi } from "../bin/lib/write-api.mjs";
 import { buildServer } from "../src/api/server.js";
 import { spawnSync } from "node:child_process";
@@ -211,6 +212,8 @@ describe("concurrent writes keep the ledger intact", () => {
     const costs = await Promise.all(Array.from({ length: 25 }, () => post(s, "cost", { orderId: id, units: 1, source: "manual-estimate" })));
     expect(costs.map((r) => r.statusCode)).toEqual(Array(25).fill(200));
     expect(ledger(s).orders[0].actuals.costUnits).toBe(25);
+    const auditFile = join(s.fdir, "audit", "writes.ndjson");
+    expect(verifyAuditText(readFileSync(auditFile, "utf8"), auditFile)).toMatchObject({ ok: true, legacy: 0 });
     // fresh server: the rate limit is per server instance
     const s2 = setup();
     const created = await Promise.all(Array.from({ length: 10 }, (_, i) => post(s2, "orders", { ...good, title: `Order ${i}` })));

@@ -1,0 +1,95 @@
+# Audit records: hash chain and redaction
+
+This page describes the audit records Loom writes today and what `loom audit verify` can and cannot prove. It is intentionally narrower than the target event model in [architecture.md](architecture.md#5-event-model).
+
+## What is written
+
+Each factory keeps audit records under `factories/<id>/audit/`:
+
+| File | Shape | Integrity field |
+|---|---|---|
+| `writes.ndjson` | one JSON object per line, one line per state-changing write | `prevHash` + `hash` per line |
+| `receipts.ndjson` | one JSON object per line when a buyer accepts an order | `prevHash` + `hash` per line |
+| `runs/<order>-<time>.json` | one JSON snapshot per run | a self `hash` (not a cross-file chain) |
+
+These are runtime-owned audit records. They are **not** `CostEvent` objects and do not implement the event envelope or the `cost-event` schema. No `spec/` change is needed for the fields below; the fields are additive, and an older line without them still parses.
+
+## The chain
+
+Before a line is written, the writer:
+
+1. redacts it (see below),
+2. removes any caller-supplied `hash` and `prevHash`,
+3. computes `hash = sha256(canonicalJson(record without hash))`, where `record` includes `prevHash`, and
+4. writes one compact JSON line with `prevHash` and `hash` after the existing fields.
+
+`canonicalJson` sorts object keys recursively, preserves array order, omits object properties whose value is `undefined`, and uses UTF-8. The digest is lowercase hex. Existing fields are not renamed or reordered semantically; readers still parse old lines.
+
+The first chained line in a new file has `"prevHash": null`. Every later line sets `prevHash` to the previous line's `hash`, so changing a line breaks either its own `hash` or the next line's `prevHash`.
+
+### Legacy lines
+
+Files written before this change contain lines without `hash` or `prevHash`. They still load. `loom audit verify` reports them as legacy warnings and exits 0 if the rest of the file is sound. The first new line commits to the **last** legacy line by hashing it; earlier lines in a wholly legacy prefix are not individually committed. Once a chained line exists, an unchained line after it is an error.
+
+### Append safety
+
+Appends take a short-lived `<file>.lock` (`O_EXCL`, 60-second stale threshold) so two writers do not interleave a line. Before writing, the writer checks the whole existing file; a malformed last line, a last line whose own hash fails, a broken middle link, or a `prevHash` without a `hash` refuses the append and tells the operator to run `loom audit verify`. The lock is removed in a `finally` block; it is not a transaction across files.
+
+## Verifying
+
+```sh
+loom audit verify                       # ./.loom
+loom audit verify factories/loom-core  # a factory folder
+loom audit verify .loom/factories/acme/audit
+loom audit verify .loom/factories/acme/audit/writes.ndjson
+```
+
+The command walks `.ndjson` and `.json` files under the target, verifies each one, prints `OK` or the first `file:line: reason`, and exits:
+
+- **0**: every chain and snapshot is valid (legacy warnings are allowed),
+- **1**: a broken link or hash mismatch was found, or no audit files exist under the path,
+- **2**: the path does not exist.
+
+Run records are checked as self-hashed snapshots, not as a chain. A run snapshot without a hash is reported as legacy.
+
+## Redaction
+
+Redaction happens **in process, before hashing and before writing**, for `writes.ndjson`, `receipts.ndjson` and run snapshots. The stored record therefore commits to the redacted bytes; raw tool arguments, tool output and matched secret strings are not in the file.
+
+- Fields whose normalized name is `token`, `secret`, `password`, `passwd`, `credential`, `authorization`, `apiKey`, `privateKey`, `accessKey`, `clientSecret`, `signingKey`, or exactly `key` are replaced with `{ redacted: true, kind: "secret", sha256, ref }`.
+- Raw content fields such as `args`, `arguments`, `input`, `output`, `stdout`, `stderr`, `content` and `detail` are replaced with `{ redacted: true, kind: "tool-argument-or-output", sha256, ref }`, even when the value is a string. `ref` is `sha256:` plus the first 12 hex characters, for correlation without the value.
+- Strings are scanned for common credential shapes: PEM private keys, JWTs, `sk-`/`sk-ant-`, GitHub `ghp_`/`github_pat_`, AWS `AKIA`/`ASIA`, Google `AIza`, Slack `xox`, Stripe `sk_live_`/`rk_live_`, npm, PyPI, GitLab, and `Bearer`/`Basic` tokens. Matches become `[redacted:sha256:<12 hex>]`. Assignments such as `TOKEN=...`, `password=...` and `Authorization: ...` are also replaced.
+
+Redaction applies to new writes. Existing legacy records are not rewritten or retroactively redacted. This is best-effort defense in depth, not a guarantee that every possible secret is found. A secret in an unrecognized free-text field that does not match a pattern can remain; field names that are not on the list are not guessed. Do not put secrets in audit records on purpose. The chain protects integrity, not confidentiality of content that redaction failed to identify.
+
+## Limits
+
+- **Tail truncation is not detected.** Removing the last line (or last records) leaves a chain that still verifies. A signed checkpoint that records the expected head, planned as item 10, is required to detect it.
+- **A whole-file rewrite can rebuild a valid chain.** An attacker who can write the file can recompute every hash. The chain detects accidental edits and naive middle-line tampering, not a determined writer with the same file access. Signatures and an external head are future work.
+- **Legacy prefixes are weak.** Only the last legacy line is committed by the first new line.
+- **Run snapshots are not linked to the NDJSON chains.** They have a self hash but no `prevHash`.
+- **Signer identity is self-declared.** A receipt records `--by <name>` without authentication or a signature. Nothing here settles payment or proves who accepted.
+- **Audit lines are not spec events.** The event envelope and `cost-event` shape in `spec/` describe a future model; these files are a local, additive runtime record.
+
+## Proposed CI secret scan (not added)
+
+A workflow change needs human approval and is **not** part of this change. The proposal is a job that runs on pull requests and scans only audit NDJSON for high-confidence credential patterns, failing the job if a finding is not already a `[redacted:...]` marker. For example (not applied):
+
+```yaml
+# proposal only; adding this needs maintainer approval
+secret-scan-audit-ndjson:
+  runs-on: ubuntu-latest
+  steps:
+    - uses: actions/checkout@v4
+    - name: Scan audit NDJSON
+      run: |
+        set -eu
+        hits="$(grep -RInE '(sk-(ant-)?[A-Za-z0-9_-]{12,}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----)' --include='*.ndjson' . || true)"
+        if [ -n "$hits" ]; then printf '%s\n' "$hits"; exit 1; fi
+```
+
+The maintainer chooses the final scanner, pinned version and configuration; adding an action or dependency needs review. The scan is a backstop for redaction bugs, not a substitute for not writing secrets.
+
+## Tests
+
+`runtime/test/audit-log.test.ts` covers canonical bytes, chain fields, a middle-line edit, legacy lines, tail truncation, malformed tails, seeded secrets in fields and strings, run-snapshot hashing, shared arrays, and file discovery. `runtime/test/audit-cli.test.ts` covers valid files, a named broken line, legacy warnings, and exit codes 0/1/2.

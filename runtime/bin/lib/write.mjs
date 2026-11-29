@@ -4,9 +4,10 @@
 // new files are claimed by temp file plus hard link and never overwrite; writes stay inside the factory's orders/, context/ and audit/
 // folders (a symbolic link in the way is refused); every write appends one line to audit/writes.ndjson (never a token or header).
 // Imports only fs, path, ajv, yaml and write-file-atomic: no network, no process spawning, no dynamic code.
-import { closeSync, constants, linkSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, unlinkSync, writeFileSync, writeSync } from "node:fs";
+import { linkSync, lstatSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import writeFileAtomic from "write-file-atomic";
 import { join, relative, resolve } from "node:path";
+import { appendAuditRecord } from "./audit-log.mjs";
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import { parse as parseYaml, parseDocument } from "yaml";
@@ -91,16 +92,6 @@ function prepareAudit(fdir, name = "writes.ndjson") {
   return { path, existed: st !== null };
 }
 
-/** Append one JSON line. O_NOFOLLOW so a link planted after the check is not followed; one write call so concurrent appends do not interleave. */
-function appendAudit(audit, entry) {
-  const fd = openSync(audit.path, constants.O_WRONLY | constants.O_APPEND | constants.O_CREAT | (constants.O_NOFOLLOW ?? 0), 0o644);
-  try {
-    writeSync(fd, `${JSON.stringify(entry)}\n`);
-  } finally {
-    closeSync(fd);
-  }
-}
-
 /** Claim a new file: write a temp file in the same folder, hard-link it to the final name (fails if the name exists, even as a link). */
 function claimNewFile(dir, name, text) {
   const path = join(dir, name);
@@ -125,7 +116,7 @@ function finish({ root, audit, now, action, via = "local-api", ids, before, afte
   const entry = { at: stamp(now), action, via, ids, paths: paths.map((p) => rel(root, p.path)), before: before ?? null, after: after ?? null };
   if (override) entry.override = override;
   if (overrideIgnored) entry.overrideIgnored = overrideIgnored;
-  appendAudit(audit, entry);
+  appendAuditRecord(audit.path, entry);
   return paths;
 }
 
@@ -332,8 +323,8 @@ export function recordAcceptance({ root, factoryId, id, by, now }) {
     }
   }
   const line = { at: stamp(now), orderId: id, title: o.title, outcome: o.outcome, acceptanceGates: o.acceptanceGates, acceptedBy: who, note: "signer is self-declared; there is no authentication", costUnits: o.costUnits, estimated: o.estimated, ceiling: o.costCeiling?.amount ?? null, latestRun: run };
-  appendAudit(audit, line);
-  return { receipt: line, path: audit.path };
+  const receipt = appendAuditRecord(audit.path, line);
+  return { receipt, path: audit.path };
 }
 
 // ---------------------------------------------------------------- move state
