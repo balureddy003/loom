@@ -16,6 +16,14 @@ const hook = (input: unknown, env: Record<string, string> = {}) => {
 const logLines = (file: string) => readFileSync(file, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l));
 
 describe("tool call to harness action", () => {
+  it("resolves a filesystem target to its real path when a repo root is given", () => {
+    const dir = mkdtempSync(join(tmpdir(), "mapreal-"));
+    mkdirSync(join(dir, "docs"));
+    writeFileSync(join(dir, ".env"), "SECRET=1");
+    symlinkSync("../.env", join(dir, "docs/leak"));
+    expect(toHarnessAction("Read", { file_path: "docs/leak" }, dir)).toEqual({ action: "fs.read", target: ".env" });
+    expect(toHarnessAction("Read", { file_path: "docs/leak" })).toEqual({ action: "fs.read", target: "docs/leak" });
+  });
   it("maps tools", () => {
     expect(toHarnessAction("Read", { file_path: "a.ts" })).toEqual({ action: "fs.read", target: "a.ts" });
     expect(toHarnessAction("Edit", { file_path: "docs/a.md" })).toEqual({ action: "fs.write", target: "docs/a.md" });
@@ -147,6 +155,26 @@ describe("PreToolUse hook (real process, real Cedar policy)", () => {
     const pol = join(dir, "factories/f/policy/harness.yaml");
     expect(hook({ tool_name: "Write", tool_input: { file_path: "lnk/gates.yaml" }, cwd: dir }, { LOOM_HARNESS_POLICY: pol })).toBe("deny");
     expect(hook({ tool_name: "Write", tool_input: { file_path: "docs/ok.md" }, cwd: dir }, { LOOM_HARNESS_POLICY: pol })).toBe("allow");
+  });
+  it("judges the real path behind a link inside the repo, not the link name", () => {
+    const dir = mkdtempSync(join(tmpdir(), "linkin-"));
+    for (const d of ["docs", "spec", "factories/f/policy", "factories/f/orders"]) mkdirSync(join(dir, d), { recursive: true });
+    writeFileSync(join(dir, ".env"), "SECRET=1");
+    writeFileSync(join(dir, "spec/x.json"), "{}");
+    writeFileSync(join(dir, "factories/f/policy/harness.yaml"), readFileSync(policy, "utf8"));
+    writeFileSync(join(dir, "factories/f/orders/ledger.yaml"), "orders: []\n");
+    const pol = join(dir, "factories/f/policy/harness.yaml");
+    symlinkSync("../.env", join(dir, "docs/leak"));
+    symlinkSync("../spec/x.json", join(dir, "docs/spec-link"));
+    symlinkSync("../factories/f/policy/harness.yaml", join(dir, "docs/policy-link"));
+    symlinkSync("../factories/f/orders/ledger.yaml", join(dir, "docs/ledger-link"));
+    const at = (tool_name: string, file_path: string) => hook({ tool_name, tool_input: { file_path }, cwd: dir }, { LOOM_HARNESS_POLICY: pol });
+    expect(at("Read", "docs/leak")).toBe("deny");
+    expect(at("Write", "docs/leak")).toBe("deny");
+    expect(at("Write", "docs/spec-link")).toBe("ask");
+    expect(at("Write", "docs/policy-link")).toBe("deny");
+    expect(at("Write", "docs/ledger-link")).toBe("deny");
+    expect(at("Write", "docs/ok.md")).toBe("allow");
   });
   it("a dangling link to a protected path (or out of the repo) is followed, and a repo reached through a link still gets its protected paths", () => {
     const dir = mkdtempSync(join(tmpdir(), "dang-"));

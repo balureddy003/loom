@@ -45,13 +45,13 @@ try {
   // The bytes come from the pinned copy, but the protected folders are derived from the original factory location. Without the source path a copy in
   // /tmp would make the factory's own orders, ledger, loops and policy look unprotected.
   const sourcePolicy = process.env.LOOM_HARNESS_POLICY_SOURCE || file;
-  const mapped = toHarnessAction(input.tool_name, input.tool_input);
+  const repoRoot = input.cwd ?? process.cwd();
+  const mapped = toHarnessAction(input.tool_name, input.tool_input, repoRoot);
   seen = { tool: input.tool_name, action: mapped?.action, target: mapped?.target ?? JSON.stringify(input.tool_input ?? {}).slice(0, 120) };
   if (!mapped) say("deny", `no harness action for tool ${String(input.tool_name).slice(0, 40)}`);
   // Writes are allowed only in the phases that build. An unset or unknown phase counts as read-only, so a missing variable can never open the door.
   const phase = process.env.LOOM_PHASE;
   if (mapped.action === "fs.write" && phase !== "act" && phase !== "improve") say("deny", `writes are only allowed in the act and improve phases (phase: ${String(phase || "unset").slice(0, 20)})`);
-  const repoRoot = input.cwd ?? process.cwd();
   const d = check(loadHarness(file), { action: mapped.action, target: mapped.target, tree: mapped.tree, repoRoot, protect: protectedPaths(sourcePolicy, repoRoot) });
   say(d.decision, `${mapped.action} ${mapped.target.slice(0, 120)}: ${d.reason}`, d.reason);
 } catch (e) {

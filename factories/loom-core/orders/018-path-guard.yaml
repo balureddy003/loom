@@ -1,0 +1,28 @@
+# Conforms to spec/schemas/outcome-order.schema.json. Title, dependencies, loop and actuals are in orders/ledger.yaml.
+# Item 2 of the architecture-map roadmap. Depends on ord_000017 (merged as PR #40).
+kind: OutcomeOrder
+specVersion: 0.1.0
+id: ord_000018
+factory: loom-core
+catalogItem: implement-runtime-feature
+mode: make-to-order
+outcome: "An agent cannot turn a file it wrote into an escape route: every policy path is resolved to its real execution path, a literal symlink that points outside the workspace is denied, a run that changes a protected file fails with the file named, and an agent-written order or ledger is schema-checked before the engine reads it."
+acceptanceTest:
+  gates:
+    - "A dedicated path-guard module owns realpath resolution, repository containment and protected-path derivation; harness.mjs and claude-map.mjs use it, and the engine checks every reported path through the same harness"
+    - "Every fs.read and fs.write target is resolved to its real repository path at execution time; absolute and relative paths, backslashes, .., NUL, link loops, outside links and dangling links are normalised or denied; a literal ln -s whose target is outside the workspace is denied"
+    - "The engine snapshots a configurable protected list before each run and diffs it after: .git/hooks, .git/config, .claude/, .mcp.json, shell rc files, workspace interpreter paths and .vscode/tasks.json; a change fails the run and names the file"
+    - "Agent-written OutcomeOrder files are validated against spec/schemas/outcome-order.schema.json and ledger files against runtime/schemas/ledger.schema.json before the engine uses them; malformed files are rejected with the file named and are never passed to a shell"
+    - "Fixtures prove: a link inside the workspace to .git/config is denied for write; a run that edits .git/hooks/pre-commit fails and names it; a malformed agent-written order is rejected before use; existing runtime tests pass"
+    - "No change under factories/loom-core/policy/, spec/, .github/, CODEOWNERS or .claude/settings.json; a human reviews the protected list and realpath behaviour before merge"
+  buyerSignoff: true
+price: { amount: 10, currency: XXX }
+costCeiling: { amount: 10, currency: XXX }
+sla: { maxCycleHours: 120 }
+warranty: { days: 30, remedy: rework }
+billOfContext:
+  - { pack: product-context, version: 0.1.0 }
+  - { pack: engineering-conventions, version: 0.1.0 }
+  - { pack: definition-of-done, version: 0.1.0 }
+  - { pack: glossary, version: 0.1.0 }
+status: inspecting

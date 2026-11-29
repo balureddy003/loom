@@ -37,6 +37,10 @@ npm run loom -- help
 
 `loom validate <path>` is a front door over `spec/validate.mjs --instances`: one validator, not two. It compiles every schema and its embedded examples, then checks every factory, order, ledger and context file under the path against the schema for its `kind`. Exit codes: **0** all valid, **1** validation failed (the output names the file and each failing field), **2** bad usage.
 
+### Protected files during a run
+
+`loom run` fingerprints a protected list before the run and diffs it after. If any entry changed, the run fails with the files named and the order stops. The defaults are `.git/hooks`, `.git/config`, `.claude/`, `.mcp.json`, `.vscode/tasks.json`, the common shell startup files, the interpreter names at the project root (`node`, `python`, `bash`, ...) and `.venv/bin` / `venv/bin`. Set `LOOM_PROTECTED_PATHS` to a comma- or newline-separated list to replace the defaults; an empty value means check nothing. The engine also refuses an order or ledger file that does not match its JSON Schema before it uses it.
+
 ### Create a workspace and orders (order ord_000006)
 
 ```
