@@ -47,6 +47,15 @@ describe("loom init sets the project up for git and agents", () => {
     expect(git(dir, "status", "--porcelain", "--ignored")).toContain("!! .env");
     expect(git(dir, "status", "--porcelain")).toContain("?? notes.txt"); // still the user's to add
   });
+  it("a pre-existing .gitignore that ignores .loom is reported, not blamed on git identity, and nothing is left staged", () => {
+    const dir = mkdtempSync(join(tmpdir(), "fs-"));
+    writeFileSync(join(dir, ".gitignore"), ".loom\n");
+    const r = loom(dir, "init", ".", "--id", "fs");
+    expect(r.status).toBe(0);
+    expect(r.stdout).toContain("ignored by your .gitignore");
+    expect(r.stdout).not.toContain("user.name");
+    expect(git(dir, "diff", "--cached", "--name-only")).not.toContain(".loom");
+  });
   it("in a repository the user already has, it adds only its one lock line to .gitignore", () => {
     const dir = mkdtempSync(join(tmpdir(), "fs-"));
     git(dir, "init", "-q");
@@ -109,5 +118,13 @@ describe("loom run exit codes", () => {
     mkdirSync(join(dir, ".loom/factories/fs/audit/receipts.ndjson"), { recursive: true }); // a folder where the receipt file should be
     expect(loom(dir, "state", "ord_000001", "accepted").status).not.toBe(0);
     expect(loom(dir, "order", "show", "ord_000001", "--json").stdout).toContain('"state": "in-inspection"');
+  });
+  it("loom harness check applies the same protected folders as the hook", () => {
+    const dir = mkdtempSync(join(tmpdir(), "fs-"));
+    expect(loom(dir, "init", ".", "--id", "fs", "--no-git").status).toBe(0);
+    const c = (t: string) => loom(dir, "harness", "check", "fs.write", t, "--policy", ".loom/factories/fs/policy/harness.yaml");
+    expect(c(".loom/factories/fs/loops/x.yaml").status).toBe(1);
+    expect(c("src/.git/hooks/pre-commit").status).toBe(1);
+    expect(c("docs/a.md").status).toBe(0);
   });
 });

@@ -70,12 +70,19 @@ export function setupProject({ dir, factoryDir, noGit = false }) {
     git(dir, ["init", "-q"]);
     wrote.push(".git (new repository)");
     // Stage exactly what init wrote, never `add -A`: other files already in this folder (a .env, build output, notes) are the user's to add.
-    const paths = [relative(dir, factoryDir), ".gitignore", ...wrote.filter((w) => w === "AGENTS.md" || w.startsWith(".claude/"))].filter((p) => p && existsSync(join(dir, p)));
+    const wanted = [relative(dir, factoryDir), ".gitignore", ...wrote.filter((w) => w === "AGENTS.md" || w.startsWith(".claude/"))].filter((p) => p && existsSync(join(dir, p)));
+    // A path the user's own .gitignore already lists cannot be added: say so instead of failing with a misleading git error.
+    const ignored = (p) => { try { git(dir, ["check-ignore", "-q", "--", p]); return true; } catch { return false; } };
+    const paths = wanted.filter((p) => !ignored(p));
+    for (const p of wanted.filter((q) => !paths.includes(q))) notes.push(`${p} is ignored by your .gitignore, so it was not committed`);
+    if (!paths.length) { notes.push("nothing to commit: every file init wrote is ignored by .gitignore"); return { wrote, notes }; }
     git(dir, ["add", "--", ...paths]);
     git(dir, ["commit", "-q", "-m", "chore: initialise Loom factory"]);
     notes.push("committed the new factory files (first commit); other files in this folder were left untracked on purpose");
   } catch (e) {
-    notes.push(`git is set up but the first commit failed (${String(e.stderr || e.message).split("\n")[0]}); set user.name and user.email, then run: git add .loom .gitignore AGENTS.md .claude && git commit -m "init Loom factory"`);
+    const why = String(e.stderr || e.message).split("\n")[0];
+    const identity = /user\.(name|email)|identity|author/i.test(String(e.stderr || e.message));
+    notes.push(`git is set up but the first commit failed (${why})${identity ? "; set user.name and user.email, then run: git add .loom .gitignore AGENTS.md .claude && git commit -m \"init Loom factory\"" : ""}`);
   }
   return { wrote, notes };
 }

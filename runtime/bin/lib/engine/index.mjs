@@ -96,7 +96,8 @@ export async function runOrder({ root, factoryId, id, executor, gateRunner, plug
   run.final = result.final;
   const lastGates = [...result.steps].reverse().find((x) => x.gates)?.gates ?? [];
   // "gates-passed" only when at least one gate really ran and passed; gates with no command are "manual" and prove nothing.
-  const accepted = lastGates.some((g) => g.status === "pass") ? "gates-passed" : "critique-accepted";
+  // With no passing gate and no critique phase nothing checked the work at all: "accepted-unverified".
+  const accepted = lastGates.some((g) => g.status === "pass") ? "gates-passed" : hasCritique ? "critique-accepted" : "accepted-unverified";
   run.outcome = result.final === "stopped" ? (result.stop === "phase-failed" ? "phase-failed" : result.stop === "over-ceiling" ? "stopped-over-ceiling" : `stopped-${result.stop}`) : ({ accepted, exhausted: "max-iterations", failed: "error" }[result.final] ?? result.final);
   run.needsHuman = result.steps.flatMap((st) => (st.policy ?? []).filter((p) => p.decision === "ask"));
   run.blocked = result.steps.flatMap((st) => (st.policy ?? []).filter((p) => p.decision === "deny"));

@@ -97,10 +97,10 @@ Open at the time of that report (the git, `AGENTS.md`, order-flag and standalone
 
 ## Inspector review of PR #20 and what changed
 The inspector rejected the first version as a release candidate. Fixed in the follow-up commit, each with a test unless noted:
-1. The agent could rewrite its own rules, gates, ledger and `.git`. The adapter now denies writes to the factory's `policy/`, `orders/` and `audit/` folders and to `.git`, whatever `harness.yaml` says; the starter policy also denies `.loom/**`, `.git/**` and any `policy/` folder.
-2. Plan and critique were not enforced as read-only. The hook now receives the phase (`LOOM_PHASE`) and denies writes in those two phases itself, and the adapter passes `--disallowedTools` for every tool a phase does not need.
+1. The agent could rewrite its own rules, gates, ledger and `.git`. The adapter now denies writes to the factory's `policy/`, `orders/`, `audit/` and `loops/` folders, its `operations.yaml` and `factory.yaml`, and any `.git` folder at any depth, whatever `harness.yaml` says (a link inside the repository that leads to one of them is followed and denied); `context/` stays writable on purpose; the starter policy also denies `.loom/**`, `.git/**` and any `policy/` folder.
+2. Plan and critique were not enforced as read-only. The hook now receives the phase (`LOOM_PHASE`) and allows writes only in `act` and `improve` (an unset or unknown phase is read-only), and the adapter passes `--disallowedTools` for every tool a phase does not need.
 3. The hook could fail open. It now imports its code inside the guarded section and exits 2 on any failure.
-4. Grep and Glob with no path read the whole repository. They are now checked across the folder they search: a search that would read a denied file (such as `.env`) is denied with the file named, and the agent must search a narrower folder.
+4. Grep and Glob with no path read the whole repository. They are now checked across the folder they search: a search that would read a denied file (such as `.env`) is denied with the file named, and the agent must search a narrower folder. A folder with more than 100,000 files is refused outright (it cannot be fully checked). `node_modules` is searched like any folder unless the project's own `.gitignore` ignores it.
 5. Letter case. File paths are compared in lower case, so `.ENV` and `PACKAGE.JSON` hit the same rules as the real files.
 6. Cost of a failed phase is recorded (see the defects list).
 7. A phase is capped to what is left under the ceiling.
@@ -112,3 +112,15 @@ The inspector rejected the first version as a release candidate. Fixed in the fo
 13. Stale claims in this file, the CLI help and `write.mjs` were corrected.
 
 Still not proven: everything above that depends on how real Claude Code treats hook output and exit codes, and the second inspection. Left alone: a crash or Ctrl-C mid-run leaves the order `in-progress` with no recovery message; a human changing the state mid-run skips the run record; the Cedar `like` matching of shell commands is coarse (`*main*` also matches `domain`).
+
+## Second inspection of the fixes
+The inspector rejected the fixes narrowly. What it found and what was done:
+- The folder walk failed open at 20,000 files and skipped `node_modules`, so a search could still read a denied `.env`. Now: a folder over 100,000 files is refused, `node_modules` is checked unless `.gitignore` ignores it, and denied names are matched by rule patterns instead of a Cedar call per file (the 21,000-file probe took 14 seconds before).
+- The "timeout" test never timed out. It now sets `LOOM_CLAUDE_TIMEOUT_MS` and asserts a failed result charged at the cap.
+- A link to a protected folder got past the protect list; the real location is now compared too. Nested `.git` folders, `loops/`, `operations.yaml` and `factory.yaml` are protected. `loom harness check` and the engine's harness plugin use the same list.
+- An unset or unknown phase now means read-only in the hook.
+- A loop with no critique phase and no passing gate ends as `accepted-unverified`, not `critique-accepted`. Mixed gates (one passing, one manual) are `gates-passed` and name the manual one.
+- `loom init` skips files your `.gitignore` already ignores and says so, instead of blaming git identity.
+- A wide or `..` Glob pattern is judged where it points even when a path is given. A cost Claude did not report cleanly is recorded as 0 with a note, and a non-positive `LOOM_UNIT_USD` or `LOOM_MAX_USD_PER_PHASE` is refused.
+
+Still true: `context/` is writable by the agent; a link planted by a human or another tool and pointing outside the repo is denied, but the checks are on the policy side, not a sandbox; shell commands are not sandboxed (Bash is off in every phase). These fixes have had a probing inspector pass but no run against real Claude Code.

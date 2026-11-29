@@ -161,4 +161,23 @@ describe("engine honesty", () => {
     const r = await runOrder({ root, factoryId: "tf", id, executor: agent(`console.log(JSON.stringify({summary:"built"}))`), gateRunner: commandGateRunner({ root, factoryId: "tf", cwd: root }) });
     expect(r.outcome).toBe("gates-passed");
   });
+  it("a loop with no critique phase and only manual gates is accepted-unverified, and mixed gates still count as gates-passed", async () => {
+    const { root, id } = setup(8, "m");
+    setOrderState({ root, factoryId: "tf", id, to: "ready" });
+    mkdirSync(join(root, "factories/tf/loops"), { recursive: true });
+    mkdirSync(join(root, "factories/tf/policy"), { recursive: true });
+    writeFileSync(join(root, "factories/tf/loops/m.yaml"), "id: m\nphases: [{ name: act, actor: b }]\nexit: { gates: [tests] }\nbudget: { maxIterations: 1 }\n");
+    writeFileSync(join(root, "factories/tf/policy/gates.yaml"), "kind: x-VerificationGates\nspecVersion: 0.1.0\ngates:\n  - { id: tests }\n");
+    const r = await runOrder({ root, factoryId: "tf", id, executor: agent(`console.log(JSON.stringify({summary:"built"}))`), gateRunner: commandGateRunner({ root, factoryId: "tf", cwd: root }) });
+    expect(r.outcome).toBe("accepted-unverified");
+    const b = setup(8, "mix");
+    setOrderState({ root: b.root, factoryId: "tf", id: b.id, to: "ready" });
+    mkdirSync(join(b.root, "factories/tf/loops"), { recursive: true });
+    mkdirSync(join(b.root, "factories/tf/policy"), { recursive: true });
+    writeFileSync(join(b.root, "factories/tf/loops/mix.yaml"), "id: mix\nphases: [{ name: act, actor: b }]\nexit: { gates: [tests, review] }\nbudget: { maxIterations: 1 }\n");
+    writeFileSync(join(b.root, "factories/tf/policy/gates.yaml"), 'kind: x-VerificationGates\nspecVersion: 0.1.0\ngates:\n  - { id: tests, command: "node -e process.exit(0)" }\n  - { id: review }\n');
+    const r2 = await runOrder({ root: b.root, factoryId: "tf", id: b.id, executor: agent(`console.log(JSON.stringify({summary:"built"}))`), gateRunner: commandGateRunner({ root: b.root, factoryId: "tf", cwd: b.root }) });
+    expect(r2.outcome).toBe("gates-passed");
+    expect(r2.manualGates).toEqual(["review"]);
+  });
 });

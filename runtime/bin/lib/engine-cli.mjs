@@ -6,7 +6,7 @@ import { existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { commandExecutor, commandGateRunner, plugins, runOrder, stubExecutor } from "./engine/index.mjs";
-import { check, HarnessError, loadHarness } from "./harness.mjs";
+import { check, HarnessError, loadHarness, protectedPaths } from "./harness.mjs";
 import { assertReceiptWritable, recordAcceptance, setOrderState } from "./write.mjs";
 import { guard, resolveTarget, UsageError } from "./workspace-cli.mjs";
 import { WorkspaceError } from "./workspace.mjs";
@@ -49,6 +49,7 @@ function describe(f, order, out) {
   const say = (m) => out.write(`${m}\n`);
   say("");
   if (f.outcome === "gates-passed") say(`OK  ${f.orderId}: gates passed (${f.gates.map((g) => `${g.gate}: ${g.status}`).join(", ")}) after ${f.steps.length} steps, ${unit}. State: in-inspection. A human or the inspector accepts: loom state ${f.orderId} accepted.${manual}`);
+  else if (f.outcome === "accepted-unverified") say(`OK? ${f.orderId}: the loop ended, but NOTHING checked the work: no critique ran and no gate passed${f.manualGates?.length ? ` (${f.manualGates.join(", ")} have no command, so they are manual)` : ""}. ${unit}. State: in-inspection. Inspect it yourself before: loom state ${f.orderId} accepted.`);
   else if (f.outcome === "critique-accepted") {
     say(`OK  ${f.orderId}: the agent's critique accepted it after ${f.steps.length} steps, ${unit}. State: in-inspection.`);
     say(`    NO automated gate passed${f.manualGates?.length ? ` (${f.manualGates.join(", ")} have no command, so they are manual)` : ""}; add a command in policy/gates.yaml. These acceptance checks were NOT verified by the engine:`);
@@ -95,7 +96,7 @@ export async function runCmd(id, o, out = process.stdout, err = process.stderr) 
     if (o.harness) {
       const file = o.harness === true ? join(target.root, "factories", target.factoryId, "policy", "harness.yaml") : o.harness;
       if (!existsSync(file)) throw new UsageError(`no harness policy at ${file}`);
-      pluginList = [...pluginList, plugins.harnessPlugin(loadHarness(file), process.cwd())];
+      pluginList = [...pluginList, plugins.harnessPlugin(loadHarness(file), process.cwd(), protectedPaths(file, process.cwd()))];
     }
     const progress = (hooks) => hooks.hook("phase:after", (e) => out.write(`  ${e.phase.name.padEnd(8)} iteration ${e.iteration}: ${e.result.summary.slice(0, 90).replace(/\s+/g, " ")}${e.result.costUnits ? `  [${e.result.costUnits} units]` : ""}${(e.policy ?? []).length ? `  [${e.policy.length} blocked]` : ""}\n`));
     out.write(`${id}: running (${kind}); each phase can take a minute or more\n`);
@@ -117,7 +118,7 @@ export async function runCmd(id, o, out = process.stdout, err = process.stderr) 
   let order = null;
   try { order = showOrder({ ...target, id }); } catch { /* the summary still prints */ }
   describe(f, order, out);
-  if (f.outcome === "gates-passed" || f.outcome === "critique-accepted") return 0;
+  if (f.outcome === "gates-passed" || f.outcome === "critique-accepted" || f.outcome === "accepted-unverified") return 0;
   return f.outcome.startsWith("stopped") ? 3 : 1;
 }
 
@@ -129,7 +130,7 @@ export function harnessCheckCmd(action, target, o, out = process.stdout, err = p
       try { const t = resolveTarget(o); file = join(t.root, "factories", t.factoryId, "policy", "harness.yaml"); } catch { file = "factories/loom-core/policy/harness.yaml"; }
     }
     if (!existsSync(file)) { err.write(`loom: no harness policy at ${file} (pass --policy <file>)\n`); return 2; }
-    const d = check(loadHarness(file), { action, target, repoRoot: process.cwd() });
+    const d = check(loadHarness(file), { action, target, repoRoot: process.cwd(), protect: protectedPaths(file, process.cwd()) });
     out.write(`${JSON.stringify({ action, target, ...d })}\n`);
     return d.decision === "allow" ? 0 : d.decision === "ask" ? 3 : 1;
   } catch (e) {

@@ -18,7 +18,9 @@ const policy = process.env.LOOM_HARNESS_POLICY;
 if (!policy) { process.stderr.write("LOOM_HARNESS_POLICY is required: the Claude Code adapter will not run without a harness policy\n"); process.exit(2); }
 const phase = req.phase?.name ?? req.phase;
 const unitUsd = Number(process.env.LOOM_UNIT_USD ?? 1);
+if (!(unitUsd > 0) || !Number.isFinite(unitUsd)) { process.stderr.write(`LOOM_UNIT_USD must be a positive number (got ${process.env.LOOM_UNIT_USD})\n`); process.exit(2); }
 const perPhaseUsd = Number(process.env.LOOM_MAX_USD_PER_PHASE ?? 2);
+if (!(perPhaseUsd > 0) || !Number.isFinite(perPhaseUsd)) { process.stderr.write(`LOOM_MAX_USD_PER_PHASE must be a positive number (got ${process.env.LOOM_MAX_USD_PER_PHASE})\n`); process.exit(2); }
 const toUnits = (usd) => Math.ceil((usd / unitUsd) * 100 - 1e-9) / 100;
 const emit = (o) => { process.stdout.write(`${JSON.stringify(o)}\n`); process.exit(0); };
 
@@ -39,7 +41,7 @@ const settings = { hooks: { PreToolUse: [{ matcher: "*", hooks: [{ type: "comman
 const args = ["-p", buildPrompt({ ...req, phase }), "--output-format", "json", "--no-session-persistence", "--max-budget-usd", String(capUsd), "--allowedTools", ...allowed, "--disallowedTools", ...disallowed, "--settings", JSON.stringify(settings)];
 const logDir = mkdtempSync(join(tmpdir(), "loom-hook-"));
 const hookLog = join(logDir, "blocked.ndjson");
-const r = spawnSync(process.env.LOOM_CLAUDE_BIN ?? "claude", args, { encoding: "utf8", env: { ...process.env, LOOM_HARNESS_POLICY: resolve(policy), LOOM_HOOK_LOG: hookLog, LOOM_PHASE: String(phase) }, maxBuffer: 20 * 1024 * 1024, timeout: 15 * 60 * 1000 });
+const r = spawnSync(process.env.LOOM_CLAUDE_BIN ?? "claude", args, { encoding: "utf8", env: { ...process.env, LOOM_HARNESS_POLICY: resolve(policy), LOOM_HOOK_LOG: hookLog, LOOM_PHASE: String(phase) }, maxBuffer: 20 * 1024 * 1024, timeout: Number(process.env.LOOM_CLAUDE_TIMEOUT_MS) || 15 * 60 * 1000 });
 let blocked = [];
 try { blocked = readFileSync(hookLog, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)); } catch { /* nothing was blocked */ }
 rmSync(logDir, { recursive: true, force: true });
