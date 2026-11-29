@@ -1,10 +1,11 @@
 # RFC-4: Pre-spend reservations, stop rules and exception cards
 
-- **Status:** Draft, for maintainer approval. Not an accepted design.
+- **Status:** Approved 2026-11-29 for implementation. The six decisions are recorded in section 9.
 - **Date:** 2026-11-29
-- **Order:** ord_000021 (item 5 of the architecture-map roadmap)
+- **Order:** ord_000021 (RFC), then the item 5 implementation order.
+- **Approval:** maintainer instruction "proceed" in the build thread on 2026-11-29, following the draft and its six questions. This is a self-declared in-thread approval, not a cryptographic signature.
 - **Depends on:** item 4 (hash-chained audit records, accepted as PR #43); RFC-2 (event envelope and CostEvent payload) for the eventual event-log shape; RFC-3 for any order-state enum change.
-- **No spec edit:** this RFC is the approval request. It does not change `spec/`, `factories/loom-core/policy/` or `.github/`.
+- **Spec edit:** approved as part of the item 5 implementation: additive `CostEvent` fields only. No policy or CI change.
 
 ## 1. Problem
 
@@ -246,8 +247,8 @@ The card is a **runtime artifact**, not a spec object; no schema is required for
 - Old loops without `maxWallMinutes` keep running; the wall-clock rule is inactive.
 - The ledger keeps its actuals shape; held amounts live only in the new event file.
 - `stopped` orders keep working; if option B is approved, a migration adds the new enum and a state mapping.
-- The `audit/cost-events.ndjson` file is new; `loom audit verify` must learn to validate it in addition to its current NDJSON/JSON discovery, or the file must carry a recognizable suffix. Approval question.
-- The schema change is additive but still a spec change because `additionalProperties: false`; old validators will reject new events. The spec version policy is an approval question.
+- The `audit/cost-events.ndjson` file is new; `loom audit verify` verifies it through the same NDJSON chain discovery, so no new suffix is required.
+- The schema change is additive but still a spec change because `additionalProperties: false`; old validators will reject new events. The implementation keeps `specVersion: 0.1.0` and documents the additive fields instead of claiming an old reader can parse them.
 
 ## 7. Security and abuse limits
 
@@ -255,7 +256,7 @@ The card is a **runtime artifact**, not a spec object; no schema is required for
 - A hold can be stranded by a crash or a killed process. The RFC surfaces it; it does not auto-release, because auto-release could let a second phase spend the same headroom. A human (or item 6's resume with a known result) resolves it.
 - An attacker who can write audit files can still rewrite the chain; item 4 documents that limit. Signed checkpoints remain item 10.
 - Seeded secrets in gate evidence, card fields or event metadata must be redacted; tests must assert absence before release.
-- A reservation estimate that is too low recreates the overshoot. The implementation must record the overrun and never claim the ceiling was hard-enforced below the estimate. The default should be conservative; the exact default is an approval question.
+- A reservation estimate that is too low recreates the overshoot. The implementation must record the overrun and never claim the ceiling was hard-enforced below the estimate. The approved default is the existing per-phase cap (2 units), overridable for tests and tighter budgets.
 
 ## 8. Acceptance-test mapping
 
@@ -269,25 +270,25 @@ The card is a **runtime artifact**, not a spec object; no schema is required for
 | Needs-human state | assert the order is `stopped` (option A) or `needs-human` (option B) and the card path is printed |
 | Chain/redaction | `loom audit verify` over the new file; seeded secret absent from events and card |
 
-## 9. Approval questions
+## 9. Decisions (approved 2026-11-29)
 
-1. **CostEvent fields:** approve `status`, `reservationId` and `phase` as additive optional fields, with settled-only accounting and exactly one terminal event per reservation? Or choose a separate object (Option B)?
-2. **Needs-human state:** reuse `stopped` plus `needsHuman: true` (recommended, no enum change), or add a `needs-human` state (option B, second spec change)?
-3. **Iteration limit:** change `max-iterations` from exit 1 to a designed stop with exit 3, and add a card? This is a user-visible behaviour change.
-4. **Storage:** accept `audit/cost-events.ndjson` with item 4 chain metadata outside the CostEvent, or wait for the RFC-2 event envelope before emitting reservations?
-5. **Estimate default:** use the existing `LOOM_MAX_USD_PER_PHASE` (default 2 units) as the reservation estimate, or require an explicit per-factory setting before the feature is enabled? A hard-coded 2 changes current runs near the ceiling.
-6. **Exception card:** accept the runtime `x-ExceptionCard` sidecar next to the order, or require a spec schema before writing cards?
+1. **CostEvent fields:** approved Option A. Add optional `status` (`reserved`/`settled`/`released`), `reservationId` and `phase`; only settled events count as spend; exactly one terminal event per reservation. No separate object.
+2. **Needs-human state:** approved option A. Reuse `stopped`, add `needsHuman: true` to the run record and audit line, and keep exit 3. Do not add a new order-status enum value.
+3. **Iteration limit:** approved. `max-iterations` becomes the designed `stopped-iteration-limit` outcome, writes a card and exits 3 instead of 1.
+4. **Storage:** approved `audit/cost-events.ndjson` with item 4 chain metadata outside the CostEvent. Do not wait for the RFC-2 envelope.
+5. **Estimate default:** approved existing `LOOM_MAX_USD_PER_PHASE` (default 2 units), overridable with `LOOM_ESTIMATE_UNITS_PER_PHASE` for tests and tighter budgets. A missing or invalid value falls back to 2; zero or negative is a configuration error.
+6. **Exception card:** approved runtime `x-ExceptionCard` sidecar next to the order. No new spec schema for the card.
 
-## 10. Implementation sequence after approval
+## 10. Implementation sequence (one order, one PR)
 
-1. **Spec PR (separate, human-approved):** add the fields and conditional rules to `cost-event.schema.json`, examples, and the version note. No runtime change in that PR.
+1. **Spec change:** add the fields and conditional rules to `cost-event.schema.json`, update the one valid/invalid fixture pair, and document the additive fields. This is part of the item 5 PR, with the approval above.
 2. **Runtime writer:** reservation/settlement/release append and accounting in the existing audit module; tests for duplicate settlement and settled-only sums.
 3. **Engine plugin:** `phase:before` reservation, `phase:after` reconciliation, no-call refusal; estimate configuration.
 4. **Stop rules and cards:** wall clock, no-progress, iteration outcome, card writer, run/CLI output, exit 3.
 5. **Docs and inspection:** update cost docs, architecture "Today" notes, and the order acceptance record.
 
-Each step is one reviewable change; the implementation order should keep the item 5 ceiling of 10 units and its own plan.
+One order and one reviewable PR keeps the item 5 ceiling at 10 units. The spec diff is gated by the approval above; it is not a silent change.
 
-## 11. Decision requested
+## 11. Decision record
 
-Approve, revise or reject the six questions in section 9. Until then item 5 is **not implemented**, item 6 stays blocked, and this RFC remains a draft. No `spec/` file has been edited.
+Approved 2026-11-29 for implementation. Item 6 stays blocked until the implementation is verified and merged, not merely because this RFC exists. The spec edit and runtime work are tracked by the item 5 implementation order.

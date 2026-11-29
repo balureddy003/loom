@@ -24,4 +24,4 @@ billOfContext:
   - { pack: engineering-conventions, version: 0.1.0 }
   - { pack: definition-of-done, version: 0.1.0 }
   - { pack: glossary, version: 0.1.0 }
-status: quoted
+status: accepted-by-buyer
