@@ -8,6 +8,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { runInit, runOrder } from "./lib/workspace-cli.mjs";
 import { instantiate, TemplateError, validateTemplate } from "./lib/template.mjs";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -18,6 +19,10 @@ const TEMPLATES_DIR = resolve(REPO_ROOT, "factories", "templates");
 const USAGE = `Usage: loom validate <path>
        loom template validate <template-dir>
        loom template instantiate <template> <target> [--param key=value]... [--allow-non-empty]
+       loom init [dir] [--id <factory-id>] [--name <text>] [--template <name>]
+       loom order new --title <t> --outcome <o> --gate <g>... --ceiling <n> --price <n> [options]
+       loom order list [--json]
+       loom order show <id> [--json]
        loom help
 
 Validate every Loom schema and its embedded examples, then every factory, order
@@ -27,10 +32,18 @@ A template is a folder with a template.yaml manifest and a files/ folder. <templ
 factories/templates/ or a path. Instantiate writes only new files inside <target>, never overwrites,
 and refuses a non-empty <target> unless --allow-non-empty is given.
 
+init writes <dir>/.loom/factories/<id>/ from the manual-lite template and refuses an existing .loom. The order commands
+read and write <root>/factories/<id>/orders (--root defaults to ./.loom; --factory to the only factory found), never
+overwrite, and write nothing when the input is invalid.
+
 Examples:
   loom validate factories/loom-core     check this repository's factory
   loom validate .                       check everything under the current directory
   loom template validate factories/templates/manual-lite
+  loom init ./my-project --id my-factory
+  loom order new --title "Add login" --outcome "Users can sign in" --gate "tests pass" --ceiling 5 --price 8
+  loom order list
+  loom order show ord_000001
   loom template instantiate manual-lite ./my-factory --param id=my-factory
 
 Exit codes: 0 all valid, 1 validation failed, 2 bad usage.`;
@@ -97,6 +110,8 @@ function runTemplate(rest) {
 if (command === undefined) usage(process.stderr, 2);
 if (command === "help" || command === "--help" || command === "-h") usage(process.stdout, 0);
 if (command === "template") runTemplate(arg.slice(1));
+if (command === "init") process.exit(runInit(arg.slice(1)));
+if (command === "order") process.exit(runOrder(arg.slice(1)));
 if (command !== "validate") fail(`unknown command "${command}". Run "loom help".`);
 
 const target = arg[1];
