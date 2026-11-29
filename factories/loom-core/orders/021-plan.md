@@ -84,7 +84,7 @@ Add ord_000021 in `stopped` with a note that the RFC is open for approval; no im
 
 ## Inspection record
 
-Inspected 2026-11-29. Verdict: **PASS for RFC review; C6 (maintainer approval) is still open.** No spec, policy, runtime or CI file changed.
+Inspected 2026-11-29. Verdict: **PASS; C6 approved.** The maintainer said "proceed" on 2026-11-29, accepting the six RFC decisions. No spec, policy, runtime or CI file changed in this RFC order.
 
 | Check | Command | Result |
 |---|---|---|
