@@ -1,0 +1,27 @@
+# Conforms to spec/schemas/outcome-order.schema.json. Title, dependencies, loop and actuals are in orders/ledger.yaml.
+# Item 5 of the architecture-map roadmap. RFC-only: the pre-spend budget and exception-card shapes need new spec fields, so the prompt stops here for approval. No spec or runtime change in this order.
+kind: OutcomeOrder
+specVersion: 0.1.0
+id: ord_000021
+factory: loom-core
+catalogItem: write-adr
+mode: make-to-order
+outcome: "The maintainer can approve or reject a concrete RFC for pre-spend reservations, stop rules and exception cards, with the CostEvent and order-state gaps named explicitly and the item 5 acceptance checks mapped to planned tests. No runtime behavior or spec schema changes before that approval."
+acceptanceTest:
+  gates:
+    - "docs/rfcs/RFC-4-pre-spend-budget.md states the problem, goals, options with trade-offs, a recommended design, compatibility, security limits, and the exact approval questions"
+    - "The RFC names the CostEvent fields and exception-card shape it proposes, and records that no spec/ edit was made"
+    - "Each item 5 acceptance condition is mapped to a planned test, including that an over-ceiling reservation does not invoke the agent and that a repeated failing assertion stops with a card"
+    - "The diff touches only the RFC, this order, its plan, the ledger and the decisions index; nothing under spec/, factories/loom-core/policy/, .github/, CODEOWNERS or .claude/settings.json changes"
+    - "npm test, npm run validate, the markdown-link check and git diff --check pass; implementation stays blocked until the maintainer approves the RFC"
+  buyerSignoff: true
+price: { amount: 3, currency: XXX }
+costCeiling: { amount: 3, currency: XXX }
+sla: { maxCycleHours: 48 }
+warranty: { days: 14, remedy: rework }
+billOfContext:
+  - { pack: product-context, version: 0.1.0 }
+  - { pack: engineering-conventions, version: 0.1.0 }
+  - { pack: definition-of-done, version: 0.1.0 }
+  - { pack: glossary, version: 0.1.0 }
+status: quoted
