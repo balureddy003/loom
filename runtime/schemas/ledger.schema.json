@@ -92,6 +92,15 @@
             },
             "estimated": {
               "type": "boolean"
+            },
+            "source": {
+              "enum": [
+                "token-estimate",
+                "manual-estimate",
+                "provider-invoice",
+                "mixed"
+              ],
+              "description": "OPTIONAL. Where costUnits came from. Only provider-invoice may sit with estimated false; mixed means more than one source was added up. Written by the write API (ord_000007); hand-written ledgers may omit it."
             }
           }
         },

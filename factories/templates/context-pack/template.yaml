@@ -1,0 +1,21 @@
+# First-party template for ONE Context Pack (order ord_000007). Not a whole factory: the write API renders files/pack.md
+# with renderTemplateFile and writes it to <factory>/context/<id>.md itself, because the file name comes from the id parameter.
+# The manifest schema (spec/) only allows kind "factory" today, so this uses it; a "context-pack" kind needs a spec change (flagged for a human).
+kind: factory
+specVersion: 0.1.0
+name: context-pack
+version: 0.1.0
+summary: "One Context Pack skeleton: frontmatter that matches the ContextPack schema, quality 0.0 (not scored), and a Quality checklist."
+parameters:
+  - { name: id, type: string, default: my-pack, description: "Pack id; lowercase letters, digits and hyphens, 2 to 63 characters, starting with a letter." }
+  - { name: title, type: string, default: My pack, description: "Human readable pack title." }
+  - { name: owner, type: string, default: "@owner", description: "Accountable human or role." }
+  - { name: sourceType, type: enum, default: file, values: [file, url, adapter, meeting-notes, decision-record], description: "Kind of the first source." }
+  - { name: sourceRef, type: string, default: README.md, description: "Reference of the first source (path, URL or id)." }
+  - { name: sensitivity, type: enum, default: internal, values: [public, internal, confidential, restricted], description: "Sensitivity of the first source." }
+  - { name: createdAt, type: string, default: "2026-01-01T00:00:00Z", description: "Creation time, ISO 8601, used for freshness." }
+files:
+  - pack.md
+tests:
+  - "rendered with its defaults, pack.md frontmatter passes the ContextPack schema"
+  - "quality score is 0.0 because the pack has not been scored"

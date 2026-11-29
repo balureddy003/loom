@@ -194,6 +194,29 @@ function resolveParams(manifest, given) {
   return { values: out, problems };
 }
 
+/** Build the substitution function for a manifest and its checked values. An integer or boolean parameter inside quotes is emitted unquoted, so the YAML keeps its type. Strings keep their quotes. */
+function makeSubstitute(manifest, values) {
+  const types = new Map((manifest.parameters ?? []).map((p) => [p.name, p.type]));
+  return (text) =>
+    text
+      .replace(QUOTED_PLACEHOLDER, (whole, name) => (types.get(name) === "integer" || types.get(name) === "boolean" ? String(values.get(name)) : whole))
+      .replace(PLACEHOLDER, (_m, name) => values.get(name.trim()));
+}
+
+/**
+ * Render ONE body file of a template to a string, with the same checks and substitution as instantiate (order ord_000007).
+ * Writes nothing. Throws TemplateError for an invalid template, an undeclared or unsafe parameter, or a file the manifest does not list.
+ */
+export function renderTemplateFile({ templateDir, file, params = {} }) {
+  const { manifest, problems, texts } = validateTemplate(resolve(templateDir));
+  if (!manifest || problems.length) throw new TemplateError(problems);
+  if (manifest.extends !== undefined) throw new TemplateError([`extends is reserved: template "${manifest.name}" sets extends "${manifest.extends}", which is not supported`]);
+  const { values, problems: paramProblems } = resolveParams(manifest, params);
+  if (paramProblems.length) throw new TemplateError(paramProblems);
+  if (typeof file !== "string" || !texts.has(file)) throw new TemplateError([`template "${manifest.name}" has no file ${JSON.stringify(String(file).slice(0, 60))}`]);
+  return makeSubstitute(manifest, values)(texts.get(file));
+}
+
 /**
  * Instantiate a template into a target folder. Returns the relative paths written (sorted).
  * Checks everything first, writes only if every check passes, never overwrites, never follows a symbolic link,
@@ -220,12 +243,7 @@ export function instantiate({ templateDir, target, params = {}, allowNonEmpty = 
     if (!allowNonEmpty && readdirSync(dest).length > 0) throw new TemplateError([`target ${dest} is not empty (pass allowNonEmpty to add files to it; existing files are still never overwritten)`]);
   }
 
-  const types = new Map((manifest.parameters ?? []).map((p) => [p.name, p.type]));
-  /** An integer or boolean parameter inside quotes is emitted unquoted, so the YAML keeps its type. Strings keep their quotes. */
-  const substitute = (text) =>
-    text
-      .replace(QUOTED_PLACEHOLDER, (whole, name) => (types.get(name) === "integer" || types.get(name) === "boolean" ? String(values.get(name)) : whole))
-      .replace(PLACEHOLDER, (_m, name) => values.get(name.trim()));
+  const substitute = makeSubstitute(manifest, values);
 
   const plan = [];
   const collisions = [];
