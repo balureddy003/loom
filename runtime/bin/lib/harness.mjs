@@ -65,11 +65,23 @@ export function loadHarness(file) {
 function cleanTarget(action, target, repoRoot) {
   if (action !== "fs.read" && action !== "fs.write") return String(target);
   let t = String(target);
-  if (isAbsolute(t)) t = relative(resolve(repoRoot), t);
+  if (isAbsolute(t)) {
+    t = relative(resolve(repoRoot), t);
+    if (t === ".." || t.startsWith("../") || t.startsWith("..\\")) t = relative(realResolve(repoRoot), realResolve(String(target))); // /tmp is /private/tmp on macOS: compare real locations
+  }
   t = posix.normalize(t.split("\\").join("/"));
   if (t === ".." || t.startsWith("../") || isAbsolute(t)) return null;
   t = t.replace(/^\.\//, "");
   return escapesThroughLink(repoRoot, t) ? null : t;
+}
+
+/** Absolute path with symbolic links resolved in the part that exists (the rest is appended as written). */
+function realResolve(p) {
+  const abs = resolve(p);
+  let head = abs;
+  const rest = [];
+  while (!existsSync(head) && dirname(head) !== head) { rest.unshift(posix.basename(head.split(sep).join("/"))); head = dirname(head); }
+  try { return resolve(realpathSync(head), ...rest); } catch { return abs; }
 }
 
 /** True when the real location of the target (following symbolic links in its existing folders) is outside the real repository folder. */

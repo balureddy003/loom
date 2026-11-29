@@ -19,7 +19,7 @@ export function loopMachine({ phases, maxIterations, runPhase }) {
       running: {
         invoke: {
           src: "runPhase",
-          input: ({ context }) => ({ phase: phases[context.phaseIdx], iteration: context.iteration }),
+          input: ({ context }) => ({ phase: phases[context.phaseIdx], iteration: context.iteration, steps: context.steps }),
           onDone: {
             target: "next",
             actions: assign(({ context, event }) => ({

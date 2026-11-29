@@ -63,6 +63,21 @@ Human (needs you):
 - Total spend across both real runs and probes: about 0.9 USD (estimate; one failed phase's cost is unrecorded).
 - Still not proven: a task that needs shell (running a build or tests inside the loop), more than one iteration of improve, a rejected critique, the budget cap stopping a run, long runs, and the timeout.
 
+## Real run 3: the founder's journey report, fixed and re-run (2026-11-29)
+A tester ran the journey on a small CLI project ("topwords") and found the loop failing without saying why. Their report, checked against the code, was right on every point below. Fixed in this branch:
+1. Improve never saw the critique. Every phase is a fresh `claude -p`, and the prompt carried no history. Now each phase gets the earlier steps: improve is handed the last critique's findings and any failed gate output; the full text (not the 400 character summary) is kept in the run record.
+2. A tool call blocked with `ask` (needs a human) was silent and the loop retried. Now the hook logs every non-allow decision, the adapter returns them as `blocked`, and a block on a tool the phase actually offers (for example writing `package.json` in act) stops the run with exit 3 and a message naming the blocked target. A tool the phase does not offer (shell in plan, act, critique) is recorded as a denial and does not stop the run.
+3. Exit gates now run inside the loop. If the loop names none, every gate in `policy/gates.yaml` with a `command` is used; `manual-lite` ships `tests` with `npm test` (change it with `loom init --test-command`). A failing gate's output goes to the next improve phase. Not done: the loop is still the order's loop file or a default one, not derived from the stations in `factory.yaml`.
+4. Honest endings. `in-inspection` now means "gates passed" (or the critique accepted and the factory has no automated gate, which the output says loudly). Anything else ends `stopped`. Exit codes: 0 accepted, 1 failed or never converged, 3 stopped by design (needs a human, cost ceiling). The error, the failing gate and the blocked targets are printed. Running an order in the wrong state prints a message instead of a stack trace. Progress prints per phase.
+5. Cost rounding was already fixed (rounded up to cents); the end-to-end fixture now uses real-looking costs (0.0935035, 0.1234567).
+6. `loom serve [--root] [--port] [--write]` runs the floor for a workspace (still needs this repository checked out).
+7. The order file `status` now follows the ledger (quoted, in-production, inspecting, returned, accepted-by-buyer). `loom state <id> accepted [--by name]` writes a receipt line to `audit/receipts.ndjson` (who, when, cost estimate, latest run outcome and gates). The signer is self-declared; there is no signature or authentication, and no settlement.
+Also: per-command `--help`, `loom init --owner`, `loom harness check` finds the workspace policy, absolute paths compare real locations (macOS `/tmp` vs `/private/tmp`), the template README and AGENTS.md describe the real commands, audit lines from the engine say `via: engine` or `cli`.
+
+Re-run of the same scenario with real Claude Code: the plan phase was read-only and its shell attempts were recorded, not fatal; act wrote `topwords.js` and was blocked on `package.json`; the run stopped with exit 3 naming `package.json`. After adding `package.json` by hand and `loom state ... ready`, the second run passed the engine's own `npm test` gate (3 of 3) in four steps and `loom state ... accepted` wrote the receipt and set the order file status. About 0.8 units of estimated cost over three runs.
+
+Still open from the report: `loom init` does not run `git init`, write `.gitignore` or commit; `AGENTS.md` and the skill live inside `.loom/` where agents do not read them (the README says to copy them); no `--sla`, `--warranty` or `--context` flags on `order new`, so the bill of context stays empty and the generated context pack is unused; no per-order acceptance evidence beyond the receipt; the floor still needs the Loom checkout; `order list` has no header and the "not recorded / 3" wording is cryptic.
+
 ## Known small defects found
 - Writes made by the engine are labelled `via: local-api` in `audit/writes.ndjson`; they come from the CLI engine.
 - Cost is lost when a phase fails after Claude has run.

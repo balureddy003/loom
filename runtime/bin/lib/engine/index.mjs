@@ -16,7 +16,7 @@ export { check, compileHarness, loadHarness } from "../harness.mjs";
 export const DEFAULT_LOOP = {
   id: "default",
   phases: [{ name: "plan", actor: "planner" }, { name: "act", actor: "builder" }, { name: "critique", actor: "inspector" }, { name: "improve", actor: "builder" }],
-  exit: { gates: [] },
+  exit: { gates: [] }, // gates then come from policy/gates.yaml (every gate with a command)
   budget: { maxIterations: 3 },
 };
 
@@ -42,35 +42,64 @@ function readPacks(root, factoryId, names = []) {
 export async function runOrder({ root, factoryId, id, executor, gateRunner, plugins = DEFAULT_PLUGINS, now = () => new Date() }) {
   if (typeof executor !== "function") throw new WorkspaceError(["runOrder needs an executor"]);
   const order = showOrder({ root, factoryId, id });
-  if (order.state !== "ready" && order.state !== "returned") throw new WorkspaceError([`${id} is ${order.state}; only a ready or returned order can run`], "bad-state");
+  if (order.state !== "ready" && order.state !== "returned") throw new WorkspaceError([`${id} is ${order.state}; only a ready or returned order can run. Move it with: loom state ${id} ready`], "bad-state");
   const loop = loadLoop(root, factoryId, order.loop);
   const hooks = createHooks();
   for (const p of plugins) p(hooks, { root, factoryId, id, now });
 
-  const run = { orderId: id, factoryId, loop: loop.id, executor: executor.label ?? "custom", startedAt: now().toISOString(), estimated: true };
+  // Exit gates: the loop's own list, else every gate in policy/gates.yaml that has a command. They run INSIDE the loop, after a critique that accepts,
+  // and a failing gate sends its evidence to the next improve phase.
+  const gateNames = loop.exit?.gates?.length ? loop.exit.gates : (gateRunner?.defaultGates ?? []);
+  const phases = [...loop.phases];
+  if (gateNames.length) {
+    const at = phases.map((p) => p.name).lastIndexOf("critique");
+    phases.splice(at >= 0 ? at + 1 : phases.length, 0, { name: "gates", actor: "engine" });
+  }
+
+  const run = { orderId: id, factoryId, loop: loop.id, executor: executor.label ?? "custom", startedAt: now().toISOString(), estimated: true, gateNames };
   await hooks.callHook("run:before", run);
+  const critiqueSaid = new Map(); // iteration -> verdict
   const result = await runLoop({
-    phases: loop.phases,
+    phases,
     maxIterations: loop.budget?.maxIterations ?? 3,
-    runPhase: async ({ phase, iteration }) => {
+    runPhase: async ({ phase, iteration, steps }) => {
       const packs = readPacks(root, factoryId, phase.contextPacks);
       const event = { phase, iteration, packs, stop: null };
       await hooks.callHook("phase:before", event);
-      event.result = await executor({ phase, iteration, order: showOrder({ root, factoryId, id }), packs });
+      let gates;
+      if (phase.name === "gates") {
+        if (critiqueSaid.get(iteration) !== "accept") {
+          event.result = { summary: "skipped: the critique did not accept", costUnits: 0, verdict: "reject" };
+        } else {
+          gates = [];
+          for (const gate of gateNames) gates.push({ gate, ...(gateRunner ? await gateRunner({ gate, order }) : { status: "manual", evidence: "no gate runner configured; check by hand" }) });
+          const failed = gates.filter((g) => g.status === "fail");
+          event.result = { summary: failed.length ? `failed: ${failed.map((g) => g.gate).join(", ")}` : `passed: ${gates.map((g) => `${g.gate} (${g.status})`).join(", ")}`, detail: failed.map((g) => `Gate "${g.gate}" FAILED:\n${g.evidence}`).join("\n\n") || undefined, costUnits: 0, verdict: failed.length ? "reject" : "accept" };
+        }
+      } else {
+        event.result = await executor({ phase, iteration, order: showOrder({ root, factoryId, id }), packs, history: steps.map((x) => ({ iteration: x.iteration, phase: x.phase, summary: x.summary, detail: x.detail, verdict: x.verdict, gates: x.gates })) });
+        if (phase.name === "critique") critiqueSaid.set(iteration, event.result.verdict);
+      }
+      event.policy = [...(event.result.blocked ?? [])];
       await hooks.callHook("phase:after", event);
-      return { verdict: event.result.verdict, stop: event.stop, step: { iteration, phase: phase.name, actor: phase.actor, summary: event.result.summary, costUnits: Number(event.result.costUnits ?? 0), verdict: event.result.verdict, packs, policy: event.policy } };
+      const decides = phase.name === "gates" || (phase.name === "critique" && !gateNames.length);
+      return {
+        verdict: decides ? event.result.verdict : undefined,
+        stop: event.stop,
+        step: { iteration, phase: phase.name, actor: phase.actor, summary: event.result.summary, detail: String(event.result.detail ?? event.result.summary ?? "").slice(0, 4000), costUnits: Number(event.result.costUnits ?? 0), verdict: event.result.verdict, gates, packs, policy: event.policy },
+      };
     },
   });
-  run.final = result.final === "accepted" || result.final === "exhausted" ? result.final : result.final;
-  run.outcome = result.final === "stopped" ? (result.stop === "over-ceiling" ? "stopped-over-ceiling" : `stopped-${result.stop}`) : ({ accepted: "critique-accepted", exhausted: "max-iterations", failed: "error" }[result.final] ?? result.final);
+  const failedGates = [...result.steps].reverse().find((x) => x.gates)?.gates?.filter((g) => g.status === "fail") ?? [];
+  run.final = result.final;
+  run.outcome = result.final === "stopped" ? (result.stop === "over-ceiling" ? "stopped-over-ceiling" : `stopped-${result.stop}`) : ({ accepted: gateNames.length ? "gates-passed" : "critique-accepted", exhausted: "max-iterations", failed: "error" }[result.final] ?? result.final);
   run.needsHuman = result.steps.flatMap((st) => (st.policy ?? []).filter((p) => p.decision === "ask"));
+  run.blocked = result.steps.flatMap((st) => (st.policy ?? []).filter((p) => p.decision === "deny"));
   run.steps = result.steps;
   run.error = result.error ?? undefined;
-  run.gates = [];
-  if (result.final === "accepted" || result.final === "exhausted") {
-    for (const gate of loop.exit?.gates ?? []) run.gates.push({ gate, ...(gateRunner ? await gateRunner({ gate, order }) : { status: "manual", evidence: "no gate runner configured; check by hand" }) });
-    if (run.gates.some((g) => g.status === "fail")) run.outcome = "gate-failed";
-  }
+  run.gates = [...result.steps].reverse().find((x) => x.gates)?.gates ?? [];
+  run.failedGates = failedGates.map((g) => g.gate);
+  run.manualGates = run.gates.filter((g) => g.status === "manual").map((g) => g.gate);
   run.totalCostUnits = Math.round(run.steps.reduce((a, s) => a + s.costUnits, 0) * 100) / 100;
   run.finishedAt = now().toISOString();
   await hooks.callHook("run:after", run);

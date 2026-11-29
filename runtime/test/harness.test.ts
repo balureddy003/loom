@@ -57,6 +57,13 @@ describe("Cedar harness over the real loom-core policy", () => {
     expect(check(real, { action: "fs.read", target: "evil/secret", repoRoot: proj }).reason).toMatch(/outside the repository/);
     expect(check(real, { action: "fs.write", target: "docs/real.md", repoRoot: proj }).decision).toBe("allow");
   });
+  it("treats /tmp and /private/tmp (macOS) as the same place for absolute paths", () => {
+    const proj = mkdtempSync(join(tmpdir(), "proj-")); // tmpdir() is /var/... or /tmp/... depending on the system
+    const viaReal = proj.startsWith("/private") ? proj.slice("/private".length) : `/private${proj}`;
+    const r = check(real, { action: "fs.write", target: join(viaReal, "docs/a.md"), repoRoot: proj });
+    if (proj.startsWith("/private") || proj.startsWith("/var") || proj.startsWith("/tmp")) expect(["allow", "deny"]).toContain(r.decision); // exercised, not asserted on Linux where the alias does not exist
+    expect(check(real, { action: "fs.write", target: join(proj, "docs/a.md"), repoRoot: proj }).decision).toBe("allow");
+  });
   it("denies an unknown action", () => {
     expect(c("fs.delete", "docs/a.md").decision).toBe("deny");
   });

@@ -22,7 +22,7 @@ const TEMPLATES_DIR = resolve(REPO_ROOT, "factories", "templates");
 const USAGE = `Usage: loom validate <path>
        loom template validate <template-dir>
        loom template instantiate <template> <target> [--param key=value]... [--allow-non-empty]
-       loom init [dir] [--id <factory-id>] [--name <text>] [--template <name>]
+       loom init [dir] [--id <factory-id>] [--name <text>] [--owner <handle>] [--test-command <cmd>] [--template <name>]
        loom order new --title <t> --outcome <o> --gate <g>... --ceiling <n> --price <n> [options]
        loom order list [--json]
        loom order show <id> [--json]
@@ -50,7 +50,9 @@ Examples:
   loom harness check <action> <target> [--policy <file>]   exit 0 allow, 1 deny, 3 ask (Cedar)
   loom mcp [--root <dir>] [--factory <id>]   serve orders and cost to an MCP client over stdio (read-only)
   loom state ord_000001 ready           move an order (WIP and cost rules apply)
-  loom run ord_000001 [--executor stub] run a ready order through its loop (SPIKE: stub agent only)
+  loom run ord_000001 --executor claude-code   run a ready order with Claude Code (your own login) under the harness
+  loom run ord_000001 [--executor stub|command]  stub agent (tests, demos) or any command-line agent
+  loom serve [--root <dir>] [--port <n>] [--write]  the factory floor UI for this workspace (needs this repository checked out)
   loom template instantiate manual-lite ./my-factory --param id=my-factory
 
 Exit codes: 0 all valid, 1 validation failed, 2 bad usage.`;
@@ -116,16 +118,27 @@ tpl.command("instantiate").argument("<template>").argument("<target>").option("-
 });
 
 const common = (c) => c.option("--root <dir>").option("--factory <id>");
-program.command("init").argument("[dir]").option("--id <id>").option("--name <text>").option("--template <name>").action((dir, o) => exit(initCmd(dir, o)));
+program.command("init").argument("[dir]").option("--id <id>").option("--name <text>").option("--owner <handle>").option("--test-command <cmd>", "exit gate for loom run (default: npm test)").option("--template <name>").action((dir, o) => exit(initCmd(dir, o)));
 const ord = program.command("order");
 common(ord.command("new")).option("--title <t>").option("--outcome <o>").option("--gate <g>", "acceptance gate (repeatable)", collect, []).option("--ceiling <n>").option("--price <n>").option("--currency <c>").option("--depends-on <id>", "repeatable", collect, []).option("--catalog-item <i>").option("--loop <l>").action((o) => exit(orderNewCmd(o)));
 common(ord.command("list")).option("--json").action((o) => exit(orderListCmd(o)));
 common(ord.command("show")).argument("<id>").option("--json").action((id, o) => exit(orderShowCmd(id, o)));
-common(program.command("state")).argument("<id>").argument("<to>").option("--override-reason <text>").action((id, to, o) => exit(stateCmd(id, to, o)));
+common(program.command("state")).argument("<id>").argument("<to>").option("--override-reason <text>").option("--by <name>", "who accepts (recorded in the receipt; self-declared)").action((id, to, o) => exit(stateCmd(id, to, o)));
 common(program.command("run")).argument("<id>").option("--executor <kind>").option("--agent-cmd <cmd>").option("--accept-on <n>").option("--harness [file]", "check reported actions against the harness policy").action(async (id, o) => exit(await runCmd(id, o)));
 
-program.command("harness").command("check").argument("<action>").argument("<target>").option("--policy <file>").action((a, t, o) => exit(harnessCheckCmd(a, t, o)));
+common(program.command("harness").command("check")).argument("<action>").argument("<target>").option("--policy <file>").action((a, t, o) => exit(harnessCheckCmd(a, t, o)));
+program.command("serve").option("--root <dir>").option("--factory <id>").option("--port <n>").option("--write").action((o) => {
+  const runtimeDir = resolve(REPO_ROOT, "runtime");
+  const forward = ["--root", resolve(o.root ?? ".loom"), ...(o.factory ? ["--factory", o.factory] : []), ...(o.port ? ["--port", o.port] : []), ...(o.write ? ["--write"] : [])];
+  const build = spawnSync("npm", ["run", "build:web", "--silent"], { cwd: runtimeDir, stdio: "inherit" });
+  if (build.status !== 0) fail("could not build the web interface (npm run build:web in runtime/). The floor UI needs this repository checked out with npm install done.");
+  const r = spawnSync(process.execPath, ["--import", "tsx", resolve(runtimeDir, "bin", "serve.mjs"), ...forward], { cwd: runtimeDir, stdio: "inherit" });
+  exit(r.status ?? 1);
+});
 common(program.command("mcp")).action(async (o) => exit(await mcpCmd(o)));
+
+const enableHelp = (c) => { c.helpOption("-h, --help", "show help"); c.commands.forEach(enableHelp); };
+program.commands.forEach(enableHelp);
 
 const argv = process.argv.slice(2);
 if (argv.length === 0) { process.stderr.write(`${USAGE}\n`); exit(2); }
@@ -134,6 +147,7 @@ try {
   await program.parseAsync(process.argv);
 } catch (e) {
   if (!(e instanceof CommanderError)) throw e;
+  if (e.code === "commander.helpDisplayed" || e.code === "commander.help") exit(argv.includes("--help") || argv.includes("-h") ? 0 : 2); // a command with subcommands and none given is a usage error
   if (e.code === "commander.unknownCommand") fail(`unknown command "${argv[0]}". Run "loom help".`);
   if (e.code === "commander.excessArguments" || e.code === "commander.missingArgument" || e.code === "commander.unknownOption" || e.code === "commander.optionMissingArgument") {
     process.stderr.write(`Run "loom help".\n`);

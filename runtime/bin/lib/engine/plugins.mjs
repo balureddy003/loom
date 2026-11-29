@@ -11,15 +11,15 @@ export const costPlugin = (hooks, { root, factoryId, id, now }) => {
   hooks.hook("phase:after", (event) => {
     const units = Number(event.result.costUnits ?? 0);
     if (!(units > 0)) return;
-    const c = recordCost({ root, factoryId, id, units, source: event.result.costSource ?? "token-estimate", note: `${event.phase.name} iteration ${event.iteration}`, now });
+    const c = recordCost({ root, factoryId, id, units, via: "engine", source: event.result.costSource ?? "token-estimate", note: `${event.phase.name} iteration ${event.iteration}`, now });
     if (c.over) event.stop = "over-ceiling";
   });
 };
 
-/** Moves the order in at the start and to in-inspection (or stopped) at the end. The engine never accepts an order. */
+/** Moves the order in at the start; at the end to in-inspection ONLY when the run was accepted (gates passed, or the critique accepted when no gates exist), otherwise to stopped so a human restarts it. The engine never accepts an order. */
 export const statePlugin = (hooks, { root, factoryId, id, now }) => {
-  hooks.hook("run:before", () => setOrderState({ root, factoryId, id, to: "in-progress", now }));
-  hooks.hook("run:after", (run) => setOrderState({ root, factoryId, id, to: run.final === "stopped" || run.final === "failed" ? "stopped" : "in-inspection", now }));
+  hooks.hook("run:before", () => setOrderState({ root, factoryId, id, to: "in-progress", now, via: "engine" }));
+  hooks.hook("run:after", (run) => setOrderState({ root, factoryId, id, via: "engine", to: run.final === "accepted" ? "in-inspection" : "stopped", now }));
 };
 
 /** Writes audit/runs/<id>-<time>.json, never overwriting. */
@@ -40,7 +40,7 @@ export const runRecordPlugin = (hooks, { root, factoryId, id }) => {
  */
 export const harnessPlugin = (compiled, repoRoot) => (hooks) => {
   hooks.hook("phase:after", (event) => {
-    event.policy = [];
+    event.policy ??= [];
     for (const a of event.result.actions ?? []) {
       const d = check(compiled, { action: a?.action, target: String(a?.target ?? ""), repoRoot });
       event.policy.push({ action: a?.action, target: String(a?.target ?? "").slice(0, 200), ...d });
@@ -49,4 +49,14 @@ export const harnessPlugin = (compiled, repoRoot) => (hooks) => {
   });
 };
 
-export const DEFAULT_PLUGINS = [statePlugin, costPlugin, runRecordPlugin];
+/**
+ * A tool call the agent was blocked on with decision "ask" means a human has to decide. A headless run cannot ask, and retrying only burns
+ * iterations, so the run stops and says what was blocked. Denials are recorded and shown but do not stop the run by themselves.
+ */
+export const needsHumanPlugin = (hooks) => {
+  hooks.hook("phase:after", (event) => {
+    if (!event.stop && (event.policy ?? []).some((p) => p.decision === "ask")) event.stop = "needs-human";
+  });
+};
+
+export const DEFAULT_PLUGINS = [statePlugin, costPlugin, needsHumanPlugin, runRecordPlugin];
