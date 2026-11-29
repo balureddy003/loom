@@ -11,7 +11,7 @@ function money(n, estimated) {
 }
 
 function row(r) {
-  const spent = r.costUnits === null ? "not recorded" : money(r.costUnits, r.estimated);
+  const spent = r.costUnits === null ? "no cost yet" : money(r.costUnits, r.estimated);
   const ceil = r.ceiling === null ? "unknown ceiling" : String(r.ceiling);
   return `${r.id}  ${r.state.padEnd(13)}  ${spent} / ${ceil}${r.over ? "  OVER CEILING" : ""}${r.fileStatus === "ok" ? "" : `  (order file ${r.fileStatus})`}  ${r.title}`;
 }
@@ -76,6 +76,7 @@ export function orderListCmd(o, out = process.stdout, err = process.stderr) {
     const { orders, warnings } = listOrders(resolveTarget(o));
     if (o.json) out.write(`${JSON.stringify({ orders, warnings }, null, 2)}\n`);
     else {
+      if (orders.length) out.write("ORDER       STATE          COST SO FAR / CEILING (units, estimates)  TITLE\n");
       for (const r of orders) out.write(`${row(r)}\n`);
       for (const w of warnings) out.write(`warning: ${w}\n`);
       if (orders.length === 0) out.write("no orders yet. Create one with: loom order new\n");

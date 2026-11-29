@@ -71,6 +71,12 @@ function describe(f, order, out) {
     say("     Blocked by the harness (denied, not asked):");
     for (const p of f.blocked.slice(0, 8)) say(`       - ${line(0, p)}`);
   }
+  // A failing gate is the most common first-run surprise: show which one and why, and name the usual fix.
+  const failed = [...f.steps].reverse().find((st) => st.gates?.some((g) => g.status === "fail"))?.gates?.filter((g) => g.status === "fail") ?? [];
+  for (const g of failed.slice(0, 3)) {
+    say(`     Gate "${g.gate}" failed: ${String(g.evidence).replace(/\s+/g, " ").slice(0, 200)}`);
+    if (/missing script|no test specified|ENOENT|not found/i.test(String(g.evidence))) say(`     Hint: the gate's command does not work in this project. Edit its command in .loom/factories/<id>/policy/gates.yaml (for example "pytest -q"), or set it at init with: loom init --test-command "<command>"`);
+  }
   say(`     Run record: ${f.recordPath}`);
 }
 

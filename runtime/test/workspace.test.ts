@@ -198,12 +198,13 @@ describe("G4: invalid input writes nothing and names the problem", () => {
 });
 
 describe("G5 and G6: list and show", () => {
-  it("lists id, state and cost against ceiling; null cost reads 'not recorded'", () => {
+  it("lists id, state and cost against ceiling; null cost reads 'no cost yet', under a header", () => {
     const { dir } = workspace();
     loom(dir, ...newArgs);
     const run = loom(dir, "order", "list");
     expect(run.status).toBe(0);
-    expect(run.stdout).toMatch(/^ord_000001 {2}draft +not recorded \/ 5 {2}Add login$/m);
+    expect(run.stdout).toMatch(/^ord_000001 {2}draft +no cost yet \/ 5 {2}Add login$/m);
+    expect(run.stdout).toMatch(/^ORDER +STATE +COST SO FAR \/ CEILING/m);
     const json = JSON.parse(loom(dir, "order", "list", "--json").stdout);
     expect(json.orders[0]).toMatchObject({ id: "ord_000001", costUnits: null, ceiling: 5, over: false });
   });

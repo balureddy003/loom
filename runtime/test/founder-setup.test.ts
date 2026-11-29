@@ -139,4 +139,14 @@ describe("loom run exit codes", () => {
     expect(r.stdout).toContain("NOTHING checked the work");
     expect(r.status).toBe(3);
   });
+  it("when the default test gate cannot work in a fresh folder, the run says which gate failed and how to fix it", () => {
+    const dir = mkdtempSync(join(tmpdir(), "fs-"));
+    expect(loom(dir, "init", ".", "--id", "fs", "--no-git").status).toBe(0);
+    expect(loom(dir, "order", "new", "--title", "t", "--outcome", "o", "--gate", "g", "--ceiling", "20", "--price", "5").status).toBe(0);
+    expect(loom(dir, "state", "ord_000001", "ready").status).toBe(0);
+    const r = loom(dir, "run", "ord_000001", "--executor", "stub", "--accept-on", "1");
+    expect(r.stdout).toContain('Gate "tests" failed');
+    expect(r.stdout).toContain("policy/gates.yaml");
+    expect(r.stdout).toContain("--test-command");
+  });
 });

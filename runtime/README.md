@@ -1,4 +1,8 @@
-# Loom runtime (reader and local API)
+# Loom runtime (`loom-factory`)
+
+**Install and use:** `npm i loom-factory`, then `npx loom init . --id my-factory`. The step-by-step guide is [docs/quickstart.md](https://github.com/balureddy003/loom/blob/main/docs/quickstart.md). This is a pre-alpha technical preview; cost figures are estimates. The rest of this page is for people working on the runtime itself.
+
+## Reader and local API
 
 Order ord_000003 ("003a"). A reader of the plain factory files and a **read-only, local-only** HTTP JSON API on top of it. The interface (order ord_000011), a CLI and an MCP server are meant to use this same contract. Nothing else reads the factory files.
 

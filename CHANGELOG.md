@@ -4,6 +4,10 @@ All notable changes to the Loom spec are listed here. Format follows [Keep a Cha
 
 ## [Unreleased]
 
+## [runtime-0.1.0] (published to npm 2026-11-29, tag pending)
+
+The `loom-factory` package (the `loom` command, engine, Claude Code adapter and harness, local API and factory floor). Pre-alpha technical preview. Release notes, including what is not proven: [docs/releases/runtime-v0.1.0.md](docs/releases/runtime-v0.1.0.md). Quickstart: [docs/quickstart.md](docs/quickstart.md).
+
 ## [spec-0.1.0] (draft, not yet tagged)
 
 Date set at tagging. Release notes: [docs/releases/spec-v0.1.0.md](docs/releases/spec-v0.1.0.md).

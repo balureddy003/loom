@@ -4,7 +4,21 @@
 
 Longer term, the same model runs every function of a company, proven on ourselves first. See [docs/company-os.md](docs/company-os.md).
 
-Status: **pre-alpha, design phase.** This repository holds the vision, architecture, UX, roadmap, a draft spec and the first factory (`loom-core`). The runtime does not exist yet.
+Status: **pre-alpha, v0.1 technical preview.** The repository holds the vision, architecture, UX, roadmap, a draft spec, the first factory (`loom-core`) and a local runtime, published on npm as [`loom-factory`](https://www.npmjs.com/package/loom-factory). The runtime is early: read [docs/mvp-v0.1.md](docs/mvp-v0.1.md) for what it does and what is not proven.
+
+## Try it
+
+```bash
+mkdir my-project && cd my-project
+npm i loom-factory
+npx loom init . --id my-factory
+npx loom order new --title "Add a hello page" --outcome "hello.html exists" --gate "file exists" --ceiling 3 --price 5
+npx loom state ord_000001 ready
+npx loom run ord_000001 --executor stub --accept-on 1   # free; use --executor claude-code for a real run
+npx loom serve                                          # the factory floor, on http://127.0.0.1:4173
+```
+
+The full walk-through, including a real Claude Code run and acceptance, is [docs/quickstart.md](docs/quickstart.md). Needs Node 22.12 or newer.
 
 ## The model
 
@@ -48,7 +62,8 @@ The supply chain it models: Plan, Source, Commission, Assemble, Inspect, Package
 | `factories/` | Factory Templates. `factories/loom-core/` is the factory that builds Loom |
 | `.claude/` | Claude Code subagents, slash commands and conservative permissions |
 | `.github/` | CI, the Claude Code workflow, issue forms for Outcome Orders and RFCs |
-| `runtime/`, `adapters/`, `site/` | Planned, not created yet |
+| `runtime/` | The `loom` command line, engine, Claude Code adapter and harness, local API and factory floor UI (published as `loom-factory`) |
+| `adapters/`, `site/` | Planned, not created yet |
 
 ## Build Loom with Loom
 
