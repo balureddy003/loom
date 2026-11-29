@@ -1,6 +1,6 @@
 {
   "name": "loom-factory",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "type": "module",
   "description": "Loom: an open, local-first factory OS for making products with agents. Orders, stations, inspection, plain files in git.",
   "engines": {

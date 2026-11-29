@@ -8,8 +8,8 @@ The package is `runtime/` published as **loom-factory** (the command it installs
 ## Check before publishing
 ```bash
 cd runtime && npm pack --dry-run          # the file list: bin, dist, schemas, spec, templates, web
-npm pack                                  # makes loom-factory-0.1.0.tgz
-mkdir /tmp/try && cd /tmp/try && npm init -y && npm i /path/to/loom-factory-0.1.0.tgz
+npm pack                                  # makes loom-factory-0.1.2.tgz
+mkdir /tmp/try && cd /tmp/try && npm init -y && npm i /path/to/loom-factory-0.1.2.tgz
 npx loom init . --id demo && npx loom order new --title T --outcome O --gate g --ceiling 5 --price 8
 ```
 
@@ -22,4 +22,4 @@ npm publish                                # publishConfig.access is public
 Prefer publishing from GitHub Actions with `npm publish --provenance` and a token you create. Tag and release after: `git tag v0.1.0`.
 
 ## Verified
-The tarball was unpacked into a folder with no repository above it (dependencies linked from the checkout) and ran `init`, `order new --context`, `validate`, `state`, `run --executor stub`, and `serve` (UI, JS and API all 200). A real `npm i` from the registry has not been run: do it once before publishing.
+The tarball was unpacked into a folder with no repository above it (dependencies linked from the checkout) and ran `init`, `order new --context`, `validate`, `state`, `run --executor stub`, and `serve` (UI, JS and API all 200). A real registry install of `loom-factory@0.1.1` was also run on 2026-11-29: install, `init`, `order new`, `state`, `run --executor claude-code`, acceptance and `serve` all worked. The 0.1.2 tarball was installed in a clean folder and exercised through init, order, stub run, acceptance (with the new receipt fields) and a refused accepted rerun. Recheck after any further change before publishing.

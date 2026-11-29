@@ -124,7 +124,7 @@ If the agent can edit any of those, the gate is advisory. CI is the backstop, no
 
 A green PR is not a receipt. A receipt is independently verifiable, exportable, and survives the repository.
 
-**Today:** the receipt (`audit/receipts.ndjson`) records the order id and title, who accepted it and when, cost units and whether they are an estimate, the ceiling, and the latest run (outcome, gates, file). The signer is **self-declared**; nothing is signed or hashed, and there is no acceptance-test hash, artifact digest, verifier version, model version or SLA and warranty terms in it. It is an audit line in a file you control, not an independently verifiable artifact.
+**Today:** the receipt (`audit/receipts.ndjson`) records the order id and title, the outcome and acceptance checks, who accepted it and when, cost units and whether they are an estimate, the ceiling, and the latest run (outcome, gates, file). The signer is **self-declared**; nothing is signed or hashed, and there is no acceptance-test hash, artifact digest, verifier version, model version or SLA and warranty terms in it. It is an audit line in a file you control, not an independently verifiable artifact.
 
 ## 6. Interaction rules
 

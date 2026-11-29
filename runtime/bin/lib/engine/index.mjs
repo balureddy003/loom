@@ -13,6 +13,18 @@ export { commandGateRunner } from "./gates.mjs";
 export * as plugins from "./plugins.mjs";
 export { check, compileHarness, loadHarness } from "../harness.mjs";
 
+export function runStateMessage(id, state) {
+  if (state === "accepted") return `${id} is accepted; accepted is final, so it cannot run again. Create a new order for new work.`;
+  if (state === "in-inspection") return `${id} is in inspection; only a ready or returned order can run. Accept or return it first.`;
+  if (state === "draft") return `${id} is draft; only a ready or returned order can run. Move it with: loom state ${id} ready`;
+  if (state === "stopped") return `${id} is stopped; only a ready or returned order can run. Move it with: loom state ${id} ready`;
+  return `${id} is ${state}; only a ready or returned order can run.`;
+}
+
+export function assertRunnable(order) {
+  if (order.state !== "ready" && order.state !== "returned") throw new WorkspaceError([runStateMessage(order.id, order.state)], "bad-state");
+}
+
 export const DEFAULT_LOOP = {
   id: "default",
   phases: [{ name: "plan", actor: "planner" }, { name: "act", actor: "builder" }, { name: "critique", actor: "inspector" }, { name: "improve", actor: "builder" }],
@@ -42,7 +54,7 @@ function readPacks(root, factoryId, names = []) {
 export async function runOrder({ root, factoryId, id, executor, gateRunner, plugins = DEFAULT_PLUGINS, now = () => new Date() }) {
   if (typeof executor !== "function") throw new WorkspaceError(["runOrder needs an executor"]);
   const order = showOrder({ root, factoryId, id });
-  if (order.state !== "ready" && order.state !== "returned") throw new WorkspaceError([`${id} is ${order.state}; only a ready or returned order can run. Move it with: loom state ${id} ready`], "bad-state");
+  assertRunnable(order);
   const loop = loadLoop(root, factoryId, order.loop);
   const hooks = createHooks();
   for (const p of plugins) p(hooks, { root, factoryId, id, now });

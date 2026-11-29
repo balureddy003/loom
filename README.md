@@ -15,8 +15,9 @@ npm i loom-factory
 npx loom init . --id my-factory
 npx loom order new --title "Add a hello page" --outcome "hello.html exists" --gate "file exists" --ceiling 3 --price 5
 npx loom state ord_000001 ready
-npx loom run ord_000001 --executor stub --accept-on 1   # free; use --executor claude-code for a real run
+npx loom run ord_000001 --executor stub --accept-on 1   # free demo; it changes nothing and accepts this order
 npx loom serve                                          # the factory floor, on http://127.0.0.1:4173
+# For a real build, start a fresh order/folder and use --executor claude-code; accepted is final.
 ```
 
 The full walk-through, including a real Claude Code run and acceptance, is [docs/quickstart.md](docs/quickstart.md). Needs Node 22.12 or newer.
