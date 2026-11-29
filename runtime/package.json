@@ -20,11 +20,15 @@
     "test:shots": "npm run generate && npm run build:web && vitest run --config vitest.shots.config.ts"
   },
   "dependencies": {
+    "@cedar-policy/cedar-wasm": "^4.15.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "ajv": "^8.17.1",
     "ajv-formats": "^3.0.1",
+    "commander": "^15.1.0",
     "execa": "^10.2.1",
     "fastify": "^5.12.8",
     "hookable": "^6.1.2",
+    "write-file-atomic": "^8.0.0",
     "xstate": "^5.33.4",
     "yaml": "^2.5.0"
   },
@@ -38,5 +42,8 @@
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.74.0",
     "vitest": "^5.1.2"
+  },
+  "bin": {
+    "loom": "bin/loom.mjs"
   }
 }

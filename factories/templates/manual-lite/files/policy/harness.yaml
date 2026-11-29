@@ -1,0 +1,28 @@
+# Conforms to spec/schemas/harness-policy.schema.json. Checked by `loom harness check` and by the Claude Code adapter (Cedar).
+# Conservative starting point for a project that builds with agents: read anything but secrets, write project files,
+# ask a human before touching automation, agent settings or dependencies, never use the network or force push.
+kind: HarnessPolicy
+specVersion: 0.1.0
+id: "{{ id }}-harness"
+description: Starting harness for {{ name }}. Edit it; every rule is one line.
+defaultEffect: deny
+rules:
+  - { effect: allow, action: fs.read,    match: "**",                         reason: "Agents may read the project" }
+  - { effect: deny,  action: fs.read,    match: "**/.env*",                   reason: "Secrets" }
+  - { effect: deny,  action: fs.write,   match: "**/.env*",                   reason: "Secrets" }
+  - { effect: ask,   action: fs.write,   match: ".github/**",                  reason: "CI and automation need a human" }
+  - { effect: ask,   action: fs.write,   match: ".claude/**",                  reason: "Agent settings need a human" }
+  - { effect: ask,   action: fs.write,   match: "package.json|package-lock.json|pnpm-lock.yaml|yarn.lock", reason: "New dependencies need a human" }
+  - { effect: allow, action: fs.write,   match: "**",                          reason: "Project files" }
+  - { effect: deny,  action: shell.exec, match: "rm -rf *|sudo *",             reason: "Destructive" }
+  - { effect: ask,   action: shell.exec, match: "*",                           reason: "Shell commands need a human" }
+  - { effect: deny,  action: git.push,   match: "--force|-f|main|master",      reason: "No force push, no direct push to the main branch" }
+  - { effect: ask,   action: git.push,   match: "*",                           reason: "A human decides when to push" }
+  - { effect: deny,  action: net.request, match: "*",                          reason: "Network off by default" }
+sandbox:
+  type: process
+  network: none
+  fsRoots: ["."]
+secrets: []
+budgets: { maxCostUsdPerRun: 5, maxWallMinutes: 60 }
+gates: []

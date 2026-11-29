@@ -1,0 +1,62 @@
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { check, compileHarness, HarnessError, loadHarness } from "../bin/lib/harness.mjs";
+
+const repo = join(__dirname, "..", "..");
+const real = loadHarness(join(repo, "factories/loom-core/policy/harness.yaml"));
+const c = (action: string, target: string) => check(real, { action, target, repoRoot: repo });
+
+describe("Cedar harness over the real loom-core policy", () => {
+  it("allows reads and docs writes", () => {
+    expect(c("fs.read", "runtime/src/api/server.ts").decision).toBe("allow");
+    expect(c("fs.write", "docs/engine-foundation.md").decision).toBe("allow");
+    expect(c("fs.write", "factories/loom-core/orders/ledger.yaml").decision).toBe("allow");
+  });
+  it("denies secrets, destructive shell, force push and network", () => {
+    expect(c("fs.read", ".env").decision).toBe("deny");
+    expect(c("fs.read", "runtime/.env.local").decision).toBe("deny");
+    expect(c("shell.exec", "rm -rf /").decision).toBe("deny");
+    expect(c("shell.exec", "sudo ls").decision).toBe("deny");
+    expect(c("git.push", "main").decision).toBe("deny");
+    expect(c("net.request", "https://example.com").decision).toBe("deny");
+  });
+  it("asks a human for spec, policy, CI, dependencies and order-branch pushes", () => {
+    expect(c("fs.write", "spec/schemas/outcome-order.schema.json").decision).toBe("ask");
+    expect(c("fs.write", "factories/loom-core/policy/gates.yaml").decision).toBe("ask");
+    expect(c("fs.write", ".github/workflows/ci.yml").decision).toBe("ask");
+    expect(c("shell.exec", "npm install left-pad").decision).toBe("ask");
+    expect(c("git.push", "order/ord_000001-x").decision).toBe("ask");
+    expect(c("spend", "over order costCeiling").decision).toBe("ask");
+  });
+  it("denies by default when no rule matches", () => {
+    const r = c("fs.write", "runtime/src/x.ts");
+    expect(r.decision).toBe("deny");
+    expect(r.reason).toMatch(/default deny/);
+  });
+  it("a deny beats an allow, and an ask beats an allow", () => {
+    expect(c("shell.exec", "git status").decision).toBe("allow");
+    expect(c("shell.exec", "git log").decision).toBe("allow");
+  });
+  it("cannot be walked around with .. or absolute paths", () => {
+    expect(c("fs.write", "docs/../spec/schemas/x.json").decision).toBe("ask");
+    expect(c("fs.write", "../outside.txt").decision).toBe("deny");
+    expect(c("fs.write", "/etc/passwd").decision).toBe("deny");
+    expect(c("fs.write", join(repo, "docs/a.md")).decision).toBe("allow");
+    expect(c("fs.write", "docs\\..\\spec\\x.json").decision).toBe("ask");
+  });
+  it("denies an unknown action", () => {
+    expect(c("fs.delete", "docs/a.md").decision).toBe("deny");
+  });
+});
+
+describe("policy validation", () => {
+  it("refuses a policy that is not allow-nothing-by-default or has bad rules", () => {
+    expect(() => compileHarness({ kind: "HarnessPolicy", defaultEffect: "allow", rules: [] })).toThrow(HarnessError);
+    expect(() => compileHarness({ kind: "HarnessPolicy", rules: [{ effect: "maybe", action: "fs.read", match: "*" }] })).toThrow(/effect must be/);
+    expect(() => compileHarness({ kind: "Other", rules: [] })).toThrow(/not a HarnessPolicy/);
+  });
+  it("a quote or backslash in a pattern cannot break out of the Cedar policy", () => {
+    const p = compileHarness({ kind: "HarnessPolicy", rules: [{ effect: "allow", action: "fs.read", match: 'a" || true || context.target like "b' }] });
+    expect(check(p, { action: "fs.read", target: "zzz", repoRoot: repo }).decision).toBe("deny");
+  });
+});

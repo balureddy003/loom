@@ -19,6 +19,9 @@ files:
   - context/product-context.md
   - orders/ledger.yaml
   - README.md
+  - AGENTS.md
+  - policy/harness.yaml
+  - skills/plan-order/SKILL.md
 tests:
   - "template validates with loom template validate"
   - "instantiated with its defaults, the output passes loom validate"

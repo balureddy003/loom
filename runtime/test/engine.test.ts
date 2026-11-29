@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { initWorkspace, createOrder, showOrder } from "../bin/lib/workspace.mjs";
-import { commandExecutor, plugins, runOrder, stubExecutor } from "../bin/lib/engine/index.mjs";
+import { commandExecutor, compileHarness, plugins, runOrder, stubExecutor } from "../bin/lib/engine/index.mjs";
 import { setOrderState } from "../bin/lib/write.mjs";
 
 function setup(ceiling = 8) {
@@ -62,5 +62,23 @@ describe("engine skeleton", () => {
     const spy = (hooks: import("hookable").Hookable) => hooks.hook("phase:after", (e: { phase: { name: string } }) => { seen.push(e.phase.name); });
     await runOrder({ root, factoryId: "tf", id, executor: stubExecutor({ acceptOn: 1 }), plugins: [...plugins.DEFAULT_PLUGINS, spy] });
     expect(seen).toEqual(["plan", "act", "critique"]);
+  });
+  it("harness plugin: a reported denied action stops the line; an ask is recorded for a human", async () => {
+    const policy = compileHarness({ kind: "HarnessPolicy", rules: [
+      { effect: "allow", action: "fs.write", match: "docs/**" },
+      { effect: "ask", action: "fs.write", match: "spec/**", reason: "needs approval" },
+      { effect: "deny", action: "fs.read", match: "**/.env*", reason: "Secrets" },
+    ] });
+    const withActions = (actions: { action: string; target: string }[]) => Object.assign(async () => ({ summary: "x", costUnits: 0.1, actions }), { label: "t" });
+    const a = setup();
+    setOrderState({ root: a.root, factoryId: "tf", id: a.id, to: "ready" });
+    const denied = await runOrder({ root: a.root, factoryId: "tf", id: a.id, executor: withActions([{ action: "fs.read", target: ".env" }]), plugins: [...plugins.DEFAULT_PLUGINS, plugins.harnessPlugin(policy, "/repo")] });
+    expect(denied.outcome).toBe("stopped-policy-deny");
+    expect(showOrder({ root: a.root, factoryId: "tf", id: a.id }).state).toBe("stopped");
+    const b = setup();
+    setOrderState({ root: b.root, factoryId: "tf", id: b.id, to: "ready" });
+    const asked = await runOrder({ root: b.root, factoryId: "tf", id: b.id, executor: withActions([{ action: "fs.write", target: "docs/a.md" }, { action: "fs.write", target: "spec/s.json" }]), plugins: [...plugins.DEFAULT_PLUGINS, plugins.harnessPlugin(policy, "/repo")] });
+    expect(asked.outcome).not.toMatch(/^stopped/);
+    expect((asked.needsHuman as { target: string }[]).map((n) => n.target)).toContain("spec/s.json");
   });
 });

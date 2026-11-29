@@ -11,6 +11,7 @@ export { stubExecutor } from "./executors/stub.mjs";
 export { commandExecutor } from "./executors/command.mjs";
 export { commandGateRunner } from "./gates.mjs";
 export * as plugins from "./plugins.mjs";
+export { check, compileHarness, loadHarness } from "../harness.mjs";
 
 export const DEFAULT_LOOP = {
   id: "default",
@@ -57,11 +58,12 @@ export async function runOrder({ root, factoryId, id, executor, gateRunner, plug
       await hooks.callHook("phase:before", event);
       event.result = await executor({ phase, iteration, order: showOrder({ root, factoryId, id }), packs });
       await hooks.callHook("phase:after", event);
-      return { verdict: event.result.verdict, stop: event.stop, step: { iteration, phase: phase.name, actor: phase.actor, summary: event.result.summary, costUnits: Number(event.result.costUnits ?? 0), verdict: event.result.verdict, packs } };
+      return { verdict: event.result.verdict, stop: event.stop, step: { iteration, phase: phase.name, actor: phase.actor, summary: event.result.summary, costUnits: Number(event.result.costUnits ?? 0), verdict: event.result.verdict, packs, policy: event.policy } };
     },
   });
   run.final = result.final === "accepted" || result.final === "exhausted" ? result.final : result.final;
-  run.outcome = { accepted: "critique-accepted", exhausted: "max-iterations", stopped: "stopped-over-ceiling", failed: "error" }[result.final] ?? result.final;
+  run.outcome = result.final === "stopped" ? (result.stop === "over-ceiling" ? "stopped-over-ceiling" : `stopped-${result.stop}`) : ({ accepted: "critique-accepted", exhausted: "max-iterations", failed: "error" }[result.final] ?? result.final);
+  run.needsHuman = result.steps.flatMap((st) => (st.policy ?? []).filter((p) => p.decision === "ask"));
   run.steps = result.steps;
   run.error = result.error ?? undefined;
   run.gates = [];
