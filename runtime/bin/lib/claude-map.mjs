@@ -44,7 +44,7 @@ export const toolsFor = (phase) => (phase === "act" || phase === "improve" ? WRI
 export function parseClaudeResult(json, { phase, unitUsd = 1 }) {
   const text = String(json?.result ?? "");
   const usd = Number(json?.total_cost_usd ?? 0);
-  const out = { summary: text.replace(/\s+/g, " ").trim().slice(0, 400) || "(no text)", costUnits: Math.round((usd / unitUsd) * 10000) / 10000 };
+  const out = { summary: text.replace(/\s+/g, " ").trim().slice(0, 400) || "(no text)", costUnits: Math.ceil((usd / unitUsd) * 100 - 1e-9) / 100 }; // whole cents, rounded UP: the ledger takes 2 decimals and an estimate should not undercount
   if (phase === "critique") out.verdict = /VERDICT:\s*ACCEPT\s*$/i.test(text.trim()) ? "accept" : "reject";
   if (json?.is_error) throw new Error(`Claude Code reported an error: ${out.summary}`);
   return out;

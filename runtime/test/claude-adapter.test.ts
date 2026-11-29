@@ -45,6 +45,7 @@ describe("prompt and result parsing", () => {
   });
   it("converts dollars to units and refuses an error result", () => {
     expect(parseClaudeResult({ result: "x", total_cost_usd: 0.9 }, { phase: "act", unitUsd: 3 }).costUnits).toBe(0.3);
+    expect(parseClaudeResult({ result: "x", total_cost_usd: 0.1234567 }, { phase: "act" }).costUnits).toBe(0.13); // rounds up to cents, as the ledger takes 2 decimals
     expect(() => parseClaudeResult({ result: "boom", is_error: true }, { phase: "act" })).toThrow(/error/);
   });
   it("plan and critique get read-only tools; act gets edit and write but no shell", () => {
