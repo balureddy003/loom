@@ -331,7 +331,7 @@ export function recordAcceptance({ root, factoryId, id, by, now }) {
       } catch { run = { file: `audit/runs/${latest}`, outcome: "unreadable" }; }
     }
   }
-  const line = { at: stamp(now), orderId: id, title: o.title, acceptedBy: who, note: "signer is self-declared; there is no authentication", costUnits: o.costUnits, estimated: o.estimated, ceiling: o.costCeiling?.amount ?? null, latestRun: run };
+  const line = { at: stamp(now), orderId: id, title: o.title, outcome: o.outcome, acceptanceGates: o.acceptanceGates, acceptedBy: who, note: "signer is self-declared; there is no authentication", costUnits: o.costUnits, estimated: o.estimated, ceiling: o.costCeiling?.amount ?? null, latestRun: run };
   appendAudit(audit, line);
   return { receipt: line, path: audit.path };
 }

@@ -4,7 +4,11 @@ All notable changes to the Loom spec are listed here. Format follows [Keep a Cha
 
 ## [Unreleased]
 
-## [runtime-0.1.1] (not yet published)
+## [runtime-0.1.2] (release candidate, not yet published)
+
+Founder-path fixes: a run after acceptance now fails with an accurate next step before the banner; the receipt records the outcome and acceptance checks; the cold-start docs and the placeholder-currency line are corrected. See [docs/releases/runtime-v0.1.2.md](docs/releases/runtime-v0.1.2.md).
+
+## [runtime-0.1.1] (published to npm 2026-11-29)
 
 Fixes a loop-order bug found in the first real Claude Code run: the engine now runs the gates right after every act and improve phase, before the critique, so a critic with no shell is no longer asked to verify tests it cannot run. See [docs/releases/runtime-v0.1.1.md](docs/releases/runtime-v0.1.1.md).
 

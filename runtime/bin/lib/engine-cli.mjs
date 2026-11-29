@@ -5,11 +5,11 @@ import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { commandExecutor, commandGateRunner, plugins, runOrder, stubExecutor } from "./engine/index.mjs";
+import { assertRunnable, commandExecutor, commandGateRunner, plugins, runOrder, stubExecutor } from "./engine/index.mjs";
 import { check, HarnessError, loadHarness, protectedPaths } from "./harness.mjs";
 import { assertReceiptWritable, recordAcceptance, setOrderState } from "./write.mjs";
 import { guard, resolveTarget, UsageError } from "./workspace-cli.mjs";
-import { WorkspaceError } from "./workspace.mjs";
+import { showOrder, WorkspaceError } from "./workspace.mjs";
 
 const ADAPTER = resolve(dirname(fileURLToPath(import.meta.url)), "..", "adapters", "claude-code.mjs");
 
@@ -92,6 +92,7 @@ export async function runCmd(id, o, out = process.stdout, err = process.stderr) 
       executor = commandExecutor({ file, args: cmdArgs });
     } else if (kind !== "claude-code") throw new UsageError(`executor "${kind}" does not exist; use claude-code (real agent), stub or command`);
     target = resolveTarget(o);
+    assertRunnable(showOrder({ ...target, id })); // fail before the "running" banner, with a state-specific next step
     let pluginList = plugins.DEFAULT_PLUGINS;
     if (kind === "claude-code") {
       const policy = typeof o.harness === "string" ? o.harness : join(target.root, "factories", target.factoryId, "policy", "harness.yaml");
@@ -120,7 +121,6 @@ export async function runCmd(id, o, out = process.stdout, err = process.stderr) 
     }
     throw e;
   }
-  const { showOrder } = await import("./workspace.mjs");
   let order = null;
   try { order = showOrder({ ...target, id }); } catch { /* the summary still prints */ }
   describe(f, order, out);

@@ -41,7 +41,7 @@ describe("MVP path end to end (fake claude, real everything else)", () => {
     expect(acc.status).toBe(0);
     expect(acc.stdout).toContain("receipt: accepted by Test Founder (self-declared)");
     const receipt = JSON.parse(readFileSync(join(root, "factories/e2e/audit/receipts.ndjson"), "utf8").trim().split("\n").pop() as string);
-    expect(receipt).toMatchObject({ orderId: "ord_000001", acceptedBy: "Test Founder", estimated: true });
+    expect(receipt).toMatchObject({ orderId: "ord_000001", outcome: "Users sign in", acceptanceGates: ["tests pass"], acceptedBy: "Test Founder", estimated: true });
     expect(receipt.latestRun.outcome).toBe("gates-passed");
     expect(receipt.latestRun.gates).toEqual([{ gate: "tests", status: "pass" }]);
     expect(readFileSync(join(root, "factories/e2e/orders/000001-add-login.yaml"), "utf8")).toMatch(/status: accepted-by-buyer/);

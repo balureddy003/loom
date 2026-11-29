@@ -67,7 +67,7 @@ Three nouns: **order**, **context**, **cost**. Verbs: init, score, run, accept. 
 
 ## Risks and open questions
 
-- The runtime does not exist; first-run promises cannot be tested until it does. Use paper and clickable prototypes first.
+- When this brief was drafted the runtime did not exist. A pre-alpha local runtime now ships (`loom-factory@0.1.x`), but these first-run promises still need real tests with makers; use paper and clickable prototypes before adding scope.
 - Acceptance tests prove behavior, not maintainability of agent-written code. Say so.
 - Overlap with Claude Code, Cursor and GitHub. The pitch must be what Loom adds: cost, acceptance and memory.
 - Whether a domain expert can write an acceptance check unaided.

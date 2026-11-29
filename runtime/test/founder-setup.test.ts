@@ -160,6 +160,19 @@ describe("loom run exit codes", () => {
     writeFileSync(join(c, "package.json"), "{}");
     expect(loom(c, "init", ".", "--id", "fs", "--no-git").stdout).not.toContain("no package.json");
   });
+  it("a run after acceptance fails before the banner and says accepted is final", () => {
+    const dir = mkdtempSync(join(tmpdir(), "fs-"));
+    expect(loom(dir, "init", ".", "--id", "fs", "--no-git", "--test-command", "node -e process.exit(0)").status).toBe(0);
+    expect(loom(dir, "order", "new", "--title", "t", "--outcome", "o", "--gate", "g", "--ceiling", "5", "--price", "8").status).toBe(0);
+    expect(loom(dir, "state", "ord_000001", "ready").status).toBe(0);
+    expect(loom(dir, "run", "ord_000001", "--executor", "stub", "--accept-on", "1").status).toBe(0);
+    expect(loom(dir, "state", "ord_000001", "accepted", "--by", "Test").status).toBe(0);
+    const again = loom(dir, "run", "ord_000001", "--executor", "stub");
+    expect(again.status).toBe(1);
+    expect(again.stderr).toContain("accepted is final");
+    expect(again.stderr).toContain("Create a new order");
+    expect(again.stdout).not.toContain("running");
+  });
   it("a run that stops on the ceiling while the check kept failing says so in the headline", () => {
     const dir = mkdtempSync(join(tmpdir(), "fs-"));
     expect(loom(dir, "init", ".", "--id", "fs", "--no-git").status).toBe(0);
