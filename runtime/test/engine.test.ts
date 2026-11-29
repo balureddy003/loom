@@ -72,12 +72,12 @@ describe("engine skeleton", () => {
     const withActions = (actions: { action: string; target: string }[]) => Object.assign(async () => ({ summary: "x", costUnits: 0.1, actions }), { label: "t" });
     const a = setup();
     setOrderState({ root: a.root, factoryId: "tf", id: a.id, to: "ready" });
-    const denied = await runOrder({ root: a.root, factoryId: "tf", id: a.id, executor: withActions([{ action: "fs.read", target: ".env" }]), plugins: [...plugins.DEFAULT_PLUGINS, plugins.harnessPlugin(policy, "/repo")] });
+    const denied = await runOrder({ root: a.root, factoryId: "tf", id: a.id, executor: withActions([{ action: "fs.read", target: ".env" }]), plugins: [...plugins.DEFAULT_PLUGINS, plugins.harnessPlugin(policy, a.root)] });
     expect(denied.outcome).toBe("stopped-policy-deny");
     expect(showOrder({ root: a.root, factoryId: "tf", id: a.id }).state).toBe("stopped");
     const b = setup();
     setOrderState({ root: b.root, factoryId: "tf", id: b.id, to: "ready" });
-    const asked = await runOrder({ root: b.root, factoryId: "tf", id: b.id, executor: withActions([{ action: "fs.write", target: "docs/a.md" }, { action: "fs.write", target: "spec/s.json" }]), plugins: [...plugins.DEFAULT_PLUGINS, plugins.harnessPlugin(policy, "/repo")] });
+    const asked = await runOrder({ root: b.root, factoryId: "tf", id: b.id, executor: withActions([{ action: "fs.write", target: "docs/a.md" }, { action: "fs.write", target: "spec/s.json" }]), plugins: [...plugins.DEFAULT_PLUGINS, plugins.harnessPlugin(policy, b.root)] });
     expect(asked.outcome).not.toMatch(/^stopped/);
     expect((asked.needsHuman as { target: string }[]).map((n) => n.target)).toContain("spec/s.json");
   });
