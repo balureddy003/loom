@@ -1,0 +1,27 @@
+# Conforms to spec/schemas/outcome-order.schema.json. Title, dependencies, loop and actuals are in orders/ledger.yaml.
+# Item 4 of the architecture-map roadmap. No dependencies; the audit line is runtime-owned and is not a spec CostEvent.
+kind: OutcomeOrder
+specVersion: 0.1.0
+id: ord_000020
+factory: loom-core
+catalogItem: implement-runtime-feature
+mode: make-to-order
+outcome: "A reader can tell whether an audit file was altered after it was written, and no secret seeded into a run is left raw in any audit record. Existing audit files still load, a broken middle line is reported against its line number, and the documented limit is that tail truncation is undetected until signed checkpoints."
+acceptanceTest:
+  gates:
+    - "Each new line in audit/writes.ndjson and audit/receipts.ndjson carries prevHash and hash over canonical bytes; existing fields are retained and legacy lines without the fields still load, with the first chained line committing to the last legacy line"
+    - "loom audit verify walks every NDJSON audit file and reports the first broken link with the file and line number; editing a middle line makes it exit non-zero and name that line"
+    - "Redaction runs in-process before any audit record is written: token/key/secret/authorization-named fields and common credential strings are replaced with a hash and short reference, and tool arguments/outputs are stored as a hash and short reference rather than raw content"
+    - "Tests seed fake secrets and assert they do not appear in any written audit file; tests cover old lines, a middle-line edit, a valid chain and run snapshots"
+    - "Tail truncation is documented as undetected until signed checkpoints; a secret-scanning CI job is proposed but not added; no change under spec/, factories/loom-core/policy/, .github/, CODEOWNERS or .claude/settings.json; a human reviews the docs and the CI proposal"
+  buyerSignoff: true
+price: { amount: 10, currency: XXX }
+costCeiling: { amount: 10, currency: XXX }
+sla: { maxCycleHours: 168 }
+warranty: { days: 30, remedy: rework }
+billOfContext:
+  - { pack: product-context, version: 0.1.0 }
+  - { pack: engineering-conventions, version: 0.1.0 }
+  - { pack: definition-of-done, version: 0.1.0 }
+  - { pack: glossary, version: 0.1.0 }
+status: inspecting

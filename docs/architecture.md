@@ -310,6 +310,8 @@ Paid orders are accepted only in `PilotBatch` (capped) and `InProduction`. Make-
 
 An **append-only event log** under `.loom/events/YYYY/MM/DD.ndjson` (one JSON object per line, ULID ids). Everything else (order status, factory state, quality scores, cost rollups) is a **projection** that can be rebuilt by replay. Order and factory files in `.loom/orders/` hold the latest snapshot for readability; if they disagree with the log, the log wins and the runtime reports drift.
 
+> **Today:** the runtime writes per-factory `audit/writes.ndjson`, `audit/receipts.ndjson` and `audit/runs/*.json`, not the event envelope above. Lines are now hash-chained and run snapshots self-hashed, and `loom audit verify` checks them. The chain is tamper-evident, not signed; see [audit-records.md](audit-records.md).
+
 Envelope: `{ id, ts, type, subject: {kind, id}, actor: {kind: human|agent|system, id}, factory, order?, causedBy?, data, sig? }`.
 
 Families:
@@ -413,7 +415,7 @@ sequenceDiagram
 
 The receipt is not a UI summary. It is the projection a buyer can verify: order version, acceptance-test hash, artifact digest, cost actuals, signer, and warranty terms.
 
-> **Today:** this is the target. The runtime writes a receipt line with the order, cost estimate, a self-declared signer and the latest run, and nothing is hashed or signed. See [design.md](design.md#5-receipt-anatomy).
+> **Today:** this is the target. The runtime writes a receipt line with the order, cost estimate, a self-declared signer and the latest run. Receipts are hash-chained, but the signer is not authenticated and there is no signature; see [audit-records.md](audit-records.md). See also [design.md](design.md#5-receipt-anatomy).
 
 ## 9. Security and trust model
 

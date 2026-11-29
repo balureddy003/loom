@@ -4,6 +4,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { check } from "../harness.mjs";
+import { sealRecord } from "../audit-log.mjs";
 import { recordCost, setOrderState } from "../write.mjs";
 
 /** Records each phase's cost through the write library (ledger actuals, estimate label, audit line) and stops the line over ceiling. */
@@ -28,7 +29,8 @@ export const runRecordPlugin = (hooks, { root, factoryId, id }) => {
     const dir = join(resolve(root), "factories", factoryId, "audit", "runs");
     mkdirSync(dir, { recursive: true });
     run.recordPath = join(dir, `${id}-${run.startedAt.replace(/[:.]/g, "-")}.json`);
-    writeFileSync(run.recordPath, `${JSON.stringify({ ...run, recordPath: undefined }, null, 2)}\n`, { flag: "wx" });
+    const record = sealRecord({ ...run, recordPath: undefined });
+    writeFileSync(run.recordPath, `${JSON.stringify(record, null, 2)}\n`, { flag: "wx" });
   });
 };
 

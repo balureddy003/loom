@@ -2,6 +2,7 @@
 // Exit codes: 0 ok, 1 the work was refused (nothing written), 2 bad usage.
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { AuditLogError } from "./audit-log.mjs";
 import { setupProject } from "./git-setup.mjs";
 import { createOrder, initWorkspace, listFactories, listOrders, showOrder, WORKSPACE_DIR, WorkspaceError } from "./workspace.mjs";
 
@@ -36,6 +37,10 @@ export function guard(fn, out, err) {
     if (e instanceof UsageError) {
       err.write(`loom: ${e.message}\nRun "loom help".\n`);
       return 2;
+    }
+    if (e instanceof AuditLogError) {
+      err.write(`loom: ${e.message}\n`);
+      return 1;
     }
     if (!(e instanceof WorkspaceError)) {
       if (e && typeof e.code === "string" && /^E[A-Z0-9]+$/.test(e.code)) {
