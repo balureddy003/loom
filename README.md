@@ -10,6 +10,7 @@ Status: **pre-alpha, v0.1 technical preview.** The repository holds the vision, 
 
 ```bash
 mkdir my-project && cd my-project
+npm init -y && npm pkg set scripts.test="exit 0"   # a stand-in check so the free demo can pass; use your real tests for real work
 npm i loom-factory
 npx loom init . --id my-factory
 npx loom order new --title "Add a hello page" --outcome "hello.html exists" --gate "file exists" --ceiling 3 --price 5

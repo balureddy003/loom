@@ -6,7 +6,14 @@ Loom v0.1 is a **pre-alpha technical preview**. This page gets one small order f
 
 - Node 22.12 or newer, and git.
 - For a real agent run: the Claude Code CLI (`claude`), logged in with your own account. Skip it and use the stub agent to learn the flow for free.
-- A project folder. A new empty one is fine; a Node project with `npm test` is the easiest first project, because Loom's default check is `npm test`.
+- git, with `user.name` and `user.email` set (`loom init` makes a first commit in a new repository).
+- A project folder **with a way to run its tests**. Loom's default check is `npm test`, so the folder needs a `package.json` with a `test` script. To just learn the flow in a throwaway folder, make a stand-in that always passes (it proves nothing about your work):
+
+  ```bash
+  npm init -y && npm pkg set scripts.test="exit 0"
+  ```
+
+Words you will see: an **order** is one unit of work (an outcome, acceptance checks, a price, a cost ceiling). A **check** or **gate** is a command that Loom itself runs to test the work; the default is `npm test`, set in `policy/gates.yaml`. **Acceptance checks** on an order are written sentences for people and the critic to judge against; they are not run as commands. A **station** is a stage the order moves through (plan, build, inspect, release). A **unit** is Loom's cost unit, about one US dollar (an estimate). The **ceiling** is the most an order may spend. The **harness** is the policy that decides which tool calls an agent may make.
 
 ## 1. Install and make a factory
 
@@ -18,7 +25,7 @@ npx loom init . --id my-factory
 
 `init` creates `.loom/factories/my-factory/` (stations, limits, a harness policy, an order ledger), puts `AGENTS.md` and a `plan-order` skill where coding agents read them, writes a `.gitignore` that keeps `.env` and keys out of git, and, in a folder that is not yet a git repository, makes a first commit of only the files it wrote. Inside an existing repository it commits nothing.
 
-The check Loom runs on finished work is `npm test`. For another stack, pass it now:
+The check Loom runs on finished work is `npm test`. `init` tells you if there is no `package.json` yet. For another stack, pass it now:
 
 ```bash
 npx loom init . --id my-factory --test-command "pytest -q"
@@ -39,7 +46,7 @@ npx loom order new \
 npx loom order list
 ```
 
-The ceiling is in **units**; one unit is about one US dollar (an estimate, set in `operations.yaml`). Optional: `--sla <hours>`, `--warranty <days> --remedy rework|refund|credit`, and `--context <pack>` for a Context Pack.
+`--gate` is a written acceptance check (it is not run as a command; the automatic check is the gate from step 1). The ceiling is in **units**; one unit is about one US dollar (an estimate, set in `operations.yaml`). Optional: `--sla <hours>`, `--warranty <days> --remedy rework|refund|credit`, and `--context <pack>` for a Context Pack.
 
 ## 3. Approve it to start
 
@@ -51,7 +58,7 @@ Moving an order to `ready` checks the work-in-progress limit and the cost rules.
 
 ## 4. Run it
 
-Learn the flow first with the stub agent (no model, no cost):
+Learn the flow first with the stub agent (no model, no real cost). It changes nothing in your project; it only walks the loop, and it spends a made-up 0.5 units per phase, so a small ceiling can be crossed mid-run:
 
 ```bash
 npx loom run ord_000001 --executor stub --accept-on 1
@@ -68,7 +75,7 @@ What happens: Loom runs plan, act, critique and improve phases, each as a separa
 - The plan and critique phases are read-only. Only act and improve can write files.
 - The agent cannot write its own policy, the order ledger, the audit trail or anything under `.git`.
 - Secrets (`.env*`) cannot be read, writes to `package.json`, `.github/` and `.claude/` need a human, and the network is off.
-- Each phase is capped to what is left under the order's cost ceiling.
+- With the real executor, each phase is capped to what is left under the order's cost ceiling (a phase can still overshoot by about one turn; the stub does not cap).
 
 Right after every act and improve phase the engine runs your check (`npm test`) itself, because the critic has no shell and cannot run tests. A failing check skips the critique and goes back to the next improve phase with its output. The critique sees the passing result and judges the code by reading it. The order is accepted only when the check passes and the critique accepts.
 
@@ -87,7 +94,7 @@ npx loom serve
 
 ## 6. Inspect and accept
 
-The engine moves a finished order to `in-inspection`. It never accepts one. Read what the agent changed (`git diff`), run the project yourself if you want, and then:
+The engine moves a finished order to `in-inspection`. It never accepts one. After a real run, read what the agent changed (`git diff` shows its edits; the `.loom/` folder, `AGENTS.md` and `.claude/` are yours to commit when you are happy). After a stub run nothing changed, so there is nothing to read. Run the project yourself if you want, and then:
 
 ```bash
 npx loom state ord_000001 accepted --by "Your Name"
@@ -104,9 +111,9 @@ That writes a receipt line to `.loom/factories/my-factory/audit/receipts.ndjson`
 
 ## When something goes wrong
 
-- **A gate failed:** `loom run` prints the failing gate and the start of its output. If the command itself does not work in your project, fix `policy/gates.yaml`.
+- **A gate failed** (for example "npm error ENOENT" in an empty folder): `loom run` prints the failing gate and the start of its output, and if the ceiling ran out while the check kept failing, the headline says so. Fix the command in `.loom/factories/<id>/policy/gates.yaml` (it is a plain command, split on spaces, with no shell), then `loom state <id> ready` and run again. `loom init` refuses to run twice, so edit that file rather than re-initialising.
 - **`loom init` refuses:** it will not overwrite an existing `.loom`.
-- **Stopped over the ceiling:** raise the ceiling or cut scope, then `loom state <id> ready` (an override needs a written reason of at least 10 characters).
+- **Stopped over the ceiling:** cut the scope or file a new order with a higher ceiling. An order that is already over its ceiling is refused when the next run starts (exit 3); the exit code 3 also covers "needs a human", so read the message.
 - **Bugs and ideas:** open an issue on [github.com/balureddy003/loom](https://github.com/balureddy003/loom).
 
 Next: [founder-guide.md](founder-guide.md) for how a founder works day by day, and [mvp-v0.1.md](mvp-v0.1.md) for exactly what v0.1 does and does not do.

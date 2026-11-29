@@ -45,6 +45,7 @@ const line = (_n, p) => `${p.action ?? p.tool} ${String(p.target).replace(/\s+/g
 function describe(f, order, out) {
   const unit = `${f.totalCostUnits} units (ESTIMATE)`;
   const manual = f.manualGates?.length ? ` Not checked by the engine, check by hand: ${f.manualGates.join(", ")}.` : "";
+  const failed = [...f.steps].reverse().find((st) => st.gates?.some((g) => g.status === "fail"))?.gates?.filter((g) => g.status === "fail") ?? [];
   const lastCritique = [...f.steps].reverse().find((s) => s.phase === "critique");
   const say = (m) => out.write(`${m}\n`);
   say("");
@@ -63,7 +64,7 @@ function describe(f, order, out) {
     say(`STOP ${f.orderId}: a human has to decide. The agent was blocked on ${f.needsHuman.length} action(s):`);
     for (const p of f.needsHuman) say(`     - ${line(0, p)}`);
     say(`     Do it yourself or change policy/harness.yaml, then: loom state ${f.orderId} ready   and run again. State: stopped, ${unit}.`);
-  } else if (f.outcome === "stopped-over-ceiling") say(`STOP ${f.orderId}: cost ceiling reached, ${unit}. State: stopped. Raise the ceiling or re-scope, then loom state ${f.orderId} ready.`);
+  } else if (f.outcome === "stopped-over-ceiling") say(`STOP ${f.orderId}: cost ceiling reached, ${unit}. State: stopped.${failed.length ? ` The automated check kept failing (${failed.map((g) => g.gate).join(", ")}), which is what used the budget: fix the check first (details below).` : ""} Raise the ceiling or re-scope, then loom state ${f.orderId} ready.`);
   else if (f.outcome === "phase-failed") say(`FAIL ${f.orderId}: a phase failed (${f.error ?? "no detail"}), ${unit} recorded. State: stopped.`);
   else if (f.outcome.startsWith("stopped-")) say(`STOP ${f.orderId}: ${f.outcome}, ${unit}. State: stopped.`);
   else say(`FAIL ${f.orderId}: ${f.outcome}${f.error ? `: ${f.error}` : ""}, ${unit}. State: stopped.`);
@@ -72,9 +73,8 @@ function describe(f, order, out) {
     for (const p of f.blocked.slice(0, 8)) say(`       - ${line(0, p)}`);
   }
   // A failing gate is the most common first-run surprise: show which one and why, and name the usual fix.
-  const failed = [...f.steps].reverse().find((st) => st.gates?.some((g) => g.status === "fail"))?.gates?.filter((g) => g.status === "fail") ?? [];
   for (const g of failed.slice(0, 3)) {
-    say(`     Gate "${g.gate}" failed: ${String(g.evidence).replace(/\s+/g, " ").slice(0, 200)}`);
+    say(`     Gate "${g.gate}" failed: ${String(g.evidence).replace(/\s+/g, " ").slice(0, 320)}`);
     if (/missing script|no test specified|ENOENT|not found/i.test(String(g.evidence))) say(`     Hint: the gate's command does not work in this project. Edit its command in .loom/factories/<id>/policy/gates.yaml (for example "pytest -q"), or set it at init with: loom init --test-command "<command>"`);
   }
   say(`     Run record: ${f.recordPath}`);

@@ -1,5 +1,6 @@
 // Thin printers for `loom init` and `loom order ...` (order ord_000006). All logic is in workspace.mjs.
 // Exit codes: 0 ok, 1 the work was refused (nothing written), 2 bad usage.
+import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { setupProject } from "./git-setup.mjs";
 import { createOrder, initWorkspace, listFactories, listOrders, showOrder, WORKSPACE_DIR, WorkspaceError } from "./workspace.mjs";
@@ -57,6 +58,8 @@ export function initCmd(dir, o, out = process.stdout, err = process.stderr) {
     const extra = setupProject({ dir: resolve(dir ?? "."), factoryDir: join(root, "factories", factoryId), noGit: o.git === false });
     for (const f of extra.wrote) out.write(`  wrote ${f}\n`);
     for (const n of extra.notes) out.write(`  note: ${n}\n`);
+    // The default gate is `npm test`: say so now if it cannot work here, instead of letting the first run fail on it.
+    if (o.testCommand === undefined && !existsSync(join(resolve(dir ?? "."), "package.json"))) out.write(`  note: there is no package.json here, so the default check "npm test" cannot pass yet. Add a package.json with a test script, or set your own check: edit command: in ${WORKSPACE_DIR}/factories/${factoryId}/policy/gates.yaml (or re-init with --test-command "<command>")\n`);
     out.write(`\n${files.length} file(s) written to ${root}.\nNext: loom validate ${root}   then   loom order new --title ... --outcome ... --gate ... --ceiling 5 --price 8\n`);
     return 0;
   }, out, err);
@@ -95,7 +98,7 @@ export function orderShowCmd(id, o, out = process.stdout, err = process.stderr) 
     out.write(`${x.id}  ${x.title}\nstate: ${x.state}   file: ${x.file}${x.fileStatus === "ok" ? "" : ` (${x.fileStatus})`}\n`);
     out.write(`outcome: ${x.outcome ?? "unknown (order file not readable)"}\n`);
     out.write(`depends on: ${x.dependsOn.join(", ") || "none"}\n`);
-    out.write(`price: ${x.price ? `${x.price.amount} ${x.price.currency}` : "unknown"}   ceiling: ${x.costCeiling ? `${x.costCeiling.amount} ${x.costCeiling.currency}` : "unknown"}   spent: ${x.costUnits === null ? "not recorded" : money(x.costUnits, x.estimated)}\n`);
+    out.write(`price: ${x.price ? `${x.price.amount}${x.price.currency === "XXX" ? " (no currency set)" : ` ${x.price.currency}`}` : "unknown"}   ceiling: ${x.costCeiling ? `${x.costCeiling.amount}${x.costCeiling.currency === "XXX" ? " units" : ` ${x.costCeiling.currency}`}` : "unknown"}   spent: ${x.costUnits === null ? "not recorded" : money(x.costUnits, x.estimated)}\n`);
     out.write(`bill of context: ${x.billOfContext.map((b) => `${b.pack}@${b.version}`).join(", ") || "none"}\n`);
     out.write("acceptance checks:\n");
     x.acceptanceGates.forEach((g, i) => out.write(`  ${i + 1}. ${g}\n`));
