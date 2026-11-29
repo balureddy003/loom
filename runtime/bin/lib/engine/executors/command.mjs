@@ -1,0 +1,17 @@
+// Runs ANY agent that is a command line (Claude Code `claude -p`, Aider, OpenHands CLI, a script) via execa (MIT).
+// Contract: the phase request is sent as JSON on stdin; the command prints one JSON object on stdout:
+//   { "summary": "...", "costUnits": 0.4, "verdict": "accept" | "reject" (critique only) }
+// No shell is used: the command is a file plus an argument list. A non-zero exit or invalid JSON fails the phase.
+import { execa } from "execa";
+
+export function commandExecutor({ file, args = [], cwd, timeoutMs = 600_000, env }) {
+  const fn = async ({ phase, iteration, order, packs }) => {
+    const { stdout } = await execa(file, args, { input: JSON.stringify({ phase: phase.name, actor: phase.actor, iteration, order, packs }), cwd, timeout: timeoutMs, env, extendEnv: true, shell: false });
+    let r;
+    try { r = JSON.parse(stdout); } catch { throw new Error(`agent printed something that is not JSON (first 200 chars): ${stdout.slice(0, 200)}`); }
+    if (typeof r?.summary !== "string") throw new Error("agent JSON needs a string \"summary\"");
+    return { summary: r.summary, costUnits: Number(r.costUnits ?? 0), costSource: "token-estimate", verdict: r.verdict };
+  };
+  fn.label = `command:${file}`;
+  return fn;
+}

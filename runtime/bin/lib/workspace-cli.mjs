@@ -3,10 +3,10 @@
 import { resolve } from "node:path";
 import { createOrder, initWorkspace, listFactories, listOrders, showOrder, WORKSPACE_DIR, WorkspaceError } from "./workspace.mjs";
 
-class UsageError extends Error {}
+export class UsageError extends Error {}
 
 /** Tiny flag parser. spec: { name: "value" | "list" | "bool" }. Returns { positional, flags }. */
-function parse(args, spec) {
+export function parse(args, spec) {
   const positional = [];
   const flags = Object.create(null);
   for (let i = 0; i < args.length; i++) {
@@ -47,7 +47,7 @@ function row(r) {
   return `${r.id}  ${r.state.padEnd(13)}  ${spent} / ${ceil}${r.over ? "  OVER CEILING" : ""}${r.fileStatus === "ok" ? "" : `  (order file ${r.fileStatus})`}  ${r.title}`;
 }
 
-function resolveTarget(flags) {
+export function resolveTarget(flags) {
   const root = resolve(flags.root ?? WORKSPACE_DIR);
   let factoryId = flags.factory;
   if (!factoryId) {
@@ -59,7 +59,7 @@ function resolveTarget(flags) {
   return { root, factoryId };
 }
 
-function guard(fn, out, err) {
+export function guard(fn, out, err) {
   try {
     return fn();
   } catch (e) {
