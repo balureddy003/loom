@@ -3,6 +3,7 @@
 // Cost recording, the audit record, and any future telemetry (OpenTelemetry, a ledger sync, Slack) are plugins, not engine code.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { check } from "../harness.mjs";
 import { recordCost, setOrderState } from "../write.mjs";
 
 /** Records each phase's cost through the write library (ledger actuals, estimate label, audit line) and stops the line over ceiling. */
@@ -28,6 +29,23 @@ export const runRecordPlugin = (hooks, { root, factoryId, id }) => {
     mkdirSync(dir, { recursive: true });
     run.recordPath = join(dir, `${id}-${run.startedAt.replace(/[:.]/g, "-")}.json`);
     writeFileSync(run.recordPath, `${JSON.stringify({ ...run, recordPath: undefined }, null, 2)}\n`, { flag: "wx" });
+  });
+};
+
+/**
+ * Checks the actions an executor REPORTS (result.actions = [{action, target}]) against the harness policy (Cedar, see ../harness.mjs).
+ * deny stops the line (order becomes stopped); ask is recorded on the step and the order is left for a human; allow passes.
+ * Honest limit: this checks what the agent says it did. Real enforcement needs the agent itself to call `loom harness check` before acting
+ * (for example from a Claude Code PreToolUse hook) or to run in a sandbox.
+ */
+export const harnessPlugin = (compiled, repoRoot) => (hooks) => {
+  hooks.hook("phase:after", (event) => {
+    event.policy = [];
+    for (const a of event.result.actions ?? []) {
+      const d = check(compiled, { action: a?.action, target: String(a?.target ?? ""), repoRoot });
+      event.policy.push({ action: a?.action, target: String(a?.target ?? "").slice(0, 200), ...d });
+      if (d.decision === "deny" && !event.stop) event.stop = "policy-deny";
+    }
   });
 };
 

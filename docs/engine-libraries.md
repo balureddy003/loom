@@ -106,13 +106,14 @@ Loom's Context Pack has a schema, sensitivity and a manual quality rubric. Keep 
 
 # Implementation log (spike branch)
 
-Done, each in its own commit with the full suite green (230 tests):
+Done, each in its own commit with the full suite green (240 tests):
 
 | Library | Result |
 |---|---|
 | `commander` | Replaced the hand-written flag parser; the CLI is now one commander program in `loom.mjs`. Same commands and exit codes. One behaviour change: a repeated scalar flag takes the last value instead of erroring. |
 | `write-file-atomic` | Replaced the temp-and-rename ledger code. |
 | `@modelcontextprotocol/sdk` | New `loom mcp`: read-only server on stdio with `list_orders`, `show_order`, `cost_summary`. Low-level `Server` so inputs are plain JSON Schema. Tested in memory and by a real stdio exchange. |
+| `@cedar-policy/cedar-wasm` | `harness.mjs` compiles the real `policy/harness.yaml` (allow, deny, ask rules) to Cedar and asks Cedar. `loom harness check <action> <target>` exits 0 allow, 1 deny, 3 ask. Engine option `loom run --harness` checks the actions an agent reports and stops the line on a deny. Bug found by the tests and fixed: `**/.env*` did not match a top-level `.env`. |
 | Agent Skills and AGENTS.md | `manual-lite` now ships `AGENTS.md` and `skills/plan-order/SKILL.md` (only `name` and `description` in the frontmatter; I did not verify the spec's other fields). |
 
 Looked at and deliberately NOT swapped (the research said "adopt"; the code said otherwise):
@@ -121,4 +122,6 @@ Looked at and deliberately NOT swapped (the research said "adopt"; the code said
 - `@fastify/helmet`: the response headers are 4 lines, set on purpose and covered by tests. A plugin adds a dependency for no gain. `@fastify/csrf-protection` assumes cookies or form tokens; our guard is a header token plus exact Origin, which it does not replace.
 - `pino` for the audit log: the append opens with `O_NOFOLLOW` so a symbolic link in the way is refused. A logger would drop that guarantee.
 
-Not started yet: Cedar harness check, MiniSearch over Context Packs, promptfoo scoring, Octokit adapter, OpenTelemetry plugin, the xstate order lifecycle.
+Not started yet: MiniSearch over Context Packs, promptfoo scoring, Octokit adapter, OpenTelemetry plugin, the xstate order lifecycle.
+
+Cedar harness, honest limits: it ANSWERS, it does not enforce. `loom run --harness` checks what the agent reports doing, so a dishonest or buggy agent is not stopped. Real enforcement means the agent calls `loom harness check` before each action (for example from a Claude Code PreToolUse hook, not wired here) or runs in a sandbox (`@anthropic-ai/sandbox-runtime`, not wired). Only the `fs.*`, `shell.exec`, `git.push`, `net.request`, `tool.call` and `spend` actions in `harness.yaml` are checked; `sandbox`, `budgets`, `secrets` and `observability` in that file are still ignored. Loom globs become Cedar `like` patterns where `*` and `**` both match across `/`, so a rule written for one path level can match deeper paths (more cautious for deny rules, looser for allow rules). Per-role scopes in the YAML comments are not rules and are not applied.

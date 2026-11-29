@@ -10,7 +10,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Command, CommanderError } from "commander";
 import { initCmd, orderListCmd, orderNewCmd, orderShowCmd } from "./lib/workspace-cli.mjs";
-import { runCmd, stateCmd } from "./lib/engine-cli.mjs";
+import { harnessCheckCmd, runCmd, stateCmd } from "./lib/engine-cli.mjs";
 import { mcpCmd } from "./lib/mcp-cli.mjs";
 import { instantiate, TemplateError, validateTemplate } from "./lib/template.mjs";
 
@@ -47,6 +47,7 @@ Examples:
   loom order new --title "Add login" --outcome "Users can sign in" --gate "tests pass" --ceiling 5 --price 8
   loom order list
   loom order show ord_000001
+  loom harness check <action> <target> [--policy <file>]   exit 0 allow, 1 deny, 3 ask (Cedar)
   loom mcp [--root <dir>] [--factory <id>]   serve orders and cost to an MCP client over stdio (read-only)
   loom state ord_000001 ready           move an order (WIP and cost rules apply)
   loom run ord_000001 [--executor stub] run a ready order through its loop (SPIKE: stub agent only)
@@ -121,8 +122,9 @@ common(ord.command("new")).option("--title <t>").option("--outcome <o>").option(
 common(ord.command("list")).option("--json").action((o) => exit(orderListCmd(o)));
 common(ord.command("show")).argument("<id>").option("--json").action((id, o) => exit(orderShowCmd(id, o)));
 common(program.command("state")).argument("<id>").argument("<to>").option("--override-reason <text>").action((id, to, o) => exit(stateCmd(id, to, o)));
-common(program.command("run")).argument("<id>").option("--executor <kind>").option("--agent-cmd <cmd>").option("--accept-on <n>").action(async (id, o) => exit(await runCmd(id, o)));
+common(program.command("run")).argument("<id>").option("--executor <kind>").option("--agent-cmd <cmd>").option("--accept-on <n>").option("--harness [file]", "check reported actions against the harness policy").action(async (id, o) => exit(await runCmd(id, o)));
 
+program.command("harness").command("check").argument("<action>").argument("<target>").option("--policy <file>").action((a, t, o) => exit(harnessCheckCmd(a, t, o)));
 common(program.command("mcp")).action(async (o) => exit(await mcpCmd(o)));
 
 const argv = process.argv.slice(2);
