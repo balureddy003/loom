@@ -119,13 +119,15 @@ function readLedger(root, factoryId) {
 
 function readOrderFile(dir, file) {
   const path = join(dir, "orders", file);
-  if (!/^[A-Za-z0-9._-]+$/.test(file) || file.startsWith(".")) return { status: "invalid", order: null };
+  if (!/^[A-Za-z0-9._-]+$/.test(file) || file.startsWith(".")) return { status: "invalid", order: null, problems: [`order file ${path} has an unsafe name`] };
   if (!lstatOrNull(path)) return { status: "missing", order: null };
   try {
     const order = parseYaml(readFileSync(path, "utf8"));
-    return compiled().order(order) ? { status: "ok", order } : { status: "invalid", order: null };
-  } catch {
-    return { status: "invalid", order: null };
+    const v = compiled().order;
+    if (v(order)) return { status: "ok", order, problems: [] };
+    return { status: "invalid", order: null, problems: plainErrors(`order ${path} is not valid`, v.errors) };
+  } catch (e) {
+    return { status: "invalid", order: null, problems: [`order ${path} is not valid YAML: ${e?.message ?? "parse error"}`] };
   }
 }
 
@@ -160,13 +162,14 @@ export function showOrder({ root, factoryId, id }) {
   const { dir, data } = readLedger(root, factoryId);
   const entry = data.orders.find((e) => e.id === id);
   if (!entry) throw new WorkspaceError([`no order ${id}; known ids: ${data.orders.map((e) => e.id).join(", ") || "none"}`], "unknown-order");
-  const { status, order } = readOrderFile(dir, entry.file);
+  const { status, order, problems } = readOrderFile(dir, entry.file);
   return {
     id: entry.id,
     title: entry.title,
     state: entry.state,
     file: entry.file,
     fileStatus: status,
+    problems: problems ?? [],
     dependsOn: entry.dependsOn ?? [],
     loop: entry.loop ?? null,
     costUnits: entry.actuals?.costUnits ?? null,

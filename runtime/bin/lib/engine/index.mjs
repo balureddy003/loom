@@ -4,6 +4,7 @@ import { join, resolve } from "node:path";
 import { createHooks } from "hookable";
 import { parse as parseYaml } from "yaml";
 import { showOrder, WorkspaceError } from "../workspace.mjs";
+import { DEFAULT_PROTECTED_PATHS, diffProtected, protectedPathList, protectedRootFor, snapshotProtected } from "../protected-snapshot.mjs";
 import { runLoop } from "./machine.mjs";
 import { DEFAULT_PLUGINS } from "./plugins.mjs";
 
@@ -23,6 +24,15 @@ export function runStateMessage(id, state) {
 
 export function assertRunnable(order) {
   if (order.state !== "ready" && order.state !== "returned") throw new WorkspaceError([runStateMessage(order.id, order.state)], "bad-state");
+}
+
+/** Read the order and refuse it before use when its own file is missing or does not match the OutcomeOrder schema. */
+function checkedOrder({ root, factoryId, id }) {
+  const order = showOrder({ root, factoryId, id });
+  if (order.fileStatus !== "ok") {
+    throw new WorkspaceError([`${id} cannot run: order file ${order.file} is ${order.fileStatus}`, ...(order.problems ?? [])], "invalid-order");
+  }
+  return order;
 }
 
 export const DEFAULT_LOOP = {
@@ -51,10 +61,13 @@ function readPacks(root, factoryId, names = []) {
  * gateRunner({ gate, order }) -> { status: "pass"|"fail"|"manual", evidence }
  * plugins: array of (hooks, ctx) => void; default is state + cost + run record. Pass your own list to add or replace.
  */
-export async function runOrder({ root, factoryId, id, executor, gateRunner, plugins = DEFAULT_PLUGINS, now = () => new Date() }) {
+export async function runOrder({ root, factoryId, id, executor, gateRunner, plugins = DEFAULT_PLUGINS, now = () => new Date(), protectedPaths = DEFAULT_PROTECTED_PATHS, protectedRoot }) {
   if (typeof executor !== "function") throw new WorkspaceError(["runOrder needs an executor"]);
-  const order = showOrder({ root, factoryId, id });
+  const order = checkedOrder({ root, factoryId, id });
   assertRunnable(order);
+  const watchRoot = protectedRoot ?? protectedRootFor(root);
+  const watchPaths = protectedPathList(protectedPaths);
+  const protectedBefore = snapshotProtected(watchRoot, watchPaths);
   const loop = loadLoop(root, factoryId, order.loop);
   const hooks = createHooks();
   for (const p of plugins) p(hooks, { root, factoryId, id, now });
@@ -74,7 +87,7 @@ export async function runOrder({ root, factoryId, id, executor, gateRunner, plug
     phases.splice(at >= 0 ? at : phases.length, 0, { name: "gates", actor: "engine" });
   }
 
-  const run = { orderId: id, factoryId, loop: loop.id, executor: executor.label ?? "custom", startedAt: now().toISOString(), estimated: true, gateNames };
+  const run = { orderId: id, factoryId, loop: loop.id, executor: executor.label ?? "custom", startedAt: now().toISOString(), estimated: true, gateNames, protectedFiles: { root: watchRoot, checked: watchPaths.length, changed: [] } };
   await hooks.callHook("run:before", run);
   const hasCritique = phases.some((p) => p.name === "critique");
   let gatesFailed = false; // the latest gates phase failed
@@ -95,7 +108,7 @@ export async function runOrder({ root, factoryId, id, executor, gateRunner, plug
       } else if (phase.name === "critique" && gatesFailed) {
         event.result = { summary: "skipped: the automated checks failed, fix them first", costUnits: 0, verdict: "reject" };
       } else {
-        event.result = await executor({ phase, iteration, order: showOrder({ root, factoryId, id }), packs, history: steps.map((x) => ({ iteration: x.iteration, phase: x.phase, summary: x.summary, detail: x.detail, verdict: x.verdict, gates: x.gates })) });
+        event.result = await executor({ phase, iteration, order: checkedOrder({ root, factoryId, id }), packs, history: steps.map((x) => ({ iteration: x.iteration, phase: x.phase, summary: x.summary, detail: x.detail, verdict: x.verdict, gates: x.gates })) });
       }
       event.policy = [...(event.result.blocked ?? [])];
       await hooks.callHook("phase:after", event);
@@ -124,6 +137,14 @@ export async function runOrder({ root, factoryId, id, executor, gateRunner, plug
   run.failedGates = failedGates.map((g) => g.gate);
   run.manualGates = run.gates.filter((g) => g.status === "manual").map((g) => g.gate);
   run.totalCostUnits = Math.round(run.steps.reduce((a, s) => a + s.costUnits, 0) * 100) / 100;
+  const protectedAfter = snapshotProtected(watchRoot, watchPaths);
+  const protectedChanged = diffProtected(protectedBefore, protectedAfter);
+  run.protectedFiles = { root: watchRoot, checked: watchPaths.length, changed: protectedChanged };
+  if (protectedChanged.length) {
+    run.final = "failed";
+    run.outcome = "protected-files-changed";
+    run.error = `protected file changed during the run: ${protectedChanged.join(", ")}`;
+  }
   run.finishedAt = now().toISOString();
   await hooks.callHook("run:after", run);
   return run;

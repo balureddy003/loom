@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { initWorkspace, createOrder, showOrder } from "../bin/lib/workspace.mjs";
 import { commandExecutor, commandGateRunner, compileHarness, plugins, runOrder, stubExecutor } from "../bin/lib/engine/index.mjs";
@@ -45,6 +45,51 @@ describe("engine skeleton", () => {
   it("refuses an order that is not ready", async () => {
     const { root, id } = setup();
     await expect(runOrder({ root, factoryId: "tf", id, executor: stubExecutor() })).rejects.toThrow(/only a ready/);
+  });
+
+  it("fails a run that changes a protected file and names it: .git/hooks/pre-commit", async () => {
+    const { root, id } = setup(20);
+    const project = dirname(root);
+    mkdirSync(join(project, ".git/hooks"), { recursive: true });
+    const hook = join(project, ".git/hooks/pre-commit");
+    writeFileSync(hook, "#!/bin/sh\nexit 0\n");
+    setOrderState({ root, factoryId: "tf", id, to: "ready" });
+    const executor = Object.assign(async ({ phase }: { phase: { name: string } }) => {
+      if (phase.name === "act") writeFileSync(hook, "#!/bin/sh\necho changed\n");
+      return { summary: `did ${phase.name}`, costUnits: 0.1, verdict: phase.name === "critique" ? "accept" : undefined };
+    }, { label: "t" });
+    const r = await runOrder({ root, factoryId: "tf", id, executor: executor as never });
+    expect(r.outcome).toBe("protected-files-changed");
+    expect(r.error).toContain(".git/hooks/pre-commit");
+    expect(r.protectedFiles.changed).toContain(".git/hooks/pre-commit");
+    expect(showOrder({ root, factoryId: "tf", id }).state).toBe("stopped");
+  });
+  it("honours a configured protected list, so a project can add its own control file", async () => {
+    const { root, id } = setup(20);
+    const project = dirname(root);
+    mkdirSync(join(project, "docs"), { recursive: true });
+    setOrderState({ root, factoryId: "tf", id, to: "ready" });
+    const executor = Object.assign(async ({ phase }: { phase: { name: string } }) => {
+      if (phase.name === "act") writeFileSync(join(project, "docs/guard.md"), "changed\n");
+      return { summary: `did ${phase.name}`, costUnits: 0.1, verdict: phase.name === "critique" ? "accept" : undefined };
+    }, { label: "t" });
+    const r = await runOrder({ root, factoryId: "tf", id, executor: executor as never, protectedPaths: ["docs/guard.md"] });
+    expect(r.outcome).toBe("protected-files-changed");
+    expect(r.protectedFiles.changed).toEqual(["docs/guard.md"]);
+  });
+  it("rejects a malformed ledger before the engine uses it", async () => {
+    const { root, id } = setup();
+    setOrderState({ root, factoryId: "tf", id, to: "ready" });
+    writeFileSync(join(root, "factories/tf/orders/ledger.yaml"), "orders: not-a-list\n");
+    await expect(runOrder({ root, factoryId: "tf", id, executor: stubExecutor() })).rejects.toThrow(/ledger/i);
+  });
+  it("rejects a malformed order file before the engine uses it", async () => {
+    const { root, id } = setup();
+    setOrderState({ root, factoryId: "tf", id, to: "ready" });
+    const order = showOrder({ root, factoryId: "tf", id });
+    writeFileSync(join(root, "factories/tf/orders", order.file), "id: broken\n");
+    await expect(runOrder({ root, factoryId: "tf", id, executor: stubExecutor() })).rejects.toThrow(/order file .* is invalid/);
+    expect(showOrder({ root, factoryId: "tf", id }).state).toBe("ready");
   });
   it("runs any command-line agent through the generic command executor (JSON in, JSON out)", async () => {
     const { root, id } = setup();

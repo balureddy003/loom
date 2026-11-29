@@ -1,4 +1,4 @@
-export function toHarnessAction(toolName: string, input?: Record<string, unknown>): { action: string; target: string } | null;
+export function toHarnessAction(toolName: string, input?: Record<string, unknown>, repoRoot?: string): { action: string; target: string; tree?: boolean } | null;
 export function buildPrompt(req: { phase: string; actor?: string; iteration: number; order?: unknown; packs?: { read: string[]; missing: string[] }; history?: { phase: string; summary?: string; detail?: string; verdict?: string }[] }): string;
 export const READ_TOOLS: string[];
 export const WRITE_TOOLS: string[];

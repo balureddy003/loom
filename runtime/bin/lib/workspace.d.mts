@@ -23,6 +23,7 @@ export interface OrderDetail {
   state: string;
   file: string;
   fileStatus: "ok" | "missing" | "invalid";
+  problems: string[];
   dependsOn: string[];
   loop: string | null;
   costUnits: number | null;

@@ -7,6 +7,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assertRunnable, commandExecutor, commandGateRunner, plugins, runOrder, stubExecutor } from "./engine/index.mjs";
 import { check, HarnessError, loadHarness, protectedPaths } from "./harness.mjs";
+import { parseProtectedPaths } from "./protected-snapshot.mjs";
 import { assertReceiptWritable, recordAcceptance, setOrderState } from "./write.mjs";
 import { guard, resolveTarget, UsageError } from "./workspace-cli.mjs";
 import { showOrder, WorkspaceError } from "./workspace.mjs";
@@ -65,6 +66,7 @@ function describe(f, order, out) {
     for (const p of f.needsHuman) say(`     - ${line(0, p)}`);
     say(`     Do it yourself or change policy/harness.yaml, then: loom state ${f.orderId} ready   and run again. State: stopped, ${unit}.`);
   } else if (f.outcome === "stopped-over-ceiling") say(`STOP ${f.orderId}: cost ceiling reached, ${unit}. State: stopped.${failed.length ? ` The automated check kept failing (${failed.map((g) => g.gate).join(", ")}), which is what used the budget: fix the check first (details below).` : ""} Raise the ceiling or re-scope, then loom state ${f.orderId} ready.`);
+  else if (f.outcome === "protected-files-changed") say(`FAIL ${f.orderId}: protected files changed during the run: ${(f.protectedFiles?.changed ?? []).join(", ") || f.error || "unknown"}. ${unit} recorded. State: stopped. A protected file is not something an agent may change; inspect the diff and restore it, then run again.`);
   else if (f.outcome === "phase-failed") say(`FAIL ${f.orderId}: a phase failed (${f.error ?? "no detail"}), ${unit} recorded. State: stopped.`);
   else if (f.outcome.startsWith("stopped-")) say(`STOP ${f.orderId}: ${f.outcome}, ${unit}. State: stopped.`);
   else say(`FAIL ${f.orderId}: ${f.outcome}${f.error ? `: ${f.error}` : ""}, ${unit}. State: stopped.`);
@@ -107,7 +109,9 @@ export async function runCmd(id, o, out = process.stdout, err = process.stderr) 
     }
     const progress = (hooks) => hooks.hook("phase:after", (e) => out.write(`  ${e.phase.name.padEnd(8)} iteration ${e.iteration}: ${e.result.summary.slice(0, 90).replace(/\s+/g, " ")}${e.result.costUnits ? `  [${e.result.costUnits} units]` : ""}${(e.policy ?? []).length ? `  [${e.policy.length} blocked]` : ""}\n`));
     out.write(`${id}: running (${kind}); each phase can take a minute or more\n`);
-    task = runOrder({ ...target, id, executor, plugins: [progress, ...pluginList], gateRunner: commandGateRunner({ ...target, cwd: process.cwd() }) });
+    const protectedSetting = process.env.LOOM_PROTECTED_PATHS;
+    const protectedList = protectedSetting === undefined ? undefined : parseProtectedPaths(protectedSetting);
+    task = runOrder({ ...target, id, executor, plugins: [progress, ...pluginList], gateRunner: commandGateRunner({ ...target, cwd: process.cwd() }), ...(protectedList === undefined ? {} : { protectedPaths: protectedList }) });
     return 0;
   }, out, err);
   if (code !== 0 || !task) return code;

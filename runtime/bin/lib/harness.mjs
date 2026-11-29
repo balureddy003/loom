@@ -4,10 +4,13 @@
 //   Loom adds one rule on top: if any matching permit is an "ask" rule, the answer is "ask" (a human decides), never "allow".
 // Cedar is not given paths it can be fooled with: file targets are normalised first and anything outside the repository is denied.
 // This function only ANSWERS. It enforces nothing by itself: whoever runs an agent must call it (a Claude Code hook, the engine) and obey.
-import { lstatSync, readdirSync, readFileSync, readlinkSync } from "node:fs";
-import { dirname, isAbsolute, join, parse, posix, relative, resolve, sep } from "node:path";
+import { readdirSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import cedar from "@cedar-policy/cedar-wasm/nodejs";
 import { parse as parseYaml } from "yaml";
+import { cleanTarget, symlinkOutside } from "./path-guard.mjs";
+
+export { protectedPaths } from "./path-guard.mjs";
 
 const EFFECTS = ["allow", "deny", "ask"];
 const ACTIONS = ["fs.read", "fs.write", "shell.exec", "git.push", "net.request", "tool.call", "spend"];
@@ -61,52 +64,6 @@ export function loadHarness(file) {
   return compileHarness(parseYaml(readFileSync(file, "utf8")));
 }
 
-/** File targets: repo-relative, normalised, no `..` escape. Returns the clean target or null when it is outside the repository. */
-function cleanTarget(action, target, repoRoot) {
-  if (action !== "fs.read" && action !== "fs.write") return String(target);
-  let t = String(target);
-  if (isAbsolute(t)) {
-    t = relative(resolve(repoRoot), t);
-    if (t === ".." || t.startsWith("../") || t.startsWith("..\\")) t = relative(realResolve(repoRoot), realResolve(String(target))); // /tmp is /private/tmp on macOS: compare real locations
-  }
-  t = posix.normalize(t.split("\\").join("/"));
-  if (t === ".." || t.startsWith("../") || isAbsolute(t)) return null;
-  t = t.replace(/^\.\//, "");
-  return escapesThroughLink(repoRoot, t) ? null : t;
-}
-
-/**
- * The real location of a path: every symbolic link on the way is followed, INCLUDING a dangling one (a link whose target does not exist yet, which a write
- * would create), and the part that does not exist is appended as written. Throws on a link loop. (`..` is collapsed lexically before this, as Claude Code does.)
- */
-function resolveReal(p, depth = 0) {
-  if (depth > 40) throw new Error("too many symbolic links");
-  const abs = resolve(p);
-  const root = parse(abs).root;
-  const parts = abs.slice(root.length).split(sep).filter(Boolean);
-  let cur = root;
-  for (let i = 0; i < parts.length; i++) {
-    const next = join(cur, parts[i]);
-    let st;
-    try { st = lstatSync(next); } catch { return join(cur, ...parts.slice(i)); } // does not exist: the rest is new
-    if (st.isSymbolicLink()) return resolveReal(join(resolve(cur, readlinkSync(next)), ...parts.slice(i + 1)), depth + 1);
-    cur = next;
-  }
-  return cur;
-}
-const realResolve = (p) => { try { return resolveReal(p); } catch { return resolve(p); } };
-
-/** True when the real location of the target (following every symbolic link, dangling ones too) is outside the real repository folder. */
-function escapesThroughLink(repoRoot, rel) {
-  try {
-    const realRoot = resolveReal(repoRoot);
-    const real = resolveReal(resolve(repoRoot, rel));
-    return real !== realRoot && !real.startsWith(realRoot + sep);
-  } catch {
-    return true; // cannot tell (a link loop, for one): treat as escaping
-  }
-}
-
 /** Skipped when walking a folder an agent will search: git internals always, the project's root node_modules only when its own .gitignore ignores it (search tools skip it then). */
 const WALK_CAP = Math.min(100000, Number(process.env.LOOM_WALK_CAP) || 100000); // the variable can only lower it (tests do); it can never raise it
 
@@ -138,34 +95,29 @@ function readerRules(compiled) {
   return compiled.rules.flatMap((r, i) => ((r.effect === "deny" || r.effect === "ask") && r.action === "fs.read" ? patterns(r.match, true).map((p) => ({ re: globRegex(p), rule: i + 1, effect: r.effect, reason: r.reason })) : []));
 }
 
-/** Repo-relative paths an agent may never write, from where the harness policy sits: the factory's policy, orders, audit, loops and definition files. */
-export function protectedPaths(policyFile, repoRoot) {
-  // Real locations on both sides, so a repository reached through a link (or a policy given by its real path) still yields the right paths.
-  const policyDir = dirname(realResolve(policyFile));
-  const factoryDir = dirname(policyDir);
-  const root = realResolve(repoRoot);
-  return [policyDir, ...["orders", "audit", "loops", "operations.yaml", "factory.yaml"].map((n) => join(factoryDir, n))].map((p) => relative(root, p).split(sep).join("/")).filter((p) => p && p !== ".." && !p.startsWith("../"));
-}
-
 /**
  * check(compiled, { action, target, repoRoot?, protect?, tree? }) -> { decision: "allow"|"deny"|"ask", reason, rule }
  * `rule` is the 1-based number of the rule that decided; `reason` the rule's own reason text when it has one.
- * protect: repo-relative folders/files that fs.write may never touch (see protectedPaths), on top of the policy's own rules. Any path with a .git segment is always protected,
- * and a link inside the repository that leads to a protected path does not get around it (the real location is compared too).
+ * protect: repo-relative folders/files that fs.write may never touch (see protectedPaths), on top of the policy's own rules. Any path with a .git segment is always protected.
+ * The target is the real location, so a link inside the repository that leads to a protected path does not get around it.
  * tree: the target is a folder an agent is about to SEARCH (Grep, Glob): every file under it is checked too; one denied file denies the search, and so does a folder with too many files to check.
  * File targets are compared in lower case, because the default macOS and Windows file systems treat .ENV and .env as the same file.
  */
 export function check(compiled, { action, target, repoRoot = process.cwd(), protect = [], tree = false }) {
   if (!ACTIONS.includes(action)) return { decision: "deny", reason: `unknown action ${String(action).slice(0, 40)}`, rule: null };
+  // cleanTarget returns the REAL repo-relative path: a link name is never what the policy judges.
   const t = cleanTarget(action, target, repoRoot);
   if (t === null) return { decision: "deny", reason: "path is outside the repository", rule: null };
+  if (action === "shell.exec") {
+    const link = symlinkOutside(target, repoRoot);
+    if (link) return { decision: "deny", reason: `${link.reason} (${link.link} -> ${link.target})`, rule: null };
+  }
   const fold = action === "fs.read" || action === "fs.write";
   const key = fold ? t.toLowerCase() : t;
   if (action === "fs.write") {
-    const real = (() => { try { return relative(realResolve(repoRoot), realResolve(resolve(repoRoot, t))).split(sep).join("/").toLowerCase(); } catch { return key; } })();
     const prot = protect.map((p) => String(p).replace(/^\.\//, "").replace(/\/+$/, "").toLowerCase()).filter(Boolean);
     const under = (k) => k.split("/").includes(".git") ? ".git" : prot.find((p) => k === p || k.startsWith(`${p}/`));
-    const hit = under(key) ?? under(real);
+    const hit = under(key);
     if (hit) return { decision: "deny", reason: `${hit} is protected: an agent may not change its own rules, ledger or git data`, rule: null };
   }
   const one = (k) => cedar.isAuthorized({

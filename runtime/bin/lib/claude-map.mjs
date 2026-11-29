@@ -1,9 +1,10 @@
-// Pure helpers for the Claude Code adapter: map a Claude Code tool call to a harness action, build phase prompts, parse results.
-// No I/O here so it can be tested without running Claude Code.
+// Helpers for the Claude Code adapter: map a Claude Code tool call to a harness action, build phase prompts, parse results.
+// No process or network I/O: only path resolution reads the filesystem to follow links, so this stays testable without Claude Code.
 import { posix } from "node:path";
+import { cleanTarget } from "./path-guard.mjs";
 
 /** Claude Code PreToolUse input -> { action, target } for the harness, or null when the tool has no harness action (then it is denied, never allowed). */
-export function toHarnessAction(toolName, input = {}) {
+function mapTool(toolName, input = {}) {
   const t = String(toolName);
   if (["Read", "NotebookRead", "LS"].includes(t)) return { action: "fs.read", target: String(input.file_path ?? input.path ?? ".") };
   // Grep and Glob read many files: the target is the folder they search (the whole repository when no path is given), and every file under it is checked.
@@ -22,6 +23,14 @@ export function toHarnessAction(toolName, input = {}) {
   }
   if (t.startsWith("mcp__")) return { action: "tool.call", target: t };
   return null;
+}
+
+/** Map a tool call and, when a repo root is given, replace a filesystem target with the real path the call will touch. An outside path is left as written so the harness denies it. */
+export function toHarnessAction(toolName, input = {}, repoRoot) {
+  const mapped = mapTool(toolName, input);
+  if (!mapped || !repoRoot || !mapped.target || (mapped.action !== "fs.read" && mapped.action !== "fs.write")) return mapped;
+  const real = cleanTarget(mapped.action, mapped.target, repoRoot);
+  return real === null ? mapped : { ...mapped, target: real };
 }
 
 const PHASE_BRIEF = {
