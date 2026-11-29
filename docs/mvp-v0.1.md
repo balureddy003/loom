@@ -86,3 +86,9 @@ Still open from the report: `loom init` does not run `git init`, write `.gitigno
 - The real `claude -p` behaviour (flags, JSON shape, hook protocol, tool names) is from the CLI's help and my knowledge, not from a run. The first real run may need adapter fixes.
 - The hook fails closed, so a protocol mismatch will show up as every tool call denied, not as unsafe access. That is the right failure.
 - `act` without a shell may be too weak to build real features. If so, add `Bash` for named commands behind the harness, as its own change.
+
+## Founder setup gaps closed (after the journey report)
+- `loom init` now writes `.gitignore`, copies `AGENTS.md` to the project root and the plan-order skill to `.claude/skills/`, and in a folder that is not yet a repository runs `git init` and makes the first commit. In an existing repository it commits nothing. It never overwrites a file. `--no-git` skips the git steps.
+- `loom order new` takes `--sla <hours>`, `--warranty <days> [--remedy rework|refund|credit]` and repeatable `--context <pack[@version]>` (the version defaults to the pack's own). A missing pack is refused.
+- Still open: a standalone floor (`loom serve` needs the Loom checkout), `order list` header and wording, the stations-derived loop.
+- Known flake: the 4-process ledger concurrency test in `write.lib.test.ts` failed once under full-suite load and passed on rerun; not yet investigated.

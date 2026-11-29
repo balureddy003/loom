@@ -22,8 +22,8 @@ const TEMPLATES_DIR = resolve(REPO_ROOT, "factories", "templates");
 const USAGE = `Usage: loom validate <path>
        loom template validate <template-dir>
        loom template instantiate <template> <target> [--param key=value]... [--allow-non-empty]
-       loom init [dir] [--id <factory-id>] [--name <text>] [--owner <handle>] [--test-command <cmd>] [--template <name>]
-       loom order new --title <t> --outcome <o> --gate <g>... --ceiling <n> --price <n> [options]
+       loom init [dir] [--id <factory-id>] [--name <text>] [--owner <handle>] [--test-command <cmd>] [--template <name>] [--no-git]
+       loom order new --title <t> --outcome <o> --gate <g>... --ceiling <n> --price <n> [--sla <hours>] [--warranty <days>] [--context <pack>]... [options]
        loom order list [--json]
        loom order show <id> [--json]
        loom help
@@ -118,9 +118,9 @@ tpl.command("instantiate").argument("<template>").argument("<target>").option("-
 });
 
 const common = (c) => c.option("--root <dir>").option("--factory <id>");
-program.command("init").argument("[dir]").option("--id <id>").option("--name <text>").option("--owner <handle>").option("--test-command <cmd>", "exit gate for loom run (default: npm test)").option("--template <name>").action((dir, o) => exit(initCmd(dir, o)));
+program.command("init").argument("[dir]").option("--id <id>").option("--name <text>").option("--owner <handle>").option("--test-command <cmd>", "exit gate for loom run (default: npm test)").option("--template <name>").option("--no-git", "do not write .gitignore or create a repository").action((dir, o) => exit(initCmd(dir, o)));
 const ord = program.command("order");
-common(ord.command("new")).option("--title <t>").option("--outcome <o>").option("--gate <g>", "acceptance gate (repeatable)", collect, []).option("--ceiling <n>").option("--price <n>").option("--currency <c>").option("--depends-on <id>", "repeatable", collect, []).option("--catalog-item <i>").option("--loop <l>").action((o) => exit(orderNewCmd(o)));
+common(ord.command("new")).option("--title <t>").option("--outcome <o>").option("--gate <g>", "acceptance gate (repeatable)", collect, []).option("--ceiling <n>").option("--price <n>").option("--currency <c>").option("--depends-on <id>", "repeatable", collect, []).option("--catalog-item <i>").option("--loop <l>").option("--sla <hours>", "maximum cycle time in hours").option("--warranty <days>", "warranty length in days").option("--remedy <r>", "rework, refund or credit (default rework when --warranty is set)").option("--context <pack[@version]>", "context pack the order may use (repeatable; version defaults to the pack's own)", collect, []).action((o) => exit(orderNewCmd(o)));
 common(ord.command("list")).option("--json").action((o) => exit(orderListCmd(o)));
 common(ord.command("show")).argument("<id>").option("--json").action((id, o) => exit(orderShowCmd(id, o)));
 common(program.command("state")).argument("<id>").argument("<to>").option("--override-reason <text>").option("--by <name>", "who accepts (recorded in the receipt; self-declared)").action((id, to, o) => exit(stateCmd(id, to, o)));

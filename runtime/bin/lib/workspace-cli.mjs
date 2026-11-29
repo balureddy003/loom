@@ -1,6 +1,7 @@
 // Thin printers for `loom init` and `loom order ...` (order ord_000006). All logic is in workspace.mjs.
 // Exit codes: 0 ok, 1 the work was refused (nothing written), 2 bad usage.
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
+import { setupProject } from "./git-setup.mjs";
 import { createOrder, initWorkspace, listFactories, listOrders, showOrder, WORKSPACE_DIR, WorkspaceError } from "./workspace.mjs";
 
 export class UsageError extends Error {}
@@ -53,6 +54,9 @@ export function initCmd(dir, o, out = process.stdout, err = process.stderr) {
     const params = { ...(o.name === undefined ? {} : { name: o.name }), ...(o.owner === undefined ? {} : { owner: o.owner }), ...(o.testCommand === undefined ? {} : { testCommand: o.testCommand }) };
     const { root, factoryId, files } = initWorkspace({ dir: dir ?? ".", template: o.template, id: o.id, params });
     for (const f of files) out.write(`  wrote ${WORKSPACE_DIR}/factories/${factoryId}/${f}\n`);
+    const extra = setupProject({ dir: resolve(dir ?? "."), factoryDir: join(root, "factories", factoryId), noGit: o.git === false });
+    for (const f of extra.wrote) out.write(`  wrote ${f}\n`);
+    for (const n of extra.notes) out.write(`  note: ${n}\n`);
     out.write(`\n${files.length} file(s) written to ${root}.\nNext: loom validate ${root}   then   loom order new --title ... --outcome ... --gate ... --ceiling 5 --price 8\n`);
     return 0;
   }, out, err);
@@ -61,7 +65,7 @@ export function initCmd(dir, o, out = process.stdout, err = process.stderr) {
 export function orderNewCmd(o, out = process.stdout, err = process.stderr) {
   return guard(() => {
     const target = resolveTarget(o);
-    const made = createOrder({ ...target, title: o.title, outcome: o.outcome, gates: o.gate, costCeiling: o.ceiling, price: o.price, currency: o.currency, dependsOn: o.dependsOn.length ? o.dependsOn : undefined, catalogItem: o.catalogItem, loop: o.loop });
+    const made = createOrder({ ...target, title: o.title, outcome: o.outcome, gates: o.gate, costCeiling: o.ceiling, price: o.price, currency: o.currency, dependsOn: o.dependsOn.length ? o.dependsOn : undefined, catalogItem: o.catalogItem, loop: o.loop, sla: o.sla, warrantyDays: o.warranty, warrantyRemedy: o.remedy, context: o.context.length ? o.context : undefined });
     out.write(`${made.id}\nwrote orders/${made.file} and added ${made.id} to the ledger (state draft). Next: loom validate ${target.root}\n`);
     return 0;
   }, out, err);
