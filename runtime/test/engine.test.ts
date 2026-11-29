@@ -207,8 +207,8 @@ describe("engine honesty", () => {
     }, { label: "t" });
     const r = await runOrder({ root, factoryId: "tf", id, executor: executor as never, gateRunner: commandGateRunner({ root, factoryId: "tf", cwd: root }) });
     expect(r.steps.map((s) => `${s.iteration}:${s.phase}`)).toEqual(["1:plan", "1:act", "1:gates", "1:critique", "1:improve", "1:gates", "2:plan", "2:act", "2:gates", "2:critique"]);
-    expect(r.steps[3].summary).toContain("skipped"); // critique skipped while the gate was failing
-    expect(r.steps[3].costUnits).toBe(0);
+    expect(r.steps[3]?.summary).toContain("skipped"); // critique skipped while the gate was failing
+    expect(r.steps[3]?.costUnits).toBe(0);
     expect(r.outcome).toBe("gates-passed");
   });
 });
