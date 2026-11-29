@@ -1,0 +1,28 @@
+# Conforms to spec/schemas/outcome-order.schema.json. Title, dependencies, loop and actuals are in orders/ledger.yaml.
+# Item 0 of the architecture-map roadmap. Doc-only: no runtime, spec, policy or CI changes.
+kind: OutcomeOrder
+specVersion: 0.1.0
+id: ord_000016
+factory: loom-core
+catalogItem: write-adr
+mode: make-to-order
+outcome: "Later roadmap items rest on facts, not assumptions: docs/engine-libraries.md answers the five open questions from primary sources, records the date each was read, and states plainly which roadmap items change."
+acceptanceTest:
+  gates:
+    - "Each of the five questions has its own entry in the new section of docs/engine-libraries.md, with a source URL and the date read, or an explicit could-not-verify"
+    - "No claim in the new section lacks a source named in that entry; vendor claims are separated from what was read"
+    - "The section states the roadmap effect plainly, including that item 7 may shrink because Claude Code has a native defer decision"
+    - "The diff against main touches only docs/engine-libraries.md, this order file, its plan and orders/ledger.yaml"
+    - "npm test passes, the markdown relative-link check passes, and git diff --check is clean"
+    - "A human reviews the section and the recommended roadmap changes before item 1 starts"
+  buyerSignoff: true
+price: { amount: 3, currency: XXX }
+costCeiling: { amount: 3, currency: XXX }
+sla: { maxCycleHours: 48 }
+warranty: { days: 14, remedy: rework }
+billOfContext:
+  - { pack: product-context, version: 0.1.0 }
+  - { pack: engineering-conventions, version: 0.1.0 }
+  - { pack: definition-of-done, version: 0.1.0 }
+  - { pack: glossary, version: 0.1.0 }
+status: inspecting
