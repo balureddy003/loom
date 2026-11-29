@@ -33,6 +33,26 @@ npm run loom -- help
 
 `loom validate <path>` is a front door over `spec/validate.mjs --instances`: one validator, not two. It compiles every schema and its embedded examples, then checks every factory, order, ledger and context file under the path against the schema for its `kind`. Exit codes: **0** all valid, **1** validation failed (the output names the file and each failing field), **2** bad usage.
 
+### Create a workspace and orders (order ord_000006)
+
+```
+loom init ./my-project --id my-factory        # writes ./my-project/.loom/factories/my-factory/ from manual-lite
+loom validate ./my-project/.loom              # accepts it
+cd ./my-project
+loom order new --title "Add login" --outcome "Users can sign in" --gate "tests pass" --gate "lint clean" --ceiling 5 --price 8
+loom order list
+loom order show ord_000001
+npm run tower -- --root ./my-project/.loom --factory my-factory   # the control tower reads the same files
+```
+
+- `loom init [dir] [--id <factory-id>] [--name <text>] [--template <name>]` scaffolds `<dir>/.loom/factories/<id>/` (default dir `.`, id `my-factory`, template `manual-lite`). It refuses any existing `.loom`, even an empty one, and writes nothing in that case.
+- `loom order new --title --outcome --gate (repeat) --ceiling --price [--currency XXX] [--depends-on ord_...] [--catalog-item] [--loop]` writes `orders/<number>-<slug>.yaml` (status `quoted`) and adds a ledger entry (state `draft`, actuals not recorded, estimated). The id is the highest on the ledger or on disk plus one. It never overwrites, validates the order against `spec/schemas/outcome-order.schema.json` before writing, and on invalid input exits 1 with a plain-words message and writes nothing.
+- `loom order list [--json]` prints id, state and cost against ceiling, for example `ord_000001  draft          not recorded / 5  Add login`. A missing cost is shown as "not recorded"; an order over its ceiling is marked `OVER CEILING`.
+- `loom order show <id> [--json]` prints the outcome, state, dependencies, price, ceiling, bill of context and every acceptance check.
+- The order commands take `--root <dir>` (the folder that holds `factories/`, default `./.loom`) and `--factory <id>` (default: the only factory found). Exit codes: 0 done, 1 refused (nothing written), 2 bad usage.
+
+The code is a library, `bin/lib/workspace.mjs` (`initWorkspace`, `createOrder`, `listOrders`, `showOrder`, `editLedger`), taking `root` and `factoryId` explicitly and throwing `WorkspaceError` with a `problems` list; the command line only prints. `list` and `show` read the files in plain `.mjs`; a test compares them with the TypeScript reader so the two cannot drift. Two files change per new order, with no transaction: the order file is created first, the ledger is edited under a lock file (`orders/.ledger.lock`) and replaced by temp-file rename (comments survive), and the order file is removed if the ledger write fails. A crash between the two steps can leave an order file the ledger does not list; `loom order list` warns about it. `loom validate` skips the `x-OrderLedger` file, so it checks the order files, not the ledger (the library checks the ledger against `schemas/ledger.schema.json`). Moving an order between states is not part of this order (ord_000007).
+
 It lives in `bin/` rather than `src/` on purpose: the rules in `eslint.config.js` and `test/safety.test.ts` forbid process and file-system APIs under `src/`, so the server cannot shell out. A command line is not the server.
 
 ## Endpoints
@@ -147,4 +167,4 @@ Safety, each covered by a test: all checks run before the first write; a target 
 
 ## Layout
 
-`src/reader/` (load-factory, load-ledger, load-orders, load-packs, view, validate, derive, index), `src/api/` (server, routes, project, openapi, ui), `src/bin/tower.ts`, `web/` (index.html, app.css, src/ compiled to dist/), `bin/` (loom.mjs, lib/template.mjs), `schemas/`, `scripts/generate.mjs`, `test/` with fixtures `loom-core-annotated`, `wip-breach`, `factory-b`, `broken-order`, `hostile-text`.
+`src/reader/` (load-factory, load-ledger, load-orders, load-packs, view, validate, derive, index), `src/api/` (server, routes, project, openapi, ui), `src/bin/tower.ts`, `web/` (index.html, app.css, src/ compiled to dist/), `bin/` (loom.mjs, lib/template.mjs, lib/workspace.mjs, lib/workspace-cli.mjs), `schemas/`, `scripts/generate.mjs`, `test/` with fixtures `loom-core-annotated`, `wip-breach`, `factory-b`, `broken-order`, `hostile-text`.
