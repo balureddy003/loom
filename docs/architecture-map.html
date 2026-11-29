@@ -145,7 +145,7 @@ ol.order li { margin-bottom: 4px; }
   <header>
     <div class="eyebrow">Loom · pre-alpha v0.1</div>
     <h1>Loom Architecture Map</h1>
-    <p class="lead">What Loom is today, how one order moves through it, and every capability proposed on top, each tagged E1 to E19 so the diagrams and the table at the end refer to the same things. Section 6 lists the technology stack. E14 to E19 were added after reading whitepapers 01 and 02 and the research notes in <code>docs/</code>.</p>
+    <p class="lead">What Loom is today, how one order moves through it, and every capability proposed on top, each tagged E1 to E19 so the diagrams and the table at the end refer to the same things. Sections 6 and 7 cover the technology stack and how it is deployed and extended. E14 to E19 were added after reading whitepapers 01 and 02 and the research notes in <code>docs/</code>.</p>
     <div class="key" aria-label="Legend">
       <span><i class="sw built"></i>Built in v0.1</span>
       <span><i class="sw partial"></i>Partial, estimated or unverified</span>
@@ -505,6 +505,83 @@ ol.order li { margin-bottom: 4px; }
       </div>
     </figure>
     <p class="note" style="margin-top:10px">Standards, not libraries, are chosen for the connectors and evidence: MCP for tools and connectors (a Linux Foundation project), JSON Schema 2020-12 for the contract, Cedar for per-tool-call policy, OpenTelemetry GenAI for cost events, and in-toto, SLSA and Sigstore for signed provenance. Cedar was chosen in the runtime; <code>docs/adopt-extend-differentiate.md</code> still lists OPA as the alternative to spike.</p>
+  </section>
+
+  <!-- DEPLOY -->
+  <section>
+    <h2>7. Deployment and ecosystem</h2>
+    <p>How Loom is meant to run, be extended and be offered. The local runtime is what exists; the hosted tiers and the marketplace are designed and gated on signals, not dates.</p>
+    <figure>
+      <div class="scroll">
+      <svg viewBox="0 0 900 400" role="img" aria-label="Four ways to run Loom: local (built), your own CI, a thin hosted onboarding slice called Loom Start, and Loom Cloud (all designed, not built). The same files in git are the source of truth in every mode. Below, the ecosystem: connectors and adapters (partly built), templates and packs (partly built), and a gated marketplace.">
+        <text class="h" x="10" y="22">WAYS TO RUN IT</text>
+        <rect class="box built" x="10" y="34" width="205" height="130" rx="6"/>
+        <text class="t" x="22" y="56">Local</text>
+        <text class="s" x="22" y="78">Your machine, your own agent login</text>
+        <text class="s" x="22" y="95">loom CLI, floor UI, MCP server</text>
+        <text class="s" x="22" y="112">Free, Apache-2.0</text>
+        <text class="s" x="22" y="129">Files in git, no server</text>
+        <rect class="box planned" x="235" y="34" width="205" height="130" rx="6"/>
+        <text class="t" x="247" y="56">Your CI</text>
+        <text class="s" x="247" y="78">Runner on your own CI, by design</text>
+        <text class="s" x="247" y="95">Loops via GitHub Actions or a</text>
+        <text class="s" x="247" y="112">durable engine, through an adapter</text>
+        <text class="s" x="247" y="129">E10, not tried yet</text>
+        <rect class="box planned" x="460" y="34" width="205" height="130" rx="6"/>
+        <text class="t" x="472" y="56">Loom Start</text>
+        <text class="s" x="472" y="78">Thin hosted onboarding</text>
+        <text class="s" x="472" y="95">GitHub login and App, repo from</text>
+        <text class="s" x="472" y="112">template, runs in your repo</text>
+        <text class="s" x="472" y="129">Holds no model keys (ADR-018)</text>
+        <rect class="box planned" x="685" y="34" width="205" height="130" rx="6"/>
+        <text class="t" x="697" y="56">Loom Cloud</text>
+        <text class="s" x="697" y="78">Paid; gated on 5 design partners</text>
+        <text class="s" x="697" y="95">SSO, SCIM, RBAC, audit retention</text>
+        <text class="s" x="697" y="112">Cross-repo rollups, hosted runners</text>
+        <text class="s" x="697" y="129">Files stay the source of truth</text>
+        <rect class="box plain" x="10" y="176" width="880" height="34" rx="6"/><text class="t" x="450" y="197" text-anchor="middle">Same files in git in every mode: orders, packs, policy, audit. Hosting adds identity, retention, rollups and runners.</text>
+        <text class="h" x="10" y="246">ECOSYSTEM</text>
+        <rect class="box partial" x="10" y="258" width="286" height="130" rx="6"/>
+        <text class="t" x="22" y="280">Connectors and adapters</text>
+        <text class="s" x="22" y="302">MCP is the standard; no custom framework</text>
+        <text class="s" x="22" y="319">Built: read-only MCP server, command executor</text>
+        <text class="s" x="22" y="336">Not built: adapter host, GitHub adapter (E9, E10)</text>
+        <text class="s" x="22" y="353">Needs: a namespaced extensions field (RFC)</text>
+        <rect class="box partial" x="307" y="258" width="286" height="130" rx="6"/>
+        <text class="t" x="319" y="280">Templates and packs</text>
+        <text class="s" x="319" y="302">Built: loom template validate, instantiate</text>
+        <text class="s" x="319" y="319">Packs and templates version independently</text>
+        <text class="s" x="319" y="336">Upgrades arrive as a diff, nothing overwritten</text>
+        <text class="s" x="319" y="353">A registry starts as a git repo</text>
+        <rect class="box planned" x="604" y="258" width="286" height="130" rx="6"/>
+        <text class="t" x="616" y="280">Marketplace</text>
+        <text class="e" x="878" y="280" text-anchor="end">gated</text>
+        <text class="s" x="616" y="302">Starts as a git repo of YAML listings</text>
+        <text class="s" x="616" y="319">A real registry (M9) needs 15+ outside items,</text>
+        <text class="s" x="616" y="336">10+ public asks, and signing understood</text>
+        <text class="s" x="616" y="353">No revenue at launch</text>
+      </svg>
+      </div>
+      <figcaption>Sources: <code>docs/architecture.md</code> section 11 (local versus hosted), <code>docs/roadmap.md</code> (M9 marketplace, M10 Cloud, the trigger rules), <code>docs/adopt-extend-differentiate.md</code> (extension rings, MCP) and <code>docs/templates-framework.md</code>. The roadmap lists a hosted multi-tenant service, billing and invoicing of buyers as out of scope before M10. I found no distinct self-hosted server edition described; the self-run path is the local runtime on your machine or your CI.</figcaption>
+    </figure>
+
+    <h3 style="margin-top:24px;font-size:17px">The questions, answered from the docs</h3>
+    <figure>
+      <div class="tbl">
+      <table>
+        <thead><tr><th>Ask</th><th>Design</th><th>Today</th></tr></thead>
+        <tbody>
+          <tr><td class="cap">Pluggable</td><td>Five rings: configure, compose, extend the schema, plug in, replace. Extension points are adapters, gate kinds, templates, meeting templates and policy actions. A conformance suite lets third-party runtimes claim compatibility.</td><td>Plugin hooks (<code>hookable</code>) and a command executor exist. The schemas forbid extra fields, so a namespaced <code>extensions</code> field needs an RFC first.</td></tr>
+          <tr><td class="cap">Connectors</td><td>MCP is the connector standard, with Loom as server and client, so no custom connector framework.</td><td>Read-only <code>loom mcp</code> server. No adapter host, and <code>architecture.md</code> still describes a custom JSON-RPC one that the MCP decision replaces.</td></tr>
+          <tr><td class="cap">Self-run</td><td>Local-first. Free forever: spec, runtime, CLI, cost tracking, harness policy, acceptance testing, first-party adapters, and the right to export everything.</td><td>Works on your machine. Running loops on your own CI is designed, not tried.</td></tr>
+          <tr><td class="cap">Self-hosted server</td><td>Not described as a separate edition. Tenant and workspace fields are reserved in the contract for the hosted tier.</td><td>Not built.</td></tr>
+          <tr><td class="cap">Offered as a service</td><td>Loom Start (a thin hosted first-value slice) and Loom Cloud (SSO, SCIM, RBAC, audit retention, cross-repo rollups, hosted runners), after M6 and five design partners. Paid for shared state, support and a marketplace revenue share. Kill signal: if nobody pays for shared state, Cloud stays a convenience.</td><td>Not built. Local use stays fully working in every phase.</td></tr>
+          <tr><td class="cap">Marketplace</td><td>A git-based index first, then a registry after about 15 outside-authored items, 10 public asks and understood signing. Ratings by yield and cost, with provenance verified on install (M9).</td><td>Not built. The first step is a <code>loom-templates</code> folder of Factory Templates.</td></tr>
+          <tr><td class="cap">Fewer lines of custom code</td><td>Build only the six owned things (order, bill of context, factory lifecycle, cost per accepted outcome, AI provenance, meeting templates with write-back). Adopt a maintained project for everything else.</td><td>See section 6: most dependencies are adopted. The research note counts about 1,500 custom lines in <code>runtime/bin</code> and proposes replacing the write-API guards, audit appender and template substitution one at a time.</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </figure>
   </section>
 
   <!-- TABLE -->
