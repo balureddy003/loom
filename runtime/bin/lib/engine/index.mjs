@@ -47,19 +47,25 @@ export async function runOrder({ root, factoryId, id, executor, gateRunner, plug
   const hooks = createHooks();
   for (const p of plugins) p(hooks, { root, factoryId, id, now });
 
-  // Exit gates: the loop's own list, else every gate in policy/gates.yaml that has a command. They run INSIDE the loop, after a critique that accepts,
-  // and a failing gate sends its evidence to the next improve phase.
+  // Exit gates: the loop's own list, else every gate in policy/gates.yaml that has a command. The engine runs them itself RIGHT AFTER every act and improve
+  // phase (the critic has no shell and cannot run tests, so it must not be the one to ask for them), and the critique then sees the result. A failing gate
+  // sends its evidence to the next improve phase and the critique is skipped for that round. The order is accepted only when the critique accepts AND the
+  // latest gates did not fail.
   const gateNames = loop.exit?.gates?.length ? loop.exit.gates : (gateRunner?.defaultGates ?? []);
-  const phases = [...loop.phases];
-  if (gateNames.length) {
-    const at = phases.map((p) => p.name).lastIndexOf("critique");
-    phases.splice(at >= 0 ? at + 1 : phases.length, 0, { name: "gates", actor: "engine" });
+  const phases = [];
+  for (const p of loop.phases) {
+    phases.push(p);
+    if (gateNames.length && (p.name === "act" || p.name === "improve")) phases.push({ name: "gates", actor: "engine" });
+  }
+  if (gateNames.length && !phases.some((p) => p.name === "gates")) {
+    const at = phases.map((p) => p.name).indexOf("critique"); // a loop with no act or improve phase: gates before its first critique, else at the end
+    phases.splice(at >= 0 ? at : phases.length, 0, { name: "gates", actor: "engine" });
   }
 
   const run = { orderId: id, factoryId, loop: loop.id, executor: executor.label ?? "custom", startedAt: now().toISOString(), estimated: true, gateNames };
   await hooks.callHook("run:before", run);
-  const critiqueSaid = new Map(); // iteration -> verdict
   const hasCritique = phases.some((p) => p.name === "critique");
+  let gatesFailed = false; // the latest gates phase failed
   const result = await runLoop({
     phases,
     maxIterations: loop.budget?.maxIterations ?? 3,
@@ -69,24 +75,23 @@ export async function runOrder({ root, factoryId, id, executor, gateRunner, plug
       await hooks.callHook("phase:before", event);
       let gates;
       if (phase.name === "gates") {
-        if (hasCritique && critiqueSaid.get(iteration) !== "accept") { // a loop with no critique phase runs its gates every iteration
-          event.result = { summary: "skipped: the critique did not accept", costUnits: 0, verdict: "reject" };
-        } else {
-          gates = [];
-          for (const gate of gateNames) gates.push({ gate, ...(gateRunner ? await gateRunner({ gate, order }) : { status: "manual", evidence: "no gate runner configured; check by hand" }) });
-          const failed = gates.filter((g) => g.status === "fail");
-          event.result = { summary: failed.length ? `failed: ${failed.map((g) => g.gate).join(", ")}` : `passed: ${gates.map((g) => `${g.gate} (${g.status})`).join(", ")}`, detail: failed.map((g) => `Gate "${g.gate}" FAILED:\n${g.evidence}`).join("\n\n") || undefined, costUnits: 0, verdict: failed.length ? "reject" : "accept" };
-        }
+        gates = [];
+        for (const gate of gateNames) gates.push({ gate, ...(gateRunner ? await gateRunner({ gate, order }) : { status: "manual", evidence: "no gate runner configured; check by hand" }) });
+        const failed = gates.filter((g) => g.status === "fail");
+        gatesFailed = failed.length > 0;
+        event.result = { summary: failed.length ? `failed: ${failed.map((g) => g.gate).join(", ")}` : `passed: ${gates.map((g) => `${g.gate} (${g.status})`).join(", ")}`, detail: failed.map((g) => `Gate "${g.gate}" FAILED:\n${g.evidence}`).join("\n\n") || (gates.map((g) => `Gate "${g.gate}": ${g.status}. ${String(g.evidence ?? "").slice(0, 300)}`).join("\n")), costUnits: 0, verdict: failed.length ? "reject" : "accept" };
+      } else if (phase.name === "critique" && gatesFailed) {
+        event.result = { summary: "skipped: the automated checks failed, fix them first", costUnits: 0, verdict: "reject" };
       } else {
         event.result = await executor({ phase, iteration, order: showOrder({ root, factoryId, id }), packs, history: steps.map((x) => ({ iteration: x.iteration, phase: x.phase, summary: x.summary, detail: x.detail, verdict: x.verdict, gates: x.gates })) });
-        if (phase.name === "critique") critiqueSaid.set(iteration, event.result.verdict);
       }
       event.policy = [...(event.result.blocked ?? [])];
       await hooks.callHook("phase:after", event);
       if (event.result.failed && !event.stop) event.stop = "phase-failed"; // after the hooks, so the cost of a failed phase is recorded first
-      const decides = phase.name === "gates" || (phase.name === "critique" && !gateNames.length);
+      // Who decides: the critique (when the loop has one; only if the latest gates did not fail), else the gates themselves.
+      const decides = hasCritique ? phase.name === "critique" : phase.name === "gates";
       return {
-        verdict: decides ? event.result.verdict : undefined,
+        verdict: decides && !(phase.name === "critique" && gatesFailed) ? event.result.verdict : undefined,
         stop: event.stop,
         step: { iteration, phase: phase.name, actor: phase.actor, summary: event.result.summary, detail: String(event.result.detail ?? event.result.summary ?? "").slice(0, 4000), costUnits: Number(event.result.costUnits ?? 0), verdict: event.result.verdict, gates, packs, policy: event.policy },
       };

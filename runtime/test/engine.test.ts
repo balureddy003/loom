@@ -180,4 +180,35 @@ describe("engine honesty", () => {
     expect(r2.outcome).toBe("gates-passed");
     expect(r2.manualGates).toEqual(["review"]);
   });
+  it("runs the gates right after act and improve (before the critique), so a critic with no shell is not asked to run tests", async () => {
+    const { root, id } = setup(20);
+    mkdirSync(join(root, "factories/tf/policy"), { recursive: true });
+    writeFileSync(join(root, "factories/tf/policy/gates.yaml"), 'kind: x-VerificationGates\nspecVersion: 0.1.0\ngates:\n  - { id: tests, command: "node -e process.exit(0)" }\n');
+    setOrderState({ root, factoryId: "tf", id, to: "ready" });
+    const seen: { phase: string; history: string[] }[] = [];
+    const executor = Object.assign(async (i: { phase: { name: string }; history: { phase: string }[] }) => {
+      seen.push({ phase: i.phase.name, history: i.history.map((h) => h.phase) });
+      return { summary: `did ${i.phase.name}`, costUnits: 0.1, verdict: i.phase.name === "critique" ? "accept" : undefined };
+    }, { label: "t" });
+    const r = await runOrder({ root, factoryId: "tf", id, executor: executor as never, gateRunner: commandGateRunner({ root, factoryId: "tf", cwd: root }) });
+    expect(r.outcome).toBe("gates-passed");
+    expect(r.steps.map((s) => s.phase)).toEqual(["plan", "act", "gates", "critique"]); // accepted in the first iteration
+    expect(seen.find((x) => x.phase === "critique")?.history).toContain("gates"); // the critique can see the result
+  });
+  it("a failing gate skips the critique (no cost) and goes straight to improve with the evidence; accepted only when gates pass and the critique accepts", async () => {
+    const { root, id } = setup(20);
+    const flag = join(mkdtempSync(join(tmpdir(), "flag-")), "ok.flag");
+    mkdirSync(join(root, "factories/tf/policy"), { recursive: true });
+    writeFileSync(join(root, "factories/tf/policy/gates.yaml"), `kind: x-VerificationGates\nspecVersion: 0.1.0\ngates:\n  - { id: built, command: ["node", "-e", "process.exit(require('fs').existsSync(process.argv[1]) ? 0 : 1)", "${flag}"] }\n`);
+    setOrderState({ root, factoryId: "tf", id, to: "ready" });
+    const executor = Object.assign(async (i: { phase: { name: string } }) => {
+      if (i.phase.name === "improve") writeFileSync(flag, "x");
+      return { summary: `did ${i.phase.name}`, costUnits: 0.1, verdict: i.phase.name === "critique" ? "accept" : undefined };
+    }, { label: "t" });
+    const r = await runOrder({ root, factoryId: "tf", id, executor: executor as never, gateRunner: commandGateRunner({ root, factoryId: "tf", cwd: root }) });
+    expect(r.steps.map((s) => `${s.iteration}:${s.phase}`)).toEqual(["1:plan", "1:act", "1:gates", "1:critique", "1:improve", "1:gates", "2:plan", "2:act", "2:gates", "2:critique"]);
+    expect(r.steps[3]?.summary).toContain("skipped"); // critique skipped while the gate was failing
+    expect(r.steps[3]?.costUnits).toBe(0);
+    expect(r.outcome).toBe("gates-passed");
+  });
 });

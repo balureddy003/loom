@@ -70,7 +70,7 @@ What happens: Loom runs plan, act, critique and improve phases, each as a separa
 - Secrets (`.env*`) cannot be read, writes to `package.json`, `.github/` and `.claude/` need a human, and the network is off.
 - Each phase is capped to what is left under the order's cost ceiling.
 
-After the critique accepts, the engine runs your check (`npm test`) itself. A failing check goes back to the next improve phase.
+Right after every act and improve phase the engine runs your check (`npm test`) itself, because the critic has no shell and cannot run tests. A failing check skips the critique and goes back to the next improve phase with its output. The critique sees the passing result and judges the code by reading it. The order is accepted only when the check passes and the critique accepts.
 
 Exit codes of `loom run`: `0` accepted (the check passed, or the critique accepted with no automated check), `1` failed, `3` stopped by design (needs a human, cost ceiling reached, or nothing actually checked the work).
 
