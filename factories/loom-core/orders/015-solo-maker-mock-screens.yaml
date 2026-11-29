@@ -1,0 +1,30 @@
+# Conforms to spec/schemas/outcome-order.schema.json. Title, dependencies, loop and actuals are in orders/ledger.yaml.
+# Packages work already drafted in chat on 2026-11-29 (two mock pages and a simulated expert panel review) so it passes through the loop and inspection.
+# Price and ceiling are placeholder budget units and estimates, not measurements. The ceiling overrides the improve-docs catalog ceiling (1.5) because the order carries two interactive pages and a review record.
+kind: OutcomeOrder
+specVersion: 0.1.0
+id: ord_000015
+factory: loom-core
+catalogItem: improve-docs
+mode: make-to-order
+outcome: "The maintainer can open two reviewed mock pages and one review record: clickable screens for the solo maker's first-value journey from landing to first accepted outcome, a later-scope platform wireframe, and a simulated expert panel review that says what was fixed and what is not. The pages say plainly that the first customer is the solo maker and that the platform wireframe and journeys B to D are later."
+acceptanceTest:
+  gates:
+    - "docs/prd/PRD-001-mock-screens.html and docs/ux-platform-wireframe.html open over localhost with no console errors, and neither has horizontal overflow at 470 px wide"
+    - "Every link between mock screens resolves, the main interactions work with real timing (an open diff panel is not wiped by the simulation), and the browser check is recorded in the plan file"
+    - "Each page shows a scope note: first customer is the solo maker, journey A is near-term, the rest is later; status chips mark every interface as built, ordered, designed, idea or example, and nothing unbuilt has a working Connect button"
+    - "The API catalog matches runtime/src/api/routes.ts for built routes, and ord_000008, ord_000007 and ord_000014 are described by their real ledger state"
+    - "docs/reviews/ux-mock-panel-review.md says the six reviewers are role-played personas, lists what was fixed and what was not, has one H1 and no empty headings, and invents no data about real products or users"
+    - "Relative links in the new files resolve (link-check) and docs-lint passes for the new Markdown file"
+    - "git diff shows no change under spec/, policy/, .github/, CODEOWNERS or .claude/settings.json, and docs/positioning.md and docs/vision.md are not edited"
+    - "The maintainer reviews the scope decision and the not-fixed list, and the PR has the filled template with a cost note"
+  buyerSignoff: true
+price: { amount: 5, currency: XXX }
+costCeiling: { amount: 4, currency: XXX }
+sla: { maxCycleHours: 48 }
+warranty: { days: 14, remedy: rework }
+billOfContext:
+  - { pack: product-context, version: 0.1.0 }
+  - { pack: engineering-conventions, version: 0.1.0 }
+  - { pack: definition-of-done, version: 0.1.0 }
+status: quoted

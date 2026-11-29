@@ -29,6 +29,35 @@ flowchart LR
   loom -.->|sync events, SSO, audit| cloud
 ```
 
+### 1.1 The four planes
+
+Loom is easier to reason about as four planes with explicit write boundaries. The contract plane says what is being bought. The control plane decides what may run. The execution plane does the work. The evidence plane proves what happened.
+
+```mermaid
+flowchart TB
+  O["Contract plane<br/>order · acceptance · price · ceiling · SLA · warranty · parties"]
+  H["Control plane<br/>scheduler · harness and policy · cost meter"]
+  A["Execution plane<br/>agents and tools, scoped task"]
+  G["Independent gate runner<br/>outside the agent's write scope"]
+  L["Evidence plane<br/>append-only events · provenance · receipt"]
+  O --> H
+  H -->|"scoped task"| A
+  A -->|"artifacts + usage"| G
+  G --> L
+  H --> L
+  L -.->|"accept / return / warrant"| O
+  classDef contract fill:#e8efff,stroke:#3b5bdb,color:#101a3a;
+  classDef control fill:#f8f9fb,stroke:#868e96,color:#1b1f24;
+  classDef execution fill:#e9f8ef,stroke:#2f9e44,color:#0b2e17;
+  classDef evidence fill:#fff4e6,stroke:#e8590c,color:#3a1c00;
+  class O contract;
+  class H,G control;
+  class A execution;
+  class L evidence;
+```
+
+The agent never writes the event log, the gate configuration, or the receipt. Those are control-plane and evidence-plane objects. That separation is what makes the factory auditable even when generation is stochastic. The operating model is developed in [Inside the Factory](whitepapers/02-inside-the-factory.html) and the experience model in [design.md](design.md).
+
 ## 2. Containers and components
 
 ```mermaid
@@ -357,6 +386,33 @@ Rules: adapters never read secrets directly (they receive scoped handles resolve
 8. Buyer signs off (or auto-accept window ends) -> `AcceptedByBuyer`; cost per accepted outcome is finalized.
 9. A defect inside warranty opens a **Return Order**; root cause updates packs, gates, or loops; the order closes at warranty end.
 
+The same flow as a sequence, with the receipt as the closing artifact:
+
+```mermaid
+sequenceDiagram
+  actor Buyer
+  participant API as Loom API / CLI
+  participant Order as Order contract
+  participant Harness as Policy & harness
+  participant Agent as Agent adapter
+  participant Gates as Independent gates
+  participant Log as Evidence log
+
+  Buyer->>API: place order (outcome, acceptance, price, ceiling)
+  API->>Order: quote and lock bill of context
+  Buyer->>API: accept quote / fund
+  API->>Harness: authorize scoped run
+  Harness->>Agent: bounded task + context slice
+  Agent-->>Harness: artifacts + usage
+  Harness->>Gates: run acceptance and contract tests
+  Gates-->>Log: gate results + artifact digests
+  Harness-->>Log: cost + provenance events
+  Log-->>API: receipt projection
+  API-->>Buyer: accept / return / warranty
+```
+
+The receipt is not a UI summary. It is the projection a buyer can verify: order version, acceptance-test hash, artifact digest, cost actuals, signer, and warranty terms.
+
 ## 9. Security and trust model
 
 - **Threat stance**: agents are untrusted code with good intentions. Loom assumes prompt injection will happen via context sources, tickets, and transcripts, and limits blast radius rather than relying on detection.
@@ -366,6 +422,34 @@ Rules: adapters never read secrets directly (they receive scoped handles resolve
 - **Untrusted context**: packs carry sensitivity labels; meetings and write-back cannot raise a pack's sensitivity or edit policy; write-back lands as a reviewable PR.
 - **Multi-tenant boundary (Loom Cloud)**: tenant id on every row and object key, enforced in a single data-access layer; per-tenant encryption keys; runners hosted per tenant in separate microVMs with no shared filesystem; audit log is append-only with retention controls. Local-only users never send data to Cloud.
 - **Plugin supply chain**: adapters and marketplace items are signed (Sigstore/cosign **(proposal)**), pinned by digest in a lockfile (`.loom/plugins.lock`), declare capabilities and hosts in a manifest, run as separate processes with only the granted capabilities, and are scanned before listing. Release packages carry provenance so buyers can verify what built their outcome.
+
+### 9.1 The verification trust boundary
+
+The generator and the verifier must not share a write boundary. Tests, gate configuration, the verifier itself, and the evidence log are read-only to the agent.
+
+```mermaid
+flowchart TB
+  Code["Agent write scope<br/>implementation files only"]
+  Frozen["Frozen at order acceptance<br/>acceptance tests · policy · gate config · CI"]
+  V["Independent verifier<br/>diff/AST · mutation · gate runner"]
+  E["Signed evidence"]
+  R["Receipt"]
+  Code -->|"artifacts"| V
+  Frozen -->|"rules and tests"| V
+  V --> E --> R
+  Code -.->|"cannot write"| Frozen
+  Code -.->|"cannot write"| V
+  classDef write fill:#e8efff,stroke:#3b5bdb,color:#101a3a;
+  classDef frozen fill:#fff4e6,stroke:#e8590c,color:#3a1c00;
+  classDef verifier fill:#e9f8ef,stroke:#2f9e44,color:#0b2e17;
+  classDef proof fill:#f8f9fb,stroke:#868e96,color:#1b1f24;
+  class Code write;
+  class Frozen frozen;
+  class V verifier;
+  class E,R proof;
+```
+
+If the agent can edit the test, the verifier, the CI workflow, the test config, the fixtures, or the policy, the gate is advisory rather than binding. The write boundary is the control; the CI check is the backstop.
 
 ## 10. Extensibility and versioning
 

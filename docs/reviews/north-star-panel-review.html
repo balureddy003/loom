@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang='en'>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>Panel review — value touchpoints for personal software</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: transparent; color: var(--foreground); font-family: var(--font-sans); line-height: 1.45; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding-bottom: 18px; }
+  .eyebrow { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted-foreground); }
+  h1 { font-size: clamp(25px, 4vw, 36px); line-height: 1.1; margin: 6px 0 10px; letter-spacing: -0.02em; }
+  .dek { font-size: 15px; color: var(--muted-foreground); max-width: 790px; margin: 0 0 8px; }
+  .thesis { margin: 18px 0 6px; padding: 14px 16px; border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 7%, transparent); font-size: 14.5px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; margin: 30px 0 10px; color: var(--muted-foreground); }
+  .panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+  .lens { border: 1px solid var(--border); border-radius: var(--radius); padding: 13px; }
+  .lens .role { font-size: 9.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); }
+  .lens h3 { margin: 2px 0 1px; font-size: 14px; }
+  .lens .frame { font-size: 10.5px; color: var(--muted-foreground); margin-bottom: 6px; }
+  .lens p { margin: 0 0 7px; font-size: 12px; }
+  .gap { font-size: 9px; text-transform: uppercase; letter-spacing: .05em; font-weight: 700; padding: 1px 6px; border-radius: 999px; }
+  .gap-high { color: var(--destructive); background: color-mix(in srgb, var(--destructive) 12%, transparent); }
+  .gap-med { color: var(--warning); background: color-mix(in srgb, var(--warning) 14%, transparent); }
+  table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  th, td { border-bottom: 1px solid var(--border); padding: 7px 6px; text-align: left; vertical-align: top; }
+  th { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted-foreground); font-weight: 600; }
+  .cov td:first-child { width: 118px; font-weight: 600; white-space: normal; }
+  .cov td:nth-child(2), .cov td:nth-child(3) { width: 62px; text-align: center; white-space: nowrap; }
+  .cov th:nth-child(2), .cov th:nth-child(3) { white-space: nowrap; }
+  .cov td:nth-child(4) { font-size: 11px; color: var(--muted-foreground); }
+  .cov .grp td { font-size: 9.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); background: color-mix(in srgb, var(--accent) 6%, transparent); padding: 5px 6px; font-weight: 600; }
+  .sym { font-weight: 700; }
+  .s-real { color: var(--success); } .s-partial { color: var(--warning); } .s-none { color: var(--muted-foreground); }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11px; color: var(--muted-foreground); margin-top: 8px; }
+  .note { font-size: 11px; color: var(--muted-foreground); margin: 6px 0 0; }
+  .shift td:first-child { width: 120px; font-weight: 600; white-space: normal; }
+  .shift td:nth-child(2) { width: 110px; font-weight: 600; }
+  .dissent { margin-top: 14px; border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
+  .dissent h3 { margin: 0 0 6px; font-size: 14px; }
+  .dissent p { margin: 0 0 5px; font-size: 12.5px; }
+  .rec { margin-top: 14px; border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 7%, transparent); border-radius: var(--radius); padding: 16px; }
+  .rec h3 { margin: 0 0 6px; font-size: 15px; }
+  .rec p { margin: 0; font-size: 13.5px; }
+  .test { margin-top: 14px; border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+  .test h3 { margin: 0 0 6px; font-size: 15px; }
+  .test ol { margin: 8px 0 8px 18px; padding: 0; font-size: 13px; }
+  .test li { margin-bottom: 4px; }
+  .test .pass { font-size: 13px; padding-top: 8px; border-top: 1px dashed var(--border); }
+  .src { margin-top: 20px; font-size: 10.5px; color: var(--muted-foreground); border-top: 1px solid var(--border); padding-top: 10px; }
+  .src a { color: var(--accent); text-decoration: none; }
+  code { font-family: var(--font-mono); font-size: .92em; }
+</style>
+</head>
+<body>
+<div class='wrap'>
+  <div class='eyebrow'>Panel review · north-star journey · 2026-11-29</div>
+  <h1>Does the map cover every value touchpoint?</h1>
+  <p class='dek'>Six research lenses reviewed the nine-stage journey against what buyers, users, auditors and economists actually need. The verdict is not a bug list: the map covers the transaction, but not the life of the software or the person who uses it.</p>
+  <div class='thesis'><b>No.</b> The map names 7 of 12 value touchpoints and the product implements 1 fully. The five it never names are the personal ones: discovery, trust, handover, value realization and exit. It starts after the buyer has done most of the work, ends at a signature, and never makes the user a party.</div>
+  <h2>The panel</h2>
+  <div class='panel'>
+    <div class='lens'><div class='role'>Buyer research</div><h3>The map starts too late</h3><div class='frame'>Jobs-to-be-done · Gartner's six buying jobs</div><p>Problem identification, solution exploration and requirements building happen before a supplier is contacted. The journey starts at the fourth job, with a warm lead that already exists.</p><span class='gap gap-high'>gap: high</span></div>
+    <div class='lens'><div class='role'>Service design</div><h3>It ends at a signature</h3><div class='frame'>Journey mapping · service blueprint</div><p>No handover, adoption, failure demand or emotional curve after accept. A ledger state is not a service moment, and a warranty is not a relationship.</p><span class='gap gap-high'>gap: high</span></div>
+    <div class='lens'><div class='role'>Enterprise procurement</div><h3>One buyer is not a committee</h3><div class='frame'>Buying group · vendor risk</div><p>Security, legal, finance and the business owner sign different things. Vendor onboarding is a gate before stage one, and consensus is a job the map does not have.</p><span class='gap gap-high'>gap: high</span></div>
+    <div class='lens'><div class='role'>AI governance</div><h3>A receipt is not an assurance file</h3><div class='frame'>NIST AI RMF · EU AI Act</div><p>No incident response, data governance, human oversight, model documentation or post-market monitoring. The receipt proves delivery, not trustworthy operation.</p><span class='gap gap-high'>gap: high</span></div>
+    <div class='lens'><div class='role'>Personal software</div><h3>The user is missing</h3><div class='frame'>Malleable software · local-first</div><p>Ownership, modification, portability and privacy are the value. The map delivers a fixed artefact to a buyer, not a tool the person can reshape and keep.</p><span class='gap gap-high'>gap: high</span></div>
+    <div class='lens'><div class='role'>Platform economics</div><h3>Accepted is not realized</h3><div class='frame'>Team Topologies · chargeback</div><p>No usage, impact or human-minute data. Cost per accepted outcome is not cost per value realized, and a chargeback is not a price.</p><span class='gap gap-med'>gap: medium</span></div>
+  </div>
+  <h2>Coverage: 12 value touchpoints</h2>
+  <table class='cov'>
+    <thead><tr><th>Touchpoint</th><th>Map</th><th>Product</th><th>Why it matters</th></tr></thead>
+    <tbody>
+      <tr class='grp'><td colspan='4'>Decide · before and around the quote</td></tr>
+      <tr><td>Problem discovery</td><td><span class='sym s-none'>○</span></td><td><span class='sym s-none'>○</span></td><td>Three of six buying jobs happen before contact.</td></tr>
+      <tr><td>Trust &amp; references</td><td><span class='sym s-none'>○</span></td><td><span class='sym s-none'>○</span></td><td>Peers, security page, insurance — trust before the quote.</td></tr>
+      <tr><td>Co-design</td><td><span class='sym s-partial'>◐</span></td><td><span class='sym s-partial'>◐</span></td><td>The user shapes the outcome; the context pack is ignored.</td></tr>
+      <tr><td>Contract &amp; ownership</td><td><span class='sym s-partial'>◐</span></td><td><span class='sym s-partial'>◐</span></td><td>Parties, IP, change control and exit are absent.</td></tr>
+      <tr class='grp'><td colspan='4'>Deliver · the transaction spine</td></tr>
+      <tr><td>Fund</td><td><span class='sym s-real'>●</span></td><td><span class='sym s-none'>○</span></td><td>Deposit, PO or chargeback absent.</td></tr>
+      <tr><td>Build</td><td><span class='sym s-real'>●</span></td><td><span class='sym s-real'>●</span></td><td>The one real stage; solo and startup only.</td></tr>
+      <tr><td>Verify</td><td><span class='sym s-real'>●</span></td><td><span class='sym s-none'>○</span></td><td>No gates, no independent evidence.</td></tr>
+      <tr><td>Handover &amp; adoption</td><td><span class='sym s-none'>○</span></td><td><span class='sym s-none'>○</span></td><td>Docs, training, integration, user acceptance.</td></tr>
+      <tr class='grp'><td colspan='4'>Realize · after the signature</td></tr>
+      <tr><td>Value realization</td><td><span class='sym s-none'>○</span></td><td><span class='sym s-none'>○</span></td><td>No usage or business impact measure.</td></tr>
+      <tr><td>Settle</td><td><span class='sym s-real'>●</span></td><td><span class='sym s-none'>○</span></td><td>No invoice, payment or margin.</td></tr>
+      <tr><td>Evolve &amp; warrant</td><td><span class='sym s-partial'>◐</span></td><td><span class='sym s-none'>○</span></td><td>Warranty ignored; no claims or change control.</td></tr>
+      <tr><td>Exit &amp; portability</td><td><span class='sym s-none'>○</span></td><td><span class='sym s-none'>○</span></td><td>Export, deletion, source escrow, ownership.</td></tr>
+    </tbody>
+  </table>
+  <div class='legend'><span><span class='sym s-real'>●</span>full</span><span><span class='sym s-partial'>◐</span>partial</span><span><span class='sym s-none'>○</span>absent</span><span>Map: 4 full · 3 partial · 5 absent</span><span>Product: 1 full · 2 partial · 9 absent</span></div>
+  <p class='note'>Map = the nine-stage journey. Product = what the merged runtime implements. Build is full only for the solo/startup lane; the enterprise lane is blocked by model, provenance and egress requirements.</p>
+  <h2>What the personal shift changes</h2>
+  <table class='shift'>
+    <thead><tr><th>From</th><th>To</th><th>What the journey must add</th></tr></thead>
+    <tbody>
+      <tr><td>Buyer only</td><td>Buyer + user</td><td>The person whose work changes must consent, co-design and accept.</td></tr>
+      <tr><td>Product</td><td>Authorship</td><td>The user can shape, modify, export and own the outcome.</td></tr>
+      <tr><td>Delivery</td><td>Stewardship</td><td>The software changes as the person and their work change.</td></tr>
+      <tr><td>Transaction</td><td>Relationship</td><td>Trust starts before the quote and survives the warranty.</td></tr>
+    </tbody>
+  </table>
+  <div class='dissent'>
+    <h3>Where the panel disagreed</h3>
+    <p><b>The platform economist:</b> five more stages is scope creep. The transaction is the wedge; prove the receipt first.</p>
+    <p><b>The personal-software researcher:</b> without ownership and adoption you are selling a bespoke artefact, not an outcome. The receipt will certify the wrong thing.</p>
+    <p><b>Synthesis:</b> add the user and the after-life to the contract now; build only the receipt and the adoption check first. The rest can stay manual.</p>
+  </div>
+  <div class='rec'>
+    <h3>The sharpest recommendation</h3>
+    <p>Make the user a party. The north star is not a paid outcome; it is a <b>personal outcome the user owns</b> — commissioned, proven, adopted and portable. Keep the order contract; add user, ownership, adoption, evolution and exit. For the enterprise, that is the product: a thousand employees commissioning personal tools under one auditable contract. The receipt becomes a living record, not a one-shot proof.</p>
+  </div>
+  <div class='test'>
+    <h3>The next test: one personal order, four checks</h3>
+    <ol>
+      <li><b>Co-design:</b> the user shapes the acceptance test, not only the buyer.</li>
+      <li><b>Adoption:</b> the user is using it a week later; usage, not signoff.</li>
+      <li><b>Ownership:</b> the user can modify and export it without the maker.</li>
+      <li><b>Commerce:</b> the buyer signs the receipt without a call.</li>
+    </ol>
+    <div class='pass'><b>Pass:</b> all four. <b>Fail:</b> if adoption or ownership fails, it is bespoke software with a warranty, not personal software. If commerce fails, the receipt is not yet the product.</div>
+  </div>
+  <div class='src'>Panel: six research lenses, not human interviews. Sources: <a href='https://emt.gartnerweb.com/ngw/globalassets/en/sales-service/documents/trends/win-more-b2b-sales-deals.pdf'>Gartner, the six B2B buying jobs</a> · <a href='https://www.inkandswitch.com/essay/malleable-software/'>Ink &amp; Switch, malleable software</a> · <a href='https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf'>NIST AI RMF 1.0</a> · <a href='https://omaship.com/'>Omaship</a> and <a href='https://github.com/bketelsen/bespoke'>Bespoke</a> as signals of personal software. The counts are from the merged runtime and the earlier probes; no real user, buyer or enterprise reviewer was interviewed.</div>
+</div>
+</body>
+</html>

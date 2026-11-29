@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loom platform wireframe: workspaces, projects, connectors, context, harness, factory twin (draft)</title>
+<meta name="description" content="A simulated, template-driven wireframe of Loom as a platform: workspaces, projects, a live factory digital twin, context graph, harness policy, connectors and customization. Mock only.">
+<style>
+:root{
+  --bg:#f5f6f9;--surface:#fff;--line:#d8dce8;--fg:#161a2b;--muted:#5a6078;
+  --thread:#4b3fe0;--thread-soft:#ecebfc;--weft:#e0573b;--ok:#17704a;--ok-soft:#e4f4ec;
+  --warn:#8a5a0a;--warn-soft:#fbf1dc;--stop:#c4302b;--stop-soft:#fbe7e6;--info:#1d6fa5;--info-soft:#e3f0f8;
+  --f-body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--f-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --pad:16px;--ctl:#7a8199;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0e1020;--surface:#171a30;--line:#2c3158;--ctl:#7a82b4;--fg:#eceefa;--muted:#9aa0c4;
+  --thread:#8e86ff;--thread-soft:#232047;--weft:#ff8062;--ok:#4fc995;--ok-soft:#10301f;
+  --warn:#e3b04f;--warn-soft:#352a10;--stop:#ff7b72;--stop-soft:#3a1816;--info:#6cc0f0;--info-soft:#10283a;}}
+body.dense{--pad:9px;font-size:14px}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--f-body);-webkit-text-size-adjust:100%}
+h1,h2,h3{line-height:1.2;margin:0 0 .4em}h1{font-size:22px}h2{font-size:17px}h3{font-size:14px}
+p{margin:.4em 0}a{color:var(--thread)}button,select,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--thread);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.mono{font-family:var(--f-mono);font-size:12.5px}.fine{font-size:12.5px;color:var(--muted)}
+.btn{display:inline-flex;gap:6px;align-items:center;justify-content:center;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:600}
+.btn.pri{background:var(--thread);border-color:var(--thread);color:#fff}.btn.danger{border-color:var(--stop);color:var(--stop)}.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.link{border:0;background:none;color:var(--thread);text-decoration:underline;font-weight:500;padding:4px}
+.btn:disabled{opacity:.45;cursor:default}
+.chip{display:inline-block;font:12px var(--f-mono);padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.chip.ok{color:var(--ok);border-color:var(--ok);background:var(--ok-soft)}.chip.warn{color:var(--warn);border-color:var(--warn);background:var(--warn-soft)}
+.chip.stop{color:var(--stop);border-color:var(--stop);background:var(--stop-soft)}.chip.info{color:var(--info);border-color:var(--info);background:var(--info-soft)}
+.example{font:11px var(--f-mono);color:var(--muted);border:1px dashed var(--line);border-radius:4px;padding:0 6px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--surface);padding:5px 11px;cursor:pointer}.seg button[aria-pressed=true]{background:var(--thread);color:#fff}
+.card{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:var(--pad)}
+.msg{border-radius:10px;padding:8px 12px;font-size:14px;border:1px solid var(--line)}
+.msg.warn{background:var(--warn-soft);border-color:var(--warn)}.msg.stop{background:var(--stop-soft);border-color:var(--stop)}.msg.info{background:var(--info-soft);border-color:var(--info)}.msg.ok{background:var(--ok-soft);border-color:var(--ok)}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}.tbl th,.tbl td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)}
+.tbl th{font:600 11px var(--f-mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.tbl th button{background:none;border:0;font:inherit;text-transform:inherit;letter-spacing:inherit;color:inherit;cursor:pointer;padding:0}
+.tbl tr[data-row]{cursor:pointer}.tbl tr[data-row]:hover{background:var(--thread-soft)}
+label.f{display:block;font-weight:600;font-size:13px;margin-top:10px}
+input[type=text],input[type=number],select,textarea{width:100%;background:var(--surface);border:1px solid var(--ctl);border-radius:8px;padding:6px 9px;margin-top:4px}
+input[type=range]{width:100%}
+.bar2{height:8px;border-radius:5px;background:var(--line);overflow:hidden}.bar2>i{display:block;height:100%;background:var(--thread);transition:width .3s}
+.bar2.ok>i{background:var(--ok)}.bar2.warn>i{background:var(--warn)}.bar2.stop>i{background:var(--stop)}
+
+/* shell */
+.top{display:flex;gap:10px;align-items:center;padding:8px 14px;background:var(--surface);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.logo{font-weight:700;font-size:17px;display:inline-flex;gap:6px;align-items:center}
+.top select{width:auto;margin:0;padding:5px 8px}
+.top .sp{flex:1}
+.banner{background:var(--warn-soft);border-bottom:1px solid var(--line);padding:6px 14px;font-size:13px}
+.crumb{padding:8px 16px;font-size:13px;color:var(--muted);display:flex;gap:6px;flex-wrap:wrap}.crumb b{color:var(--fg)}
+.layout{display:grid;grid-template-columns:200px minmax(0,1fr);gap:0;min-height:70vh}
+#rail{border-right:1px solid var(--line);background:var(--surface);padding:10px 8px;position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto}
+#rail h2{font:600 11px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:12px 6px 4px}
+#rail button{display:flex;gap:8px;width:100%;text-align:left;background:none;border:0;border-left:3px solid transparent;padding:7px 9px;cursor:pointer;border-radius:0 8px 8px 0}
+#rail button:hover{background:var(--thread-soft)}#rail button[aria-current]{border-left-color:var(--thread);background:var(--thread-soft);font-weight:600}
+#picker{display:none;width:100%}
+main{padding:14px 16px 40px;min-width:0}
+.vhead{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.vhead .sp{flex:1}.vhead .chip{white-space:normal}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.split{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px;align-items:start}
+.dash{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px}
+.wd{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:var(--pad);min-width:0;animation:in .35s ease both}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
+.kpi b{display:block;font-size:24px;letter-spacing:-.01em}.kpi span{font-size:12px;color:var(--muted)}
+svg text{font-family:var(--f-body)}
+.twin{width:100%;height:auto;display:block;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.belt{stroke:var(--line);stroke-width:14;fill:none}
+.beltdash{stroke:var(--muted);stroke-width:2;stroke-dasharray:6 10;fill:none;opacity:.5}
+.run .beltdash{animation:belt 1.2s linear infinite}
+@keyframes belt{to{stroke-dashoffset:-16}}
+.flow{stroke:var(--thread);stroke-width:1.6;stroke-dasharray:4 6;fill:none;opacity:.6}
+.run .flow{animation:belt 1.4s linear infinite}
+.ord{transition:transform .18s linear}
+.stn{cursor:pointer}.stn:focus-visible rect.sb{stroke:var(--thread);stroke-width:3}
+.ev{font:12px var(--f-mono);max-height:130px;overflow:auto;margin:0;padding:0;list-style:none}.ev li{padding:2px 0;border-bottom:1px dashed var(--line)}
+pre.code{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;overflow:auto;margin:6px 0;font:12px var(--f-mono)}
+.add{color:var(--ok)}.del{color:var(--stop)}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--fg);max-width:min(520px,94vw);width:100%;padding:14px}
+dialog::backdrop{background:rgba(10,10,30,.45)}
+.pal li{list-style:none}.pal ul{padding:0;margin:8px 0 0;max-height:300px;overflow:auto}.pal button{width:100%;text-align:left;background:none;border:0;padding:8px;border-radius:6px;cursor:pointer}.pal button:hover,.pal button:focus{background:var(--thread-soft)}
+.cell{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:4px 0;width:62px;cursor:pointer;font:600 12px var(--f-mono)}
+.cell.ALLOW{color:var(--ok);border-color:var(--ok);background:var(--ok-soft)}.cell.ASK{color:var(--warn);border-color:var(--warn);background:var(--warn-soft)}.cell.DENY{color:var(--stop);border-color:var(--stop);background:var(--stop-soft)}
+.cell[disabled]{cursor:not-allowed;opacity:.6}
+.foot{max-width:1100px;margin:0 auto 40px;padding:0 16px;font-size:13px;color:var(--muted)}.foot h2{color:var(--fg)}
+.sw{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}.sw[aria-pressed=true]{outline:3px solid var(--fg);outline-offset:1px}
+.tpl{cursor:pointer;text-align:left}.tpl[aria-pressed=true]{border-color:var(--thread);box-shadow:0 0 0 2px var(--thread-soft)}
+@media (max-width:1000px){.split{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}#rail{display:none}#picker{display:block;margin:8px 0}.dash>*{grid-column:span 12!important}}
+@media (prefers-color-scheme:dark){.btn.pri,.btn.ok,.seg button[aria-pressed=true]{color:#0e1020}}
+.skip{position:absolute;left:-999px;top:0}.skip:focus{left:8px;top:8px;background:var(--surface);padding:8px 12px;z-index:20;border:2px solid var(--thread)}
+.tw-scroll{overflow-x:auto}@media (max-width:720px){#tw{min-width:720px}}
+.tbl th button{min-height:24px;min-width:24px}
+@media (prefers-reduced-motion:reduce){.run .beltdash,.run .flow{animation:none}.ord{transition:none}.wd{animation:none}}
+</style>
+</head>
+<body>
+<a class="skip" href="#view">Skip to content</a>
+<div id="announce" class="sr" role="status"></div>
+<header class="top">
+  <span class="logo"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 4h16M2 10h16M2 16h16" stroke="var(--thread)" stroke-width="2.2" stroke-linecap="round"/><path d="M5 1v18M10 1v18M15 1v18" stroke="var(--weft)" stroke-width="2.2" stroke-linecap="round" opacity=".8"/></svg>Loom</span>
+  <label class="sr" for="ws">Workspace</label><select id="ws" title="Workspace"></select>
+  <label class="sr" for="persona">View as</label><select id="persona" title="View as a persona"></select>
+  <span class="sp"></span>
+  <button class="btn" id="gp" type="button">Pause simulation</button>
+  <span id="topcost" class="chip" title="Cost across the open orders in this simulation"></span>
+  <button class="btn" id="kbd" type="button">Search or jump <span class="mono">Ctrl/Cmd+K</span></button>
+</header>
+<div class="banner" role="note" style="background:var(--info-soft)"><b>Later, not first.</b> The first customer is the solo maker (decided in chat, 2026-11-29), whose near-term scope is the first-value journey. This platform view is design direction for after that. Do not build or test it first.</div>
+<div class="banner" role="note"><b>Simulated wireframe.</b> Orders, costs, scores and names are made up, and the animation is an illustration, not Loom running. Nothing is built unless a chip says so. Companion to <a href="prd/PRD-001-mock-screens.html">the signup-to-first-value mocks</a>, <a href="vision-visual-first.html">the vision page</a> and <a href="surfaces.md">surfaces.md</a>. Files stay the truth (<a href="adr/ADR-019-pictures-primary-files-truth.md">ADR-019</a>).</div>
+<nav class="crumb" id="crumb" aria-label="Breadcrumb"></nav>
+<div class="layout">
+  <nav id="rail" aria-label="Views"></nav>
+  <main>
+    <label class="sr" for="picker">Jump to view</label><select id="picker"></select>
+    <div id="view"></div>
+  </main>
+</div>
+
+<dialog id="pal" class="pal" aria-label="Search or jump">
+  <label class="f" for="pq">Jump to a view or action</label>
+  <input type="text" id="pq" placeholder="Type: twin, context, harness, stop the line..." autocomplete="off">
+  <ul id="pl"></ul>
+  <div class="row" style="margin-top:8px;justify-content:flex-end"><button class="btn" id="pc" type="button">Close</button></div>
+</dialog>
+
+<section class="foot">
+  <h2>What this is, and what it is not</h2>
+  <p>A design proposal for Loom as a platform, shown as one simulated app: an organisation with workspaces, projects inside them, a factory per project that renders as a digital twin, a context graph, harness policy, connectors, and a template and customization layer. One shared simulation feeds every chart, so a change in Context or Harness shows up in the Factory and Overview. It is not a measurement and no one has tested it.</p>
+  <p><b>Status of what is shown.</b> Built today: plain-file state, the spec schemas, <span class="mono">loom validate</span>, a local read-only API and a first control tower. Ordered but not built: MCP read tools, the write path and forms. Designed only: workspaces and multi-tenancy, harness editing, hosted connectors, template gallery and dashboards as templates, replay and what-if on real history. Replay and what-if need the event log and real cost and yield history, which do not exist yet.</p>
+  <p><b>Patterns borrowed, from sources read through search results only (not the full product docs):</b>
+    <a href="https://backstage.io/docs/features/software-templates">Backstage</a> (a catalog, templates that produce catalog entries, and plugins); <a href="https://grafana.com/docs/grafana/latest/administration/provisioning/">Grafana</a> (dashboards defined as version-controlled files, with variables); <a href="https://codefresh.io/docs/gitops/applications/monitor-applications/">Argo CD, as shown by Codefresh docs</a> (a resource tree with health and sync badges per node, grouping and filters); <a href="https://tulip.co/how-it-works/">Tulip</a> (a no-code builder with templates, and machine monitoring on the shop floor); <a href="https://www.salesforce.com/platform/drag-and-drop-app-builder/">Salesforce Lightning App Builder</a> (drag-and-drop pages with visibility rules by profile and device). Search summaries noted that some of these pages are marketing, so exact behaviour is unverified. Loom copies the ideas, not the products.</p>
+  <p><b>Not covered:</b> billing, SSO screens, the assurance evidence bundle, native mobile, and any real data. Fonts are system fonts and the page loads nothing external.</p>
+</section>
+
+<script>
+(function(){
+'use strict';
+var $=function(s,r){return (r||document).querySelector(s)},$$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+var esc=function(t){var d=document.createElement('div');d.textContent=String(t);return d.innerHTML};
+var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ---------- example data ---------- */
+var WS=[
+ {id:'platform',name:'Platform',profile:'Studio',stage:'In production',health:'Healthy',spend:62,trend:[3,4,4,5,6,6,7,8]},
+ {id:'consumer',name:'Consumer apps',profile:'Lite',stage:'Pilot batch',health:'Progressing',spend:38,trend:[1,2,2,3,3,4,4,5]},
+ {id:'regulated',name:'Regulated delivery',profile:'Enterprise',stage:'Commissioning',health:'Degraded',spend:81,trend:[2,2,3,5,6,7,9,9]},
+ {id:'lab',name:'Innovation lab',profile:'Lite',stage:'Designed',health:'Missing',spend:0,trend:[0,0,0,0,0,0,0,0]}];
+var PROJ=[
+ {ws:'platform',name:'billing-service',tpl:'service-factory 1.2',stage:'In production',fpy:.82,cpa:3.1,conns:3,ctx:.78,health:'Healthy',sync:'Synced'},
+ {ws:'platform',name:'web-app',tpl:'web-factory 0.9',stage:'Pilot batch',fpy:.64,cpa:4.7,conns:2,ctx:.61,health:'Progressing',sync:'Synced'},
+ {ws:'platform',name:'data-pipeline',tpl:'data-factory 0.3',stage:'Commissioning',fpy:.41,cpa:7.9,conns:1,ctx:.33,health:'Degraded',sync:'Out of sync'},
+ {ws:'consumer',name:'mobile-app',tpl:'mobile-factory 0.5',stage:'Pilot batch',fpy:.58,cpa:5.2,conns:2,ctx:.55,health:'Progressing',sync:'Synced'},
+ {ws:'consumer',name:'marketing-site',tpl:'web-factory 0.9',stage:'In production',fpy:.77,cpa:2.4,conns:2,ctx:.72,health:'Healthy',sync:'Synced'},
+ {ws:'regulated',name:'claims-engine',tpl:'service-factory 1.2',stage:'Commissioning',fpy:.36,cpa:9.4,conns:4,ctx:.48,health:'Degraded',sync:'Out of sync'}];
+var STAGES=['Designed','Commissioning','Pilot batch','In production','Maintenance','Decommissioned'];
+var GATES=['G0 Identity','G1 Environment','G2 Context','G3 Policy','G4 Economics','G5 First order','G6 Pilot batch','G7 Release'];
+var PACKS=[
+ {id:'product-context',q:.82,fresh:'fresh',tokens:1800,owner:'product',used:14,src:['Docs repo','Tracker'],to:[0,1]},
+ {id:'engineering-conventions',q:.71,fresh:'stale in 3 days',tokens:5200,owner:'platform',used:22,src:['Code repo','ADRs'],to:[1,2]},
+ {id:'definition-of-done',q:.78,fresh:'fresh',tokens:900,owner:'quality',used:19,src:['ADRs'],to:[2,3]},
+ {id:'decisions-index',q:0,fresh:'not scored',tokens:2400,owner:'architecture',used:6,src:['ADRs','Docs repo'],to:[0]},
+ {id:'glossary',q:.9,fresh:'fresh',tokens:700,owner:'product',used:9,src:['Docs repo'],to:[0,1,2]}];
+var SOURCES=['Code repo','Docs repo','ADRs','Tracker'];
+var CONNS=[
+ {id:'git',name:'Git (local files)',kind:'Source',status:'built',scopes:'plain files in the repo. Read by the API and control tower; written today by the CLI and by hand',feeds:'Context, Orders',note:'Files in git are the source of truth (ADR-2).'},
+ {id:'github',name:'GitHub App (hosted)',kind:'Source',status:'designed',scopes:'one repo: create, write files and workflows, write a secret',feeds:'Workspace, Runs',note:'ADR-018, pending spike ord_000005.'},
+ {id:'claude',name:'Claude Code',kind:'Agent runtime',status:'built',scopes:'runs the loop under the harness policy',feeds:'Stations',note:'The first tooling (D-003). Runs by convention today.'},
+ {id:'api',name:'Local API',kind:'Interface',status:'built',scopes:'ten GET routes, localhost only, read-only',feeds:'Control tower, scripts',note:'OpenAPI document included.'},
+ {id:'mcp',name:'MCP server',kind:'Interface',status:'planned',scopes:'read tools first: list orders, show order, cost, context scores',feeds:'Agents',note:'Ordered (ord_000008), not yet planned.'},
+ {id:'hooks',name:'Webhooks and events',kind:'Interface',status:'designed',scopes:'push order, cost and gate events',feeds:'Your systems',note:'Event names are proposals.'},
+ {id:'chat',name:'Slack / Teams / email',kind:'Notify',status:'designed',scopes:'send needs-you items',feeds:'People',note:'Later.'},
+ {id:'idp',name:'SSO (OIDC)',kind:'Identity',status:'designed',scopes:'sign-in and roles',feeds:'All views',note:'Enterprise requirement, not built.'},
+ {id:'tracker',name:'Jira / Linear',kind:'Source',status:'idea',scopes:'import issues as orders',feeds:'Orders',note:'Studio profile tracker adapter. No design.'},
+ {id:'wiki',name:'Notion / Confluence / Drive',kind:'Source',status:'idea',scopes:'read docs into Context Packs',feeds:'Context',note:'No design.'}];
+var TEMPLATES={
+ Factory:[['base-factory','Stations, WIP limits, default-deny harness','root',12],['service-factory','extends base-factory: adds contract tests','base-factory',5],['web-factory','extends base-factory: adds visual checks','base-factory',4],['data-factory','extends base-factory: adds data quality gate','base-factory',1]],
+ Station:[['plan','Restate the acceptance test, estimate cost','root',9],['build','Make the change on a branch','root',9],['inspect','Independent check against the test','root',9]],
+ 'Catalog item':[['write-adr','An ADR from a decision','root',6],['fix-bug-to-green-ci','A bug fixed with a passing test','root',4]],
+ Meeting:[['weekly-planning','Open orders and context, decisions, write-back','root',3]],
+ Dashboard:[['operator-home','Twin strip, needs, WIP, throughput','root',2],['leader-home','KPIs, cost against ceiling, yield','root',2]],
+ 'Policy profile':[['lite','Lowest thresholds, 1 pilot order','root',5],['studio','Adds roles and per-item ceilings','lite',2],['enterprise','Adds SSO, allowlists, assessor','studio',1]]};
+
+/* ---------- shared simulation (one core, every view reads it) ---------- */
+var STN=[{n:'Plan',lim:2,dur:2,rate:.4},{n:'Build',lim:2,dur:4,rate:1.6},{n:'Inspect',lim:2,dur:2,rate:.5},{n:'Package',lim:2,dur:1,rate:.2},{n:'Release',lim:1,dur:1,rate:.1}];
+var P={ctx:.6,strict:1,model:'frontier',arrive:1.2,ceil:9,totalLim:6};
+var VIEW={persona:'operator',accent:'',dense:false,labels:{},widgets:[],fields:[{name:'Customer ticket',type:'text'}],plugins:{forecast:false}};
+var PRESET={maker:['needs','kpis','cost','wip'],operator:['twinstrip','needs','wip','throughput','cost'],leader:['kpis','needs','cost','yield','throughput'],assurance:['provenance','needs','yield','kpis']};
+var ALTLABELS={Plan:'Design',Build:'Assemble',Inspect:'QA',Package:'Pack',Release:'Ship'};
+function nm(i){var n=STN[i].n;return VIEW.labels[n]||n;}
+var seed=7;function rnd(){seed|=0;seed=seed+0x6D2B79F5|0;var t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}
+var SIM;
+function resetSim(){seed=7;SIM={t:0,next:0.3,id:0,orders:[],acc:0,accCost:0,cycle:[],events:[],hist:[],stopped:false,stoppedH:0,why:'',stnStop:[0,0,0,0,0],pass:[0,0,0,0,0],tot:[0,0,0,0,0],stCost:[0,0,0,0,0],cost:0,held:0,playing:!reduce,replay:-1,sel:-1};}
+function ev(t){SIM.events.unshift('t+'+SIM.t.toFixed(1)+'h  '+t);if(SIM.events.length>40)SIM.events.pop();if(/ceiling|stopped|resumed|raised/.test(t)){var a=document.getElementById('announce');if(a)a.textContent=t;}}
+function setH(el,h){if(el.__h!==h){el.__h=h;el.innerHTML=h;}}
+function mult(){return P.model==='frontier'?1:.62;}
+function passP(){var p=.4+.5*P.ctx-.06*P.strict+(P.model==='frontier'?.05:-.05);return Math.max(.1,Math.min(.97,p));}
+function cap(s){var n=0;SIM.orders.forEach(function(o){if(o.st===s&&o.ph==='work')n++;});return n;}
+function step(dt){
+  SIM.t+=dt;if(SIM.stopped)SIM.stoppedH=(SIM.stoppedH||0)+dt;
+  if(SIM.t>=SIM.next&&SIM.orders.length<P.totalLim){SIM.id++;SIM.orders.push({id:SIM.id,st:0,ph:'queue',prog:0,cost:0,ceil:P.ceil,rw:0,held:false,born:SIM.t});SIM.next=SIM.t+P.arrive*(.7+rnd()*.6);ev('ord_'+SIM.id+' arrives');}
+  if(SIM.stopped)return;
+  SIM.orders.forEach(function(o){
+    if(o.held)return;
+    if(o.ph==='queue'&&!SIM.stnStop[o.st]&&cap(o.st)<STN[o.st].lim){o.ph='work';o.prog=0;}
+    if(o.ph==='work'&&!SIM.stnStop[o.st]){var r=STN[o.st].rate*(o.st===1||o.st===0?mult():1);o.prog+=dt/STN[o.st].dur;o.cost+=r*dt;SIM.cost+=r*dt;SIM.stCost[o.st]+=r*dt;
+      if(o.cost>o.ceil){o.held=true;SIM.held++;ev('ord_'+o.id+' reached its ceiling, needs a human');return;}
+      if(o.prog>=1){o.ph='out';}}
+    if(o.ph==='out'){
+      if(o.st===2){SIM.tot[2]++;if(rnd()<passP()){SIM.pass[2]++;o.st=3;o.ph='queue';ev('ord_'+o.id+' passed '+nm(2));}else{o.st=1;o.ph='queue';o.rw++;ev('ord_'+o.id+' failed '+nm(2)+', rework');}}
+      else if(o.st===4){o.done=true;SIM.acc++;SIM.accCost+=o.cost;SIM.cycle.push(SIM.t-o.born);ev('ord_'+o.id+' accepted, cost '+o.cost.toFixed(1));}
+      else{o.st++;o.ph='queue';}}
+  });
+  SIM.orders=SIM.orders.filter(function(o){return !o.done;});
+  if(Math.floor(SIM.t*2)>SIM.hist.length-1+0&&SIM.hist.length<600&&SIM.t>=SIM.hist.length*.5){
+    SIM.hist.push({t:SIM.t,cost:SIM.cost,acc:SIM.acc,orders:JSON.parse(JSON.stringify(SIM.orders)),stop:SIM.stopped});}
+}
+function fpy(){return SIM.tot[2]?SIM.pass[2]/SIM.tot[2]:null;}
+function cpa(){return SIM.acc?SIM.accCost/SIM.acc:null;}
+function p50(){if(!SIM.cycle.length)return null;var a=SIM.cycle.slice().sort(function(x,y){return x-y});return a[Math.floor(a.length/2)];}
+function fmt(v,d,s){return v==null?'n/a':v.toFixed(d)+(s||'');}
+
+/* ---------- tiny SVG charts ---------- */
+var NS='http://www.w3.org/2000/svg';
+function mk(tag,at,par){var e=document.createElementNS(NS,tag);for(var k in at)e.setAttribute(k,at[k]);if(par)par.appendChild(e);return e;}
+function lineChart(svg,series,o){svg.innerHTML='';var W=o.w||320,H=o.h||140,L=34,B=20,T=8,R=8;svg.setAttribute('viewBox','0 0 '+W+' '+H);
+  var xmax=Math.max(o.xmin||1,o.xmax||1),ymax=Math.max(o.ymin||1,o.ymax||1);
+  [0,.5,1].forEach(function(f){var y=T+(H-T-B)*(1-f);mk('line',{x1:L,x2:W-R,y1:y,y2:y,stroke:'var(--line)'},svg);var t=mk('text',{x:L-4,y:y+4,'text-anchor':'end','font-size':10,fill:'var(--muted)'},svg);t.textContent=(ymax*f).toFixed(ymax<2?1:0);});
+  (o.h_||[]).forEach(function(h){var y=T+(H-T-B)*(1-Math.min(1,h.y/ymax));mk('line',{x1:L,x2:W-R,y1:y,y2:y,stroke:'var(--stop)','stroke-dasharray':'4 3'},svg);var t=mk('text',{x:L+4,y:y-3,'text-anchor':'start','font-size':10,fill:'var(--stop)'},svg);t.textContent=h.label;});
+  series.forEach(function(s){if(!s.pts.length)return;var d=s.pts.map(function(p,i){return (i?'L':'M')+(L+(W-L-R)*p[0]/xmax).toFixed(1)+' '+(T+(H-T-B)*(1-Math.min(1,p[1]/ymax))).toFixed(1);}).join(' ');mk('path',{d:d,fill:'none',stroke:s.c||'var(--thread)','stroke-width':2,'stroke-dasharray':s.dash||''},svg);});
+  var t=mk('text',{x:L,y:H-4,'font-size':10,fill:'var(--muted)'},svg);t.textContent=o.xl||'hours';svg.setAttribute('aria-label','Line chart, latest value '+(series[0]&&series[0].pts.length?series[0].pts[series[0].pts.length-1][1].toFixed(1):'none')+(o.h_&&o.h_[0]?' against '+o.h_[0].label+' '+o.h_[0].y.toFixed(0):''));}
+function barChart(svg,data,o){svg.innerHTML='';var W=o.w||320,H=o.h||140,L=8,B=22,T=8,n=data.length,bw=(W-L*2)/n;svg.setAttribute('viewBox','0 0 '+W+' '+H);var m=Math.max(o.max||1,.0001);
+  data.forEach(function(d,i){var h=(H-T-B)*Math.min(1,d.v/m),x=L+i*bw+bw*.18;mk('rect',{x:x,y:H-B-h,width:bw*.64,height:Math.max(1,h),rx:3,fill:d.c||'var(--thread)'},svg);
+   var t=mk('text',{x:x+bw*.32,y:H-8,'text-anchor':'middle','font-size':10,fill:'var(--muted)'},svg);t.textContent=d.l;
+   var v=mk('text',{x:x+bw*.32,y:H-B-h-3,'text-anchor':'middle','font-size':10,fill:'var(--fg)'},svg);v.textContent=d.t;});svg.setAttribute('aria-label','Bar chart: '+data.map(function(d){return d.l+' '+(d.t||d.v)}).join(', '));}
+function spark(pts,w,h,c){w=w||80;h=h||22;var m=Math.max.apply(null,pts.concat([1])),d=pts.map(function(v,i){return (i?'L':'M')+(i*(w-2)/(pts.length-1)+1).toFixed(1)+' '+(h-2-(h-4)*v/m).toFixed(1);}).join(' ');
+  return '<svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" aria-hidden="true"><path d="'+d+'" fill="none" stroke="'+(c||'var(--thread)')+'" stroke-width="1.8"/></svg>';}
+
+/* ---------- widgets (a template = list of widget ids) ---------- */
+var LIVE=[];
+var WREG={
+ kpis:{t:'Key numbers',span:12,mount:function(b){b.innerHTML='<div class="kpis"><div class="kpi"><b data-k="acc">0</b><span>accepted outcomes</span></div><div class="kpi"><b data-k="fpy">n/a</b><span>pass rate at Inspect (per attempt)</span></div><div class="kpi"><b data-k="cpa">n/a</b><span>cost per accepted</span></div><div class="kpi"><b data-k="cyc">n/a</b><span>lead time p50 (h)</span></div></div><p class="fine">Example, from the shared simulation.</p>';
+   return function(){$('[data-k=acc]',b).textContent=SIM.acc;$('[data-k=fpy]',b).textContent=fpy()==null?'n/a':Math.round(fpy()*100)+'%';$('[data-k=cpa]',b).textContent=fmt(cpa(),1);$('[data-k=cyc]',b).textContent=fmt(p50(),1);};}},
+ cost:{t:'Cost against ceiling',span:6,mount:function(b){b.innerHTML='<svg role="img" aria-label="Line chart of cumulative cost over simulated hours against the total ceiling" style="width:100%"></svg><p class="fine">Cumulative cost (placeholder units). Dashed line is the sum of open order ceilings.</p>';var s=$('svg',b);
+   return function(){var pts=SIM.hist.map(function(h){return [h.t,h.cost];});var xm=Math.max(12,SIM.t);var ym=Math.max(P.ceil*P.totalLim/2,SIM.cost*1.2);lineChart(s,[{pts:pts}],{xmax:xm,ymax:ym,h_:[{y:P.ceil*Math.max(1,SIM.orders.length),label:'ceilings'}]});};}},
+ throughput:{t:'Accepted per 4 hours',span:6,mount:function(b){b.innerHTML='<svg role="img" aria-label="Bar chart of outcomes accepted in each four-hour window" style="width:100%"></svg><p class="fine">Throughput, not productivity: it only counts accepted work.</p>';var s=$('svg',b);
+   return function(){var bins=[0,0,0,0,0,0];SIM.hist.forEach(function(h,i){var k=Math.min(5,Math.floor(h.t/4));bins[k]=Math.max(bins[k],h.acc);});var d=[];var prev=0;for(var i=0;i<6;i++){var v=bins[i]>=prev?bins[i]-prev:0;if(bins[i])prev=bins[i];d.push({l:i*4+'h',v:v,t:v||'',c:'var(--ok)'});}barChart(s,d,{max:Math.max(3,Math.max.apply(null,d.map(function(x){return x.v}))+1)});};}},
+ yield:{t:'Pass rate by project',span:6,mount:function(b){b.innerHTML='<svg role="img" aria-label="Bar chart of pass rate for each project in the workspace" style="width:100%"></svg><p class="fine">Example data for other projects. The first bar is the live simulation.</p>';var s=$('svg',b);
+   return function(){var d=[{l:'live',v:fpy()||0,t:fpy()==null?'':Math.round(fpy()*100)+'%',c:'var(--thread)'}];PROJ.slice(0,4).forEach(function(p){d.push({l:p.name.slice(0,6),v:p.fpy,t:Math.round(p.fpy*100)+'%',c:p.fpy<.5?'var(--stop)':p.fpy<.7?'var(--warn)':'var(--ok)'});});barChart(s,d,{max:1});};}},
+ wip:{t:'Work in progress against limits',span:6,mount:function(b){b.innerHTML='<div data-w></div><p class="fine">Limits are example values.</p>';var w=$('[data-w]',b);
+   return function(){setH(w,STN.map(function(st,i){var n=SIM.orders.filter(function(o){return o.st===i&&o.ph==='work'}).length,q=SIM.orders.filter(function(o){return o.st===i&&o.ph==='queue'}).length;return '<div class="row" style="justify-content:space-between"><span>'+esc(nm(i))+'</span><span class="mono">'+n+'/'+st.lim+(q?' · queue '+q:'')+'</span></div><div class="bar2 '+(n>=st.lim&&q>0?'warn':'ok')+'"><i style="width:'+Math.round(n/st.lim*100)+'%"></i></div>';}).join(''));};}},
+ needs:{t:'Needs a human',span:6,mount:function(b){b.innerHTML='<ul class="ev" data-n style="max-height:none"></ul>';var u=$('[data-n]',b);
+   return function(){var items=[];SIM.orders.forEach(function(o){if(o.held)items.push('<li><span class="chip stop">ceiling</span> ord_'+o.id+' stopped at '+o.cost.toFixed(1)+' of '+o.ceil+' <button class="btn link" data-act="raise" data-o="'+o.id+'">Review</button></li>');else if(o.rw>=2)items.push('<li><span class="chip warn">rework x'+o.rw+'</span> ord_'+o.id+' keeps failing '+esc(nm(2))+'</li>');});
+     if(SIM.stopped)items.push('<li><span class="chip stop">line stopped</span> '+esc(SIM.why||'no reason')+'</li>');PACKS.forEach(function(p){if(p.fresh.indexOf('stale')>=0||p.q===0)items.push('<li><span class="chip warn">context</span> '+esc(p.id)+' is '+esc(p.fresh)+'</li>');});
+     setH(u,items.join('')||'<li>Nothing needs you.</li>');};}},
+ twinstrip:{t:'Factory line',span:12,mount:function(b){b.innerHTML='<div data-s style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"></div><p class="fine">Compact view. Open the Factory for the full twin.</p>';var s=$('[data-s]',b);
+   return function(){setH(s,STN.map(function(st,i){var n=SIM.orders.filter(function(o){return o.st===i}).length;var cls=SIM.stopped||SIM.stnStop[i]?'stop':n>st.lim?'warn':'ok';return '<span class="chip '+cls+'" style="padding:6px 12px">'+esc(nm(i))+' · '+n+'</span>'+(i<4?'<span aria-hidden="true">&rarr;</span>':'');}).join(''));};}},
+ provenance:{t:'Assurance',span:6,mount:function(b){b.innerHTML='<dl style="display:grid;grid-template-columns:1fr auto;gap:6px;margin:0"><dt>Gates passed (of 8)</dt><dd class="mono" style="margin:0">5</dd><dt>Waivers in force</dt><dd class="mono" style="margin:0">0</dd><dt>Blocked bypass attempts</dt><dd class="mono" style="margin:0">0</dd><dt>Accepted with independent inspector</dt><dd class="mono" style="margin:0" data-i>0</dd></dl><p class="fine">Example data. Evidence bundle not designed here.</p>';
+   return function(){$('[data-i]',b).textContent=SIM.acc;};}},
+ forecast:{t:'Cost forecast (plugin)',span:6,mount:function(b){b.innerHTML='<p>Projected cost of the open orders: <b data-f>0</b> units.</p><p class="fine">A UI plugin contributed by a team (ring 4). Example.</p>';
+   return function(){var f=SIM.cost+SIM.orders.reduce(function(a,o){return a+Math.max(0,(1-o.prog)*STN[o.st].rate*STN[o.st].dur);},0);$('[data-f]',b).textContent=f.toFixed(1);};}}};
+function widgetList(){var l=VIEW.widgets.slice();if(VIEW.plugins.forecast&&l.indexOf('forecast')<0)l.push('forecast');if(!VIEW.plugins.forecast)l=l.filter(function(x){return x!=='forecast'});return l;}
+function mountDash(host,list){host.className='dash';host.innerHTML='';list.forEach(function(id){var w=WREG[id];if(!w)return;var sec=document.createElement('section');sec.className='wd';sec.style.gridColumn='span '+w.span;sec.innerHTML='<h3>'+esc(w.t)+'</h3><div></div>';host.appendChild(sec);var u=w.mount($('div',sec));if(u){LIVE.push(u);u();}});}
+
+/* ---------- views ---------- */
+var VIEWS=[['workspaces','Workspaces'],['projects','Projects'],['overview','Overview'],['factory','Factory twin'],['context','Context'],['harness','Harness'],['connectors','Connectors'],['templates','Templates and customize']];
+var cur='factory',curWs='platform',curProj='billing-service';
+var view=$('#view');
+function head(t,sub,extra){return '<div class="vhead"><div><h1>'+esc(t)+'</h1><p class="fine" style="margin:0">'+sub+'</p></div><span class="sp"></span>'+(extra||'')+'</div>';}
+function st(k){var m={built:['ok','built'],planned:['info','ordered, not built'],designed:['warn','designed, not built'],idea:['','idea only']};var x=m[k];return '<span class="chip '+x[0]+'">'+x[1]+'</span>';}
+function hb(h){var c={Healthy:'ok',Progressing:'info',Degraded:'stop',Missing:'',Suspended:'warn',Unknown:''}[h]||'';return '<span class="chip '+c+'">'+esc(h)+'</span>';}
+function ex(){return '<span class="example">example data</span>';}
+
+var R={};
+R.workspaces=function(){
+  view.innerHTML=head('Workspaces',ex()+' A workspace is a tenant and policy boundary. Each holds projects and has its own profile.','<button class="btn pri" id="nw" type="button">New workspace from a template</button>')+
+  '<div class="grid2">'+WS.map(function(w){var np=PROJ.filter(function(p){return p.ws===w.id}).length;
+    return '<button class="card tpl" data-ws="'+w.id+'" style="text-align:left" aria-label="Open workspace '+esc(w.name)+'"><div class="row" style="justify-content:space-between"><b>'+esc(w.name)+'</b>'+hb(w.health)+'</div><div class="row" style="margin:6px 0"><span class="chip">'+w.profile+'</span><span class="chip">'+w.stage+'</span><span class="chip">'+np+' projects</span></div>'+spark(w.trend,200,30)+'<div class="fine">Spend '+w.spend+'% of budget</div><div class="bar2 '+(w.spend>80?'stop':w.spend>60?'warn':'ok')+'"><i style="width:'+w.spend+'%"></i></div></button>';}).join('')+'</div>'+
+  '<div class="card" style="margin-top:12px"><b>Data model</b><p class="fine">Organisation, then workspace (tenant, policy profile, budget), then project (one product or system with connected repos), then a factory per project built from a Factory Template, then stations, orders and context. Reserved in the contract; built with the hosted tier. '+st('designed')+'</p></div>';
+  $$('[data-ws]',view).forEach(function(b){b.onclick=function(){setWs(b.getAttribute('data-ws'));go('projects');};});
+  $('#nw').onclick=function(){go('templates');};};
+R.projects=function(){var rows=PROJ.filter(function(p){return p.ws===curWs});var key='name',dir=1;
+  function table(){rows.sort(function(a,b){return (a[key]>b[key]?1:a[key]<b[key]?-1:0)*dir;});
+    var w=WS.filter(function(x){return x.id===curWs})[0];
+    $('#pt').innerHTML=rows.length?'<table class="tbl"><thead><tr>'+[['name','Project'],['tpl','Factory template'],['stage','Lifecycle'],['fpy','Yield'],['cpa','Cost / accepted'],['ctx','Context'],['health','Health'],['sync','Files vs runtime']].map(function(c){return '<th scope="col"'+(key===c[0]?' aria-sort="'+(dir>0?'ascending':'descending')+'"':'')+'><button type="button" data-sort="'+c[0]+'">'+c[1]+(key===c[0]?(dir>0?' ▲':' ▼'):'')+'</button></th>';}).join('')+'</tr></thead><tbody>'+rows.map(function(p){return '<tr data-row="'+p.name+'" tabindex="0"><td><b>'+esc(p.name)+'</b></td><td class="mono">'+esc(p.tpl)+'</td><td><span class="chip">'+p.stage+'</span></td><td>'+Math.round(p.fpy*100)+'%</td><td class="mono">'+p.cpa.toFixed(1)+'</td><td>'+p.ctx.toFixed(2)+'</td><td>'+hb(p.health)+'</td><td><span class="chip '+(p.sync==='Synced'?'ok':'warn')+'">'+p.sync+'</span></td></tr>';}).join('')+'</tbody></table>':'<div class="card" style="text-align:center"><b>No projects in '+esc(w.name)+' yet</b><p class="fine">A project connects a repo to a Factory Template. Start from a template and Loom commissions the factory.</p><button class="btn pri" id="np" type="button">Create a project from a template</button></div>';
+    $$('[data-sort]',view).forEach(function(b){b.onclick=function(){var k=b.getAttribute('data-sort');if(k===key)dir=-dir;else{key=k;dir=1;}table();};});
+    $$('[data-row]',view).forEach(function(r){var f=function(){curProj=r.getAttribute('data-row');go('factory');};r.onclick=f;r.onkeydown=function(e){if(e.key==='Enter')f();};});
+    var np=$('#np');if(np)np.onclick=function(){go('templates');};}
+  view.innerHTML=head('Projects',ex()+' Projects in '+esc(WS.filter(function(x){return x.id===curWs})[0].name)+'. "Files vs runtime" says whether the running twin matches the files in git, as a sync badge does in Argo CD.','<button class="btn" id="np2" type="button">New project</button>')+'<div class="card" id="pt" style="overflow:auto"></div>';table();$('#np2').onclick=function(){go('templates');};};
+R.overview=function(){
+  view.innerHTML=head('Overview',esc(VIEW.persona)+' view. Built from a template: a list of widgets saved as a file.','<button class="btn" id="cz" type="button">Customize this view</button>')+'<div id="dash"></div>';
+  mountDash($('#dash'),widgetList());$('#cz').onclick=function(){go('templates');};};
+R.factory=function(){lastSig='';
+  var sel=SIM.sel;
+  view.innerHTML=head('Factory twin: '+curProj,ex()+' A simulated mirror of the line, with replay and what-if. '+st('designed')+' Mirror, replay and what-if need the runtime and event log.',
+    '<span class="seg" role="group" aria-label="Mode"><button type="button" data-m="live" aria-pressed="true">Live</button><button type="button" data-m="replay" aria-pressed="false">Replay</button><button type="button" data-m="whatif" aria-pressed="false">What-if</button></span>')+
+  '<div class="card" style="margin-bottom:10px;padding:8px 12px"><div class="row" id="life"></div><div class="row" style="margin-top:6px" id="gates"></div></div>'+
+  '<div class="split"><div><div class="row" style="margin-bottom:8px"><button class="btn pri" id="pp" type="button"></button><label class="fine" for="sp">Speed</label><select id="sp" style="width:auto"><option value="1">1x</option><option value="2" selected>2x</option><option value="4">4x</option></select><button class="btn danger" id="stp" type="button">Stop the line</button><button class="btn" id="rst" type="button">Reset</button><span class="chip" id="clk"></span></div>'+
+  '<div id="stopf" class="msg stop" hidden style="margin-bottom:8px"><label class="f" for="why" style="margin-top:0">Reason (required)</label><input type="text" id="why"><div class="row" style="margin-top:6px"><button class="btn danger" id="cf" type="button">Stop now</button><button class="btn link" id="cn" type="button">Cancel</button></div><span class="fine" id="wm" role="status"></span></div>'+
+  '<div id="rp" hidden class="card" style="margin-bottom:8px"><label class="f" for="rs" style="margin-top:0">Time travel (the event log would make this real)</label><input type="range" id="rs" min="0" max="0" value="0"><span class="fine" id="rl"></span></div>'+
+  '<div id="wf" hidden class="card" style="margin-bottom:8px"><b>What if</b> <span class="fine">Changes the shared simulation, so Context and Harness show it too.</span><div class="grid2"><div><label class="f" for="wm1">Model tier</label><select id="wm1"><option value="frontier">Frontier (costly, higher yield)</option><option value="efficient">Efficient (cheaper, lower yield)</option></select></div><div><label class="f" for="wc">Context quality: <span id="wcv"></span></label><input type="range" id="wc" min="0.2" max="1" step="0.05"></div><div><label class="f" for="wi">Inspector strictness</label><select id="wi"><option value="0">Lenient</option><option value="1">Standard</option><option value="2">Strict</option></select></div><div><label class="f" for="wa">New order every (h)</label><select id="wa"><option value="0.6">0.6</option><option value="1.2">1.2</option><option value="2.4">2.4</option></select></div></div></div>'+
+  '<div class="tw-scroll" tabindex="0" role="region" aria-label="Factory line diagram, scrolls sideways on small screens"><svg id="tw" class="twin" viewBox="0 0 1000 400" role="group" aria-label="Factory line: five stations with orders moving left to right"></svg></div></div>'+
+  '<aside class="card" id="insp" aria-label="Station inspector"><div id="ii"></div><div id="df"></div></aside></div>'+
+  '<div class="grid2" style="margin-top:12px"><div class="wd"><h3>Cost against ceiling</h3><div id="c1"></div></div><div class="wd"><h3>Cost by station</h3><div id="c2"></div></div></div>'+
+  '<div class="card" style="margin-top:12px"><b>Events</b><ul class="ev" id="evl"></ul></div>';
+  buildTwin();bindFactory();updateFactory();};
+var tw;
+var SX=[170,350,530,710,880],LY=215;
+function buildTwin(){tw=$('#tw');tw.innerHTML='';var g=function(t,a,p){return mk(t,a,p||tw);};
+  g('rect',{x:80,y:96,width:880,height:230,rx:14,fill:'none',stroke:'var(--info)','stroke-dasharray':'6 5'});
+  var t=g('text',{x:92,y:116,'font-size':12,fill:'var(--info)'});t.textContent='Harness policy: default-deny. Only listed actions are allowed.';
+  g('rect',{x:80,y:12,width:880,height:62,rx:12,fill:'var(--thread-soft)',stroke:'var(--line)'});t=g('text',{x:92,y:32,'font-size':12,fill:'var(--thread)'});t.textContent='Context layer: Context Packs feed each station';
+  PACKS.forEach(function(p,i){var x=96+i*172;g('rect',{x:x,y:40,width:160,height:26,rx:8,fill:'var(--surface)',stroke:p.fresh.indexOf('fresh')===0?'var(--ok)':'var(--warn)'});var tt=g('text',{x:x+80,y:57,'text-anchor':'middle','font-size':11,fill:'var(--fg)'});tt.textContent=p.id.slice(0,22);});
+  SX.forEach(function(x,i){g('path',{d:'M'+x+' 74 L'+x+' 168',class:'flow'});});
+  g('path',{d:'M20 '+LY+' L'+(SX[4]+80)+' '+LY,class:'belt'});g('path',{d:'M20 '+LY+' L'+(SX[4]+80)+' '+LY,class:'beltdash'});
+  t=g('text',{x:10,y:LY-26,'font-size':11,fill:'var(--muted)'});t.textContent='Intake';t=g('text',{x:10,y:LY+34,'font-size':10,fill:'var(--muted)'});t.textContent='repo, tracker';
+  g('path',{d:'M'+SX[2]+' 268 Q'+((SX[1]+SX[2])/2)+' 330 '+SX[1]+' 268',fill:'none',stroke:'var(--weft)','stroke-width':2,'stroke-dasharray':'5 4','marker-end':'url(#ar)'});
+  var df=g('defs',{});var mkr=g('marker',{id:'ar',viewBox:'0 0 8 8',refX:6,refY:4,markerWidth:7,markerHeight:7,orient:'auto'},df);g('path',{d:'M0 0 L8 4 L0 8z',fill:'var(--weft)'},mkr);
+  t=g('text',{x:(SX[1]+SX[2])/2,y:322,'text-anchor':'middle','font-size':11,fill:'var(--weft)'});t.textContent='rework';
+  SX.forEach(function(x,i){var gr=g('g',{class:'stn',tabindex:0,role:'button','aria-label':STN[i].n+' station','data-i':i});g('rect',{x:x-56,y:LY-52,width:112,height:104,rx:12,fill:'var(--surface)',stroke:'var(--line)','stroke-width':2,class:'sb'},gr);
+    var a=g('text',{x:x,y:LY-30,'text-anchor':'middle','font-size':14,'font-weight':700,fill:'var(--fg)','data-nm':i},gr);a.textContent=nm(i);
+    g('circle',{cx:x+44,cy:LY-38,r:6,fill:'var(--ok)','data-lamp':i},gr);g('text',{x:x,y:LY+40,'text-anchor':'middle','font-size':11,fill:'var(--muted)','data-wip':i},gr);});
+  g('rect',{x:928,y:150,width:64,height:130,rx:10,fill:'var(--ok-soft)',stroke:'var(--ok)'});t=g('text',{x:960,y:172,'text-anchor':'middle','font-size':11,fill:'var(--ok)'});t.textContent='Accepted';t=g('text',{x:960,y:222,'text-anchor':'middle','font-size':26,'font-weight':700,fill:'var(--ok)','data-acc':1});t.textContent='0';
+  g('rect',{x:80,y:340,width:200,height:44,rx:10,fill:'var(--stop-soft)',stroke:'var(--stop)'});t=g('text',{x:92,y:358,'font-size':11,fill:'var(--stop)'});t.textContent='Held: needs a human';t=g('text',{x:92,y:376,'font-size':12,fill:'var(--stop)','data-held':1});t.textContent='0 orders';
+  g('g',{id:'ords'});
+  $$('.stn',tw).forEach(function(n){var f=function(){SIM.sel=+n.getAttribute('data-i');updateFactory();};n.onclick=f;n.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();f();}};});}
+function drawOrders(orders){var layer=$('#ords',tw);var seen={};var slotQ={},slotW={};
+  orders.forEach(function(o){var x,y=LY,i=o.st,sx=SX[i];
+    if(o.held){x=100+(seen.heldn||0)*26;y=362;seen.heldn=(seen.heldn||0)+1;}
+    else if(o.ph==='work'){x=sx+(o.prog-.5)*70;y=LY-4+((slotW[i]=(slotW[i]||0)+1)-1)*0;}
+    else if(o.ph==='queue'){var k=(slotQ[i]=(slotQ[i]||0)+1)-1;x=sx-78-k*20;}
+    else{x=sx+78;}
+    var gEl=$('[data-o="'+o.id+'"]',layer);if(!gEl){gEl=mk('g',{'data-o':o.id,class:'ord'},layer);mk('circle',{r:10},gEl);var tx=mk('text',{'text-anchor':'middle',y:4,'font-size':10,fill:'#fff'},gEl);tx.textContent=o.id;gEl.style.transform='translate('+x+'px,'+y+'px)';}
+    gEl.style.transform='translate('+x+'px,'+y+'px)';var c=$('circle',gEl);c.setAttribute('fill',o.held?'var(--stop)':o.rw?'var(--weft)':o.ph==='queue'?'var(--muted)':'var(--thread)');seen[o.id]=1;});
+  $$('[data-o]',layer).forEach(function(e){if(!seen[e.getAttribute('data-o')])e.remove();});}
+function updateFactory(){
+  if(cur!=='factory')return;
+  var rep=SIM.replay>=0&&SIM.hist[SIM.replay];var orders=rep?SIM.hist[SIM.replay].orders:SIM.orders;
+  var run=SIM.playing&&!SIM.stopped&&!rep;tw.setAttribute('class','twin'+(run?' run':''));
+  drawOrders(orders);
+  STN.forEach(function(s,i){var n=orders.filter(function(o){return o.st===i&&o.ph==='work'}).length;var lamp=$('[data-lamp="'+i+'"]',tw);var stopped=SIM.stopped||SIM.stnStop[i];var q=orders.filter(function(o){return o.st===i&&o.ph==='queue'}).length;lamp.setAttribute('fill',stopped?'var(--stop)':(n>=s.lim&&q>0)?'var(--warn)':'var(--ok)');$$('.stn',tw)[i].setAttribute('aria-label',nm(i)+' station, WIP '+n+' of '+s.lim+', queue '+q+', '+(stopped?'stopped':(n>=s.lim&&q>0)?'full with a queue building':'running')+(SIM.sel===i?', selected':''));
+    $('[data-wip="'+i+'"]',tw).textContent='WIP '+n+'/'+s.lim;$('[data-nm="'+i+'"]',tw).textContent=nm(i);$$('.stn',tw)[i].querySelector('rect.sb').setAttribute('stroke',SIM.sel===i?'var(--thread)':'var(--line)');});
+  $('[data-acc]',tw).textContent=rep?SIM.hist[SIM.replay].acc:SIM.acc;$('[data-held]',tw).textContent=orders.filter(function(o){return o.held}).length+' orders';
+  $('#clk').textContent='t+'+(rep?SIM.hist[SIM.replay].t:SIM.t).toFixed(1)+'h'+(rep?' (replay)':'')+(SIM.stoppedH?' · stopped '+SIM.stoppedH.toFixed(1)+'h':'');
+  $('#pp').textContent=SIM.playing?'Pause':'Play';
+  $('#life').innerHTML='<b class="fine" style="margin-right:4px">Lifecycle (illustrative)</b>'+STAGES.map(function(s,i){return '<span class="chip '+(i===1?'info':i<1?'ok':'')+'">'+(i<1?'&#10003; ':'')+s+'</span>';}).join('<span aria-hidden="true">&rarr;</span>');
+  $('#gates').innerHTML='<b class="fine" style="margin-right:4px">Onboarding gates (illustrative)</b>'+GATES.map(function(g,i){return '<span class="chip '+(i<5?'ok':'')+'">'+(i<5?'&#10003; ':'')+g+'</span>';}).join('');
+  var mx=Math.max.apply(null,SIM.stCost.concat([1]));var yc=SIM.stCost.map(function(v,i){return {l:nm(i).slice(0,7),v:v,t:v?v.toFixed(1):'',c:i===1?'var(--weft)':'var(--thread)'};});
+  var c2=$('#c2');if(!c2.firstChild)c2.innerHTML='<svg role="img" aria-label="Bar chart of cumulative cost at each station" style="width:100%"></svg><p class="fine">Cumulative cost per station (placeholder units). Build usually dominates; inspect pass rate is a key number on the Overview.</p>';barChart($('svg',c2),yc,{max:mx*1.15});
+  var c1=$('#c1');if(!c1.firstChild)c1.innerHTML='<svg role="img" aria-label="Cost against ceiling over time" style="width:100%"></svg>';lineChart($('svg',c1),[{pts:SIM.hist.map(function(h){return [h.t,h.cost]})}],{xmax:Math.max(12,SIM.t),ymax:Math.max(P.ceil*P.totalLim/2,SIM.cost*1.2),h_:[{y:P.ceil*Math.max(1,SIM.orders.length),label:'ceilings'}]});
+  $('#evl').innerHTML=SIM.events.slice(0,12).map(function(e){return '<li>'+esc(e)+'</li>';}).join('')||'<li>No events yet.</li>';
+  inspector(orders);};
+var lastSig='';
+function setIv(k,v){var e=$('[data-iv='+k+']');if(e&&e.textContent!==String(v))e.textContent=v;}
+function inspector(orders){var el=$('#insp'),ii=$('#ii',el);var i=SIM.sel;var held=orders.filter(function(o){return o.held});
+  var sig=JSON.stringify([i,SIM.stnStop,STN.map(function(s){return s.lim}),held.map(function(o){return o.id+':'+o.ceil}),VIEW.labels.Plan||'']);
+  if(sig!==lastSig){lastSig=sig;var h='';
+    if(i<0){h='<b>Select a station</b><p class="fine">Click a station on the line to see its numbers, limits and actions. Every edit shows the file diff first.</p>';}
+    else{h='<div class="row" style="justify-content:space-between"><b>'+esc(nm(i))+'</b><span class="chip '+(SIM.stnStop[i]?'stop':'ok')+'">'+(SIM.stnStop[i]?'stopped':'running')+'</span></div><dl class="fine" style="margin:8px 0;display:grid;grid-template-columns:1fr auto;gap:3px"><dt>WIP / limit</dt><dd class="mono" style="margin:0" data-iv="wip"></dd><dt>Queue</dt><dd class="mono" style="margin:0" data-iv="q"></dd><dt>Cost per hour per order</dt><dd class="mono" style="margin:0" data-iv="rate"></dd><dt>Typical time</dt><dd class="mono" style="margin:0" data-iv="dur"></dd>'+(i===2?'<dt>Pass rate (per attempt)</dt><dd class="mono" style="margin:0" data-iv="pass"></dd>':'')+'</dl><div class="row"><button class="btn danger" id="ss" type="button">'+(SIM.stnStop[i]?'Resume station':'Stop station')+'</button><button class="btn" id="wl" type="button">Raise WIP limit</button></div>';}
+    if(held.length){h+='<hr style="border:0;border-top:1px solid var(--line);margin:12px 0"><b>Needs a human</b>'+held.map(function(o){return '<div class="msg stop" style="margin-top:6px">ord_'+o.id+' stopped at its ceiling of '+o.ceil+' <button class="btn link" data-act="raise" data-o="'+o.id+'">Review the change</button></div>';}).join('');}
+    ii.innerHTML=h;
+  var ss=$('#ss',el);if(ss)ss.onclick=function(){SIM.stnStop[i]=SIM.stnStop[i]?0:1;ev(nm(i)+(SIM.stnStop[i]?' stopped':' resumed'));updateFactory();};
+  var wl=$('#wl',el);if(wl)wl.onclick=function(){$('#df',el).innerHTML=diff('.loom/factory/stations.yaml','  '+STN[i].n.toLowerCase()+': { wipLimit: '+STN[i].lim+' }','  '+STN[i].n.toLowerCase()+': { wipLimit: '+(STN[i].lim+1)+' }','loom station set-limit '+STN[i].n.toLowerCase()+' '+(STN[i].lim+1),function(){STN[i].lim++;ev('WIP limit of '+nm(i)+' raised to '+STN[i].lim);updateFactory();});bindDiff(el);};
+  $$('[data-act=raise]',el).forEach(function(b){b.onclick=function(){var id=+b.getAttribute('data-o'),o=SIM.orders.filter(function(x){return x.id===id})[0];if(!o)return;var box=$('#df',el)||(function(){var d=document.createElement('div');d.id='df';el.appendChild(d);return d;})();box.innerHTML=diff('.loom/orders/ord_'+id+'.yaml','  costCeiling: { amount: '+o.ceil+' }','  costCeiling: { amount: '+(o.ceil+3)+' }','loom order set-ceiling ord_'+id+' '+(o.ceil+3),function(){o.ceil+=3;o.held=false;SIM.held--;ev('ord_'+id+' ceiling raised to '+o.ceil+' by you');updateFactory();});bindDiff(el);};});  }
+  if(i>=0){var s=STN[i],n=orders.filter(function(o){return o.st===i&&o.ph==='work'}).length,q=orders.filter(function(o){return o.st===i&&o.ph==='queue'}).length;
+    setIv('wip',n+' / '+s.lim);setIv('q',q);setIv('rate',(s.rate*(i<2?mult():1)).toFixed(2));setIv('dur',s.dur+' h');if(i===2)setIv('pass',SIM.tot[2]?Math.round(SIM.pass[2]/SIM.tot[2]*100)+'%':'n/a');}
+}
+var DIFFCB=null;
+function diff(file,a,b,cmd,cb){DIFFCB=cb;return '<div class="card" style="margin-top:8px"><b>What will change</b><div class="fine mono">'+esc(file)+'</div><pre class="code"><span class="del">- '+esc(a.trim())+'</span>\n<span class="add">+ '+esc(b.trim())+'</span></pre><div class="fine">Equivalent command <span class="example">shape is illustrative</span>: <span class="mono">'+esc(cmd)+'</span></div><div class="row" style="margin-top:6px"><button class="btn ok" id="dok" type="button">Approve (mock)</button><button class="btn link" id="dno" type="button">Discard</button></div></div>';}
+function bindDiff(el){$('#dok',el).onclick=function(){var cb=DIFFCB;$('#df',el).innerHTML='<div class="msg ok">Approved (mock). In Loom this becomes a reviewable change in the repo.</div>';if(cb)cb();};$('#dno',el).onclick=function(){$('#df',el).innerHTML='';};}
+function bindFactory(){
+  $$('[data-m]',view).forEach(function(b){b.onclick=function(){var m=b.getAttribute('data-m');$$('[data-m]',view).forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});$('#rp').hidden=m!=='replay';$('#wf').hidden=m!=='whatif';
+    if(m==='replay'){SIM.playing=false;$('#rs').max=Math.max(0,SIM.hist.length-1);$('#rs').value=SIM.hist.length-1;SIM.replay=SIM.hist.length-1;$('#rl').textContent=' Dragging the slider replays recorded states. Mock: the real one needs the event log.';}else{SIM.replay=-1;}
+    updateFactory();};});
+  $('#rs').oninput=function(){SIM.replay=+this.value;this.setAttribute('aria-valuetext','t+'+(SIM.hist[SIM.replay]?SIM.hist[SIM.replay].t.toFixed(1):0)+' hours');updateFactory();};
+  $('#pp').onclick=function(){SIM.replay=-1;SIM.playing=!SIM.playing;updateFactory();};
+  $('#sp').onchange=function(){SPEED=+this.value;};$('#sp').value=String(SPEED);
+  $('#rst').onclick=function(){resetSim();SIM.sel=-1;updateFactory();};
+  $('#stp').onclick=function(){if(SIM.stopped){SIM.stopped=false;ev('line resumed');updateFactory();return;}$('#stopf').hidden=false;$('#why').focus();};
+  $('#cn').onclick=function(){$('#stopf').hidden=true;};
+  $('#cf').onclick=function(){var v=$('#why').value.trim();if(!v){$('#wm').textContent='A reason is required.';return;}SIM.stopped=true;SIM.why=v;ev('line stopped: '+v);$('#stopf').hidden=true;updateFactory();};
+  var wm=$('#wm1'),wc=$('#wc'),wi=$('#wi'),wa=$('#wa');wm.value=P.model;wc.value=P.ctx;wi.value=String(P.strict);wa.value=String(P.arrive);$('#wcv').textContent=P.ctx.toFixed(2);
+  wm.onchange=function(){P.model=this.value;};wc.oninput=function(){P.ctx=+this.value;$('#wcv').textContent=P.ctx.toFixed(2);};wi.onchange=function(){P.strict=+this.value;};wa.onchange=function(){P.arrive=+this.value;};
+  var stopBtn=$('#stp');stopBtn.textContent=SIM.stopped?'Resume the line':'Stop the line';}
+R.context=function(){
+  view.innerHTML=head('Context graph',ex()+' Sources feed Context Packs, which feed stations. Size is quality, ring colour is freshness. Scoring is manual today.','<span class="chip">progressive disclosure: load only what the task needs</span>')+
+  '<div class="split"><div><svg id="cg" class="twin" viewBox="0 0 760 360" role="group" aria-label="Graph of sources, context packs and the stations that use them"></svg><ul class="sr" id="cgl"></ul></div><aside class="card" id="cp"></aside></div>';
+  var g=$('#cg'),sel=null;
+  function draw(){g.innerHTML='';var sy=function(i,n){return 50+i*(260/Math.max(1,n-1))};
+   PACKS.forEach(function(p,i){p.__y=sy(i,PACKS.length);});var SO=SOURCES.map(function(s,i){return {n:s,y:sy(i,SOURCES.length)};});
+   var Sx=70,Px=330,Tx=650;
+   PACKS.forEach(function(p){p.src.forEach(function(s){var so=SO.filter(function(x){return x.n===s})[0];mk('path',{d:'M'+(Sx+40)+' '+so.y+' C'+(Sx+160)+' '+so.y+' '+(Px-160)+' '+p.__y+' '+(Px-30)+' '+p.__y,class:'flow',style:'opacity:'+(sel&&sel!==p.id?.15:.7)},g);});
+    p.to.forEach(function(t){mk('path',{d:'M'+(Px+30)+' '+p.__y+' C'+(Px+160)+' '+p.__y+' '+(Tx-160)+' '+(60+t*60)+' '+(Tx-40)+' '+(60+t*60),class:'flow',style:'stroke-width:'+(1+p.used/8)+';opacity:'+(sel&&sel!==p.id?.12:.65)},g);});});
+   SO.forEach(function(s){mk('rect',{x:Sx-50,y:s.y-16,width:100,height:32,rx:8,fill:'var(--surface)',stroke:'var(--line)'},g);var t=mk('text',{x:Sx,y:s.y+4,'text-anchor':'middle','font-size':12,fill:'var(--fg)'},g);t.textContent=s.n;});
+   PACKS.forEach(function(p){var r=14+p.q*18;var fc=p.fresh==='fresh'?'var(--ok)':p.q===0?'var(--muted)':'var(--warn)';var gg=mk('g',{tabindex:0,role:'button','aria-label':'Context Pack '+p.id,style:'cursor:pointer'},g);mk('circle',{cx:Px,cy:p.__y,r:r,fill:'var(--thread-soft)',stroke:fc,'stroke-width':sel===p.id?5:3},gg);var t=mk('text',{x:Px,y:p.__y+r+13,'text-anchor':'middle','font-size':11,fill:'var(--fg)'},gg);t.textContent=p.id+' · '+p.fresh;var q=mk('text',{x:Px,y:p.__y+4,'text-anchor':'middle','font-size':11,'font-weight':700,fill:'var(--fg)'},gg);q.textContent=p.q?p.q.toFixed(2):'n/a';
+     var f=function(){sel=p.id;draw();panel();};gg.onclick=f;gg.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();f();}};});
+   [0,1,2,3].forEach(function(t){mk('rect',{x:Tx-40,y:60+t*60-16,width:110,height:32,rx:8,fill:'var(--surface)',stroke:'var(--line)'},g);var tt=mk('text',{x:Tx+15,y:60+t*60+4,'text-anchor':'middle','font-size':12,fill:'var(--fg)'},g);tt.textContent=nm(t);});var l=$('#cgl');if(l)l.innerHTML=PACKS.map(function(p){return '<li>'+esc(p.id)+': quality '+(p.q?p.q.toFixed(2):'not scored')+', '+esc(p.fresh)+', owner '+esc(p.owner)+', fed by '+esc(p.src.join(' and '))+', used by '+p.to.map(function(x){return nm(x)}).join(', ')+'</li>';}).join('');}
+  function panel(){var p=PACKS.filter(function(x){return x.id===sel})[0],el=$('#cp');
+   if(!p){el.innerHTML='<b>Select a Context Pack</b><p class="fine">See owner, quality, freshness, size and which stations use it. A pack that nothing uses is a candidate for deletion.</p>';return;}
+   el.innerHTML='<b>'+esc(p.id)+'</b><dl class="fine" style="display:grid;grid-template-columns:1fr auto;gap:3px;margin:8px 0"><dt>Owner</dt><dd class="mono" style="margin:0">'+p.owner+'</dd><dt>Quality</dt><dd class="mono" style="margin:0">'+(p.q?p.q.toFixed(2):'not scored')+'</dd><dt>Freshness</dt><dd class="mono" style="margin:0">'+p.fresh+'</dd><dt>Used by orders</dt><dd class="mono" style="margin:0">'+p.used+'</dd><dt>Size</dt><dd class="mono" style="margin:0">'+p.tokens+' tokens</dd></dl><div class="bar2 '+(p.tokens>4000?'warn':'ok')+'"><i style="width:'+Math.min(100,p.tokens/60)+'%"></i></div><p class="fine">Bloat meter. Bigger is not better: the score should reward deletion.</p><div class="row"><button class="btn" id="pr" type="button">Prune 20% (mock)</button><button class="btn" id="im" type="button">Improve quality +0.1</button></div><div id="df"></div><p class="fine" id="pm" role="status"></p>';
+   $('#pr').onclick=function(){$('#df').innerHTML=diff('.loom/context/'+p.id+'.md','size: '+p.tokens+' tokens','size: '+Math.round(p.tokens*.8)+' tokens','loom context prune '+p.id+' --percent 20',function(){p.tokens=Math.round(p.tokens*.8);if(p.q)p.q=Math.min(1,p.q+.03);panel();$('#pm').textContent='Pruned (mock). Fewer tokens and a slightly higher score (illustrative).';});bindDiff($('#cp'));};
+   $('#im').onclick=function(){var nq=Math.min(1,(p.q||.5)+.1);$('#df').innerHTML=diff('.loom/context/'+p.id+'.md','quality: '+(p.q?p.q.toFixed(2):'not scored'),'quality: '+nq.toFixed(2),'loom context score '+p.id,function(){p.q=nq;var avg=PACKS.reduce(function(a,x){return a+(x.q||0)},0)/PACKS.length;P.ctx=Math.max(.2,Math.min(1,avg));draw();panel();$('#pm').textContent='Quality raised (mock). Shared simulation context quality is now '+P.ctx.toFixed(2)+', so pass rate changes in the Factory.';});bindDiff($('#cp'));};}
+  draw();panel();};
+R.harness=function(){
+  var CAP=['Read repo files','Write files on a branch','Run tests','Open a pull request','Push to main','Read secrets','Network access','Spend past the ceiling'];
+  var AG=['Planner','Builder','Inspector','Packager'];
+  var M=[['ALLOW','ALLOW','ALLOW','ALLOW'],['DENY','ALLOW','DENY','DENY'],['ASK','ALLOW','ALLOW','DENY'],['DENY','ASK','DENY','ALLOW'],['DENY','DENY','DENY','DENY'],['DENY','DENY','DENY','DENY'],['DENY','ASK','DENY','DENY'],['DENY','DENY','DENY','DENY']];
+  var base=JSON.parse(JSON.stringify(M)),locked={4:1,5:1,7:1};
+  view.innerHTML=head('Harness policy',ex()+' What each agent may touch. Default-deny: anything not listed is denied. Click a cell to cycle Allow, Ask, Deny.','<span class="chip">Policy profile: studio</span>')+
+  '<div class="split"><div class="card" style="overflow:auto"><table class="tbl" id="hm"></table><p class="fine">Locked rows cannot be loosened here, because they need a human approval outside the picture (push to main, secrets, spending past a ceiling).</p></div><aside class="card" id="hp"></aside></div>'+
+  '<div class="grid2" style="margin-top:12px"><div class="wd"><h3>Is the harness getting better?</h3><svg id="hq" role="img" aria-label="Line chart of harness pass rate across five versions" style="width:100%"></svg><p class="fine">Pass rate of a fixed golden set of orders across harness versions. Example, not measured. '+st('designed')+'</p></div>'+
+  '<div class="card"><b>Three questions for every harness</b><ol class="fine"><li><b>Who owns it?</b> platform team (owner field in the policy file).</li><li><b>How do you know the last change made it better?</b> the chart: compare pass rate and cost before and after.</li><li><b>What may it touch?</b> this matrix, plus the sandbox and budget below.</li></ol><div class="row"><span class="chip">sandbox: on</span><span class="chip">budget cap: 20 per month <span class="example">placeholder</span></span></div><div style="margin-top:8px"><label class="f" for="mt" style="margin-top:0">Model tier for stations</label><select id="mt"><option value="frontier">Frontier everywhere</option><option value="efficient">Efficient for plan and build</option></select><p class="fine">Not every task needs the most capable model. Changes cost and yield in the Factory.</p></div></div></div>';
+  function pend(){var ch=[];for(var r=0;r<M.length;r++)for(var c=0;c<4;c++)if(M[r][c]!==base[r][c])ch.push([r,c]);return ch;}
+  function draw(){$('#hm').innerHTML='<thead><tr><th>Capability</th>'+AG.map(function(a){return '<th scope="col">'+a+'</th>';}).join('')+'</tr></thead><tbody>'+CAP.map(function(cp,r){return '<tr><td>'+cp+(locked[r]?' <span class="chip">locked</span>':'')+'</td>'+M[r].map(function(v,c){return '<td><button class="cell '+v+'" data-r="'+r+'" data-c="'+c+'"'+(locked[r]?' disabled':'')+' aria-label="'+cp+' for '+AG[c]+': '+v+'">'+v+'</button></td>';}).join('')+'</tr>';}).join('')+'</tbody>';
+   $$('.cell',view).forEach(function(b){b.onclick=function(){var r=+b.getAttribute('data-r'),c=+b.getAttribute('data-c'),o=['DENY','ASK','ALLOW'];M[r][c]=o[(o.indexOf(M[r][c])+1)%3];draw();panelP();};});}
+  function panelP(){var ch=pend(),el=$('#hp');if(!ch.length){el.innerHTML='<b>No pending change</b><p class="fine">Edit a cell to see its blast radius and the file diff before anything is saved.</p>';return;}
+   var stn={};ch.forEach(function(x){stn[x[1]===0?'Plan':x[1]===1?'Build':x[1]===2?'Inspect':'Package']=1;});
+   el.innerHTML='<b>Pending change: '+ch.length+' cell'+(ch.length>1?'s':'')+'</b><div class="msg info" style="margin:8px 0"><b>Blast radius:</b> affects '+Object.keys(stn).join(', ')+'; applies to all projects using the studio profile (3 in this workspace). <span class="example">example</span></div><div class="fine mono">.loom/harness/policy.yaml</div><pre class="code">'+ch.map(function(x){return '<span class="del">- '+CAP[x[0]].toLowerCase().replace(/ /g,'_')+'.'+AG[x[1]].toLowerCase()+': '+base[x[0]][x[1]]+'</span>\n<span class="add">+ '+CAP[x[0]].toLowerCase().replace(/ /g,'_')+'.'+AG[x[1]].toLowerCase()+': '+M[x[0]][x[1]]+'</span>';}).join('\n')+'</pre><p class="fine">Changing a policy needs your approval and an independent reviewer. It is a change to a protected path in the real repo.</p><div class="row"><button class="btn ok" id="ap" type="button">Open change request (mock)</button><button class="btn link" id="ds" type="button">Discard</button></div>';
+   $('#ap').onclick=function(){base=JSON.parse(JSON.stringify(M));P.strict=M[2][1]==='ALLOW'?1:2;panelP();$('#hp').insertAdjacentHTML('afterbegin','<div class="msg ok">Change request opened (mock). An independent reviewer approves it before anything changes.</div>');};$('#ds').onclick=function(){M=JSON.parse(JSON.stringify(base));draw();panelP();};}
+  lineChart($('#hq'),[{pts:[[0,.52],[1,.58],[2,.55],[3,.66],[4,.71]],c:'var(--ok)'}],{xmax:4,ymax:1,w:320,h:130,xl:'harness version 1 to 5'});
+  $('#mt').value=P.model;$('#mt').onchange=function(){P.model=this.value;};
+  draw();panelP();};
+R.connectors=function(){
+  var sel='github';
+  view.innerHTML=head('Connectors',ex()+' How Loom reaches your world. Each connector has a status, scopes and the layer it feeds.','<span class="chip">health and sync shown per connector</span>')+
+  '<div class="split"><div><svg id="cn" class="twin run" viewBox="0 0 800 340" role="group" aria-label="Graph of connectors flowing into the context layer, harness and factory, and out to interfaces"></svg><div class="grid2" id="cl" style="margin-top:12px"></div></div><aside class="card" id="cd"></aside></div>';
+  var pos={git:[70,40],github:[70,100],tracker:[70,160],wiki:[70,220],claude:[400,300],idp:[70,280],api:[730,60],mcp:[730,120],hooks:[730,180],chat:[730,240]};
+  function draw(){var g=$('#cn');g.innerHTML='';[['Context',210,'var(--thread)'],['Harness',330,'var(--info)'],['Factory',450,'var(--ok)']].forEach(function(x,i){mk('rect',{x:250+i*100,y:110,width:92,height:120,rx:12,fill:'var(--surface)',stroke:x[2],'stroke-width':2},g);var t=mk('text',{x:296+i*100,y:175,'text-anchor':'middle','font-size':13,'font-weight':700,fill:'var(--fg)'},g);t.textContent=x[0];});
+   CONNS.forEach(function(c){var p=pos[c.id];if(!p)return;var left=p[0]<300;var x1=left?p[0]+60:p[0]-60,x2=left?250:550;var y2=170;var live=c.status==='built';var pth=mk('path',{d:'M'+x1+' '+p[1]+' C'+((x1+x2)/2)+' '+p[1]+' '+((x1+x2)/2)+' '+y2+' '+x2+' '+y2,class:'flow',style:'opacity:'+(live?.8:.3)+';'+(live?'':'stroke-dasharray:2 6')},g);});
+   CONNS.forEach(function(c){var p=pos[c.id];if(!p)return;var gg=mk('g',{tabindex:0,role:'button','aria-label':c.name+', '+c.status,style:'cursor:pointer'},g);var col={built:'var(--ok)',planned:'var(--info)',designed:'var(--warn)',idea:'var(--muted)'}[c.status];mk('rect',{x:p[0]-60,y:p[1]-17,width:120,height:34,rx:9,fill:'var(--surface)',stroke:sel===c.id?'var(--thread)':col,'stroke-width':sel===c.id?3:2,'stroke-dasharray':c.status==='idea'?'4 3':''},gg);var t=mk('text',{x:p[0],y:p[1]+4,'text-anchor':'middle','font-size':11,fill:'var(--fg)'},gg);t.textContent=c.name.length>20?c.name.slice(0,19)+'…':c.name;var f=function(){sel=c.id;draw();panelC();cards();};gg.onclick=f;gg.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();f();}};});}
+  function cards(){$('#cl').innerHTML=CONNS.map(function(c){return '<button class="card tpl" data-c="'+c.id+'" aria-pressed="'+(sel===c.id)+'"><div class="row" style="justify-content:space-between"><b>'+esc(c.name)+'</b>'+st(c.status)+'</div><div class="fine">'+esc(c.kind)+'</div></button>';}).join('');$$('[data-c]',view).forEach(function(b){b.onclick=function(){sel=b.getAttribute('data-c');draw();panelC();cards();};});}
+  function panelC(){var c=CONNS.filter(function(x){return x.id===sel})[0];$('#cd').innerHTML='<div class="row" style="justify-content:space-between"><b>'+esc(c.name)+'</b>'+st(c.status)+'</div><dl class="fine" style="display:grid;grid-template-columns:90px 1fr;gap:4px;margin:8px 0"><dt>Kind</dt><dd style="margin:0">'+esc(c.kind)+'</dd><dt>Scopes</dt><dd style="margin:0">'+esc(c.scopes)+'</dd><dt>Feeds</dt><dd style="margin:0">'+esc(c.feeds)+'</dd><dt>Note</dt><dd style="margin:0">'+esc(c.note)+'</dd></dl>'+(c.status==='built'?'<div class="row"><button class="btn" id="tc" type="button">Test connection (mock)</button></div><p class="fine" id="tm" role="status"></p>':'<div class="msg warn">Not built. No working Connect button is shown for something that does not exist.</div>');var tc=$('#tc');if(tc)tc.onclick=function(){$('#tm').textContent='Mock: healthy, last sync a moment ago.';};}
+  draw();cards();panelC();};
+R.templates=function(){
+  var kind='Factory',pick='service-factory';
+  var SW=['#4b3fe0','#1f8a5b','#c4302b','#1d6fa5','#b7791f'];
+  view.innerHTML=head('Templates and customization',ex()+' Everything is a template: factories, stations, catalog items, meetings, dashboards and policy profiles. Change a template, and the change is a file.','<span class="chip">five rings: configure, compose, extend schema, plug in, replace</span>')+
+  '<div class="card" style="margin-bottom:12px"><div class="row" id="tk" role="group" aria-label="Template kind"></div><div class="grid2" id="tg" style="margin-top:10px"></div><div class="fine" id="lin" style="margin-top:8px"></div></div>'+
+  '<div class="split"><div><div class="row" style="margin-bottom:8px"><b>Live preview</b><span class="fine">of the Overview, with your customization</span></div><div id="pv"></div></div>'+
+  '<aside class="card"><b>Customize</b><div class="fine">Ring 1: configure</div><div class="row" style="margin:4px 0" id="sw" role="group" aria-label="Accent colour"></div>'+
+  '<label class="toggle row" style="margin:6px 0"><input type="checkbox" id="dn"> Compact density</label><label class="toggle row"><input type="checkbox" id="rl2"> Rename stations (Design, Assemble, QA, Pack, Ship)</label>'+
+  '<div class="fine" style="margin-top:10px">Ring 2: compose, which widgets and in what order</div><div id="wl2"></div>'+
+  '<div class="fine" style="margin-top:10px">Ring 3: extend schema</div><div class="row"><input type="text" id="fn" aria-label="Custom field name" placeholder="Field name" style="flex:1;width:auto"><select id="ft" aria-label="Field type" style="width:auto"><option>text</option><option>number</option><option>date</option></select><button class="btn" id="fa" type="button">Add</button></div><div class="msg warn" style="margin-top:6px">A new field changes the order schema, so it goes through the RFC process and needs human approval before any file in <span class="mono">spec/</span> changes. The form below renders it automatically.</div><div id="fp" class="card" style="margin-top:6px"></div>'+
+  '<div class="fine" style="margin-top:10px">Ring 4: plug in</div><label class="toggle row"><input type="checkbox" id="pl"> Cost forecast panel (team plugin)</label></aside></div>'+
+  '<div class="card" style="margin-top:12px"><b>Saved view file</b> <span class="fine">The picture is a lens on this file (ADR-019). Hand-edit it, review it in a pull request, share it.</span><pre class="code" id="yf"></pre></div>';
+  function kinds(){$('#tk').innerHTML=Object.keys(TEMPLATES).map(function(k){return '<button class="btn'+(k===kind?' pri':'')+'" data-k="'+k+'" type="button">'+k+'</button>';}).join('');$$('[data-k]',view).forEach(function(b){b.onclick=function(){kind=b.getAttribute('data-k');pick=TEMPLATES[kind][0][0];kinds();grid();};});}
+  function grid(){$('#tg').innerHTML=TEMPLATES[kind].map(function(t){return '<button class="card tpl" data-t="'+t[0]+'" aria-pressed="'+(pick===t[0])+'"><div class="row" style="justify-content:space-between"><b>'+t[0]+'</b><span class="chip">'+t[3]+' forks</span></div><div class="fine">'+esc(t[1])+'</div></button>';}).join('');
+   $$('[data-t]',view).forEach(function(b){b.onclick=function(){pick=b.getAttribute('data-t');grid();};});
+   var chain=[],cur=pick;for(var n=0;n<4&&cur&&cur!=='root';n++){chain.unshift(cur);var f=TEMPLATES[kind].filter(function(t){return t[0]===cur})[0];cur=f?f[2]:null;}
+   $('#lin').innerHTML='Lineage: '+chain.map(function(c){return '<span class="chip info">'+c+'</span>';}).join(' <span aria-hidden="true">&rarr;</span> ')+' <span class="fine">(your team forks here and overrides only what differs)</span> <button class="btn link" id="us" type="button">Use this template (mock)</button>';$('#us').onclick=function(){$('#lin').insertAdjacentHTML('beforeend',' <span class="chip ok">Would create a workspace or project from '+esc(pick)+'</span>');};}
+  function yaml(){var w=widgetList();return 'kind: x-DashboardView   # proposed, not in the spec\nid: '+VIEW.persona+'-home\nextends: '+(VIEW.persona==='operator'?'operator-home':VIEW.persona+'-home')+'\ntheme: { accent: "'+(VIEW.accent||'default')+'", density: '+(VIEW.dense?'compact':'comfortable')+' }\nlabels: '+(Object.keys(VIEW.labels).length?'{ '+Object.keys(VIEW.labels).map(function(k){return k+': '+VIEW.labels[k];}).join(', ')+' }':'{}')+'\nwidgets:\n'+w.map(function(x){return '  - '+x;}).join('\n')+'\norderFields:\n'+VIEW.fields.map(function(f){return '  - { name: '+JSON.stringify(f.name)+', type: '+f.type+' }   # needs the RFC process';}).join('\n');}
+  function wl(){var all=Object.keys(WREG);var cur=widgetList();$('#wl2').innerHTML=all.filter(function(x){return x!=='forecast'}).map(function(id){var on=cur.indexOf(id)>=0;return '<div class="row" style="justify-content:space-between;border-bottom:1px dashed var(--line);padding:3px 0"><label class="row"><input type="checkbox" data-w="'+id+'"'+(on?' checked':'')+'> '+esc(WREG[id].t)+'</label><span><button class="btn link" data-u="'+id+'" type="button" aria-label="Move '+esc(WREG[id].t)+' up"'+(on?'':' disabled')+'>up</button><button class="btn link" data-d="'+id+'" type="button" aria-label="Move '+esc(WREG[id].t)+' down"'+(on?'':' disabled')+'>down</button></span></div>';}).join('');
+   $$('[data-w]',view).forEach(function(b){b.onchange=function(){var id=b.getAttribute('data-w');var i=VIEW.widgets.indexOf(id);if(b.checked&&i<0)VIEW.widgets.push(id);if(!b.checked&&i>=0)VIEW.widgets.splice(i,1);refresh();};});
+   function mv(id,dd){var i=VIEW.widgets.indexOf(id),j=i+dd;if(i<0||j<0||j>=VIEW.widgets.length)return;var t=VIEW.widgets[i];VIEW.widgets[i]=VIEW.widgets[j];VIEW.widgets[j]=t;refresh();}
+   $$('[data-u]',view).forEach(function(b){b.onclick=function(){mv(b.getAttribute('data-u'),-1);};});$$('[data-d]',view).forEach(function(b){b.onclick=function(){mv(b.getAttribute('data-d'),1);};});}
+  function form(){$('#fp').innerHTML='<b>New order (preview)</b><label class="f">Outcome</label><input type="text" disabled placeholder="What you want built"><label class="f">Acceptance test</label><input type="text" disabled placeholder="How it is checked">'+VIEW.fields.map(function(f){return '<label class="f">'+esc(f.name)+' <span class="chip">custom, '+f.type+'</span></label><input type="'+(f.type==='text'?'text':f.type)+'" disabled>';}).join('');}
+  function refresh(){LIVE.length=0;mountDash($('#pv'),widgetList());$('#yf').textContent=yaml();wl();form();applyTheme();}
+  $('#sw').innerHTML=SW.map(function(c){return '<button class="sw" style="background:'+c+'" data-sw="'+c+'" aria-pressed="'+(VIEW.accent===c)+'" aria-label="Accent '+c+'" type="button"></button>';}).join('')+'<button class="btn link" id="swr" type="button">Reset</button>';
+  $$('[data-sw]',view).forEach(function(b){b.onclick=function(){VIEW.accent=b.getAttribute('data-sw');$$('[data-sw]',view).forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});refresh();};});$('#swr').onclick=function(){VIEW.accent='';$$('[data-sw]',view).forEach(function(x){x.setAttribute('aria-pressed','false');});refresh();};
+  $('#dn').checked=VIEW.dense;$('#dn').onchange=function(){VIEW.dense=this.checked;refresh();};
+  $('#rl2').checked=!!VIEW.labels.Plan;$('#rl2').onchange=function(){VIEW.labels=this.checked?JSON.parse(JSON.stringify(ALTLABELS)):{};refresh();};
+  $('#pl').checked=VIEW.plugins.forecast;$('#pl').onchange=function(){VIEW.plugins.forecast=this.checked;refresh();};
+  $('#fa').onclick=function(){var n=$('#fn').value.trim();if(!n)return;VIEW.fields.push({name:n,type:$('#ft').value});$('#fn').value='';refresh();};
+  kinds();grid();refresh();};
+
+/* ---------- shell ---------- */
+function applyTheme(){var r=document.documentElement;if(VIEW.accent){r.style.setProperty('--thread',VIEW.accent);r.style.setProperty('--thread-soft',VIEW.accent+'22');}else{r.style.removeProperty('--thread');r.style.removeProperty('--thread-soft');}document.body.classList.toggle('dense',VIEW.dense);}
+function setWs(id){curWs=id;$('#ws').value=id;crumb();}
+function setPersona(p){VIEW.persona=p;VIEW.widgets=PRESET[p].slice();$('#persona').value=p;if(cur==='overview'||cur==='templates')render();}
+function crumb(){var w=WS.filter(function(x){return x.id===curWs})[0];$('#crumb').innerHTML='<span>Acme (example org)</span> &rsaquo; <span>Workspace <b>'+esc(w.name)+'</b></span> &rsaquo; <span>Project <b>'+esc(curProj)+'</b></span> &rsaquo; <span><b>'+esc((VIEWS.filter(function(v){return v[0]===cur})[0]||[0,''])[1])+'</b></span>';}
+function render(){LIVE.length=0;R[cur]();crumb();document.title=((VIEWS.filter(function(v){return v[0]===cur})[0]||[0,'Loom'])[1])+' · Loom platform wireframe';$$('#rail button').forEach(function(b){if(b.getAttribute('data-v')===cur)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});$('#picker').value=cur;history.replaceState(null,'','#'+cur);if(cur==='factory')updateFactory();}
+function go(v){cur=v;render();window.scrollTo(0,0);var h1=$('#view h1');if(h1){h1.setAttribute('tabindex','-1');h1.focus({preventScroll:true});}}
+var SPEED=2;
+function tick(){var changed=false;if(SIM.playing&&SIM.replay<0){var n=SPEED;for(var i=0;i<n;i++)step(.1);changed=true;}
+  $('#gp').textContent=SIM.playing?'Pause simulation':'Play simulation';$('#topcost').textContent='cost '+SIM.cost.toFixed(1)+' · '+SIM.orders.length+' open · '+SIM.acc+' accepted';
+  if(changed||cur==='factory'){if(cur==='factory')updateFactory();LIVE.forEach(function(u){u();});}}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-act=raise]');if(b&&cur!=='factory'){var id=+b.getAttribute('data-o');go('factory');SIM.sel=-1;setTimeout(function(){var el=$('#insp [data-act=raise]');if(el)el.click();},50);}});
+
+/* palette */
+var ACTS=VIEWS.map(function(v){return {t:'Go to '+v[1],f:function(){go(v[0]);}};}).concat([{t:'Stop the line',f:function(){go('factory');setTimeout(function(){$('#stp').click();},50);}},{t:'View as maker',f:function(){setPersona('maker');}},{t:'View as operator',f:function(){setPersona('operator');}},{t:'View as leader',f:function(){setPersona('leader');}},{t:'View as assurance',f:function(){setPersona('assurance');}}]);
+function pal(){var d=$('#pal');if(d.showModal)d.showModal();else d.setAttribute('open','');$('#pq').value='';plist('');$('#pq').focus();}
+function plist(q){var l=ACTS.filter(function(a){return a.t.toLowerCase().indexOf(q.toLowerCase())>=0});$('#pl').innerHTML=l.map(function(a,i){return '<li><button type="button" data-a="'+ACTS.indexOf(a)+'">'+esc(a.t)+'</button></li>';}).join('')||'<li class="fine">No match</li>';
+  $$('[data-a]',$('#pl')).forEach(function(b){b.onclick=function(){ACTS[+b.getAttribute('data-a')].f();closePal();};});}
+function closePal(){var d=$('#pal');if(d.close)d.close();else d.removeAttribute('open');}
+$('#pq').oninput=function(){plist(this.value);};$('#pq').onkeydown=function(e){if(e.key==='Enter'){var b=$('#pl [data-a]');if(b)b.click();}else if(e.key==='ArrowDown'){var f=$('#pl [data-a]');if(f){e.preventDefault();f.focus();}}};$('#pl').onkeydown=function(e){var b=$$('[data-a]',this),i=b.indexOf(document.activeElement);if(e.key==='ArrowDown'){e.preventDefault();(b[i+1]||b[0]).focus();}else if(e.key==='ArrowUp'){e.preventDefault();(b[i-1]||b[b.length-1]).focus();}};$('#gp').onclick=function(){SIM.replay=-1;SIM.playing=!SIM.playing;};$('#pc').onclick=closePal;$('#kbd').onclick=pal;
+document.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();pal();}});
+
+/* init */
+$('#rail').innerHTML='<h2>Platform</h2>'+VIEWS.map(function(v,i){return (i===3?'<h2>Factory</h2>':i===4?'<h2>Layers</h2>':i===7?'<h2>Customize</h2>':'')+'<button type="button" data-v="'+v[0]+'">'+v[1]+'</button>';}).join('');
+$('#picker').innerHTML=VIEWS.map(function(v){return '<option value="'+v[0]+'">'+v[1]+'</option>';}).join('');$('#picker').onchange=function(){go(this.value);};
+$$('#rail button').forEach(function(b){b.onclick=function(){go(b.getAttribute('data-v'));};});
+$('#ws').innerHTML=WS.map(function(w){return '<option value="'+w.id+'">'+esc(w.name)+'</option>';}).join('');$('#ws').onchange=function(){setWs(this.value);var p=PROJ.filter(function(x){return x.ws===curWs})[0];curProj=p?p.name:'(none yet)';render();};
+$('#persona').innerHTML=Object.keys(PRESET).map(function(k){return '<option value="'+k+'">View as '+k+'</option>';}).join('');$('#persona').onchange=function(){setPersona(this.value);};
+resetSim();VIEW.widgets=PRESET.operator.slice();
+var h=location.hash.replace('#','');if(h&&R[h])cur=h;
+render();setInterval(tick,100);
+window.__plat={go:go,SIM:function(){return SIM},P:P,VIEW:VIEW,R:R,tick:tick,step:step,resetSim:resetSim};
+})();
+</script>
+</body>
+</html>

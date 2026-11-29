@@ -12,7 +12,8 @@
       "Bash(ls:*)",
       "Edit(factories/**)",
       "Edit(docs/**)",
-      "Edit(.claude/commands/**)"
+      "Edit(.claude/commands/**)",
+      "Bash(git push -u origin order/*:*)"
     ],
     "ask": [
       "Write",
@@ -40,8 +41,7 @@
       "Read(**/*.pem)",
       "Read(**/secrets/**)",
       "Edit(.claude/settings.json)",
-      "Edit(.github/workflows/**)",
-      "Bash(git push:*)"
+      "Edit(.github/workflows/**)"
     ]
   }
 }

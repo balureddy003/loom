@@ -1,0 +1,876 @@
+{
+  "generatedAt": "2026-11-29T10:21:36.423Z",
+  "loom": "loom",
+  "cwd": "/Users/balu/Projects/loom-founder",
+  "commit": "c7bda60",
+  "summary": {
+    "automated": 20,
+    "pass": 6,
+    "partial": 0,
+    "fail": 14,
+    "error": 0,
+    "weightedScore": 21,
+    "regressions": [],
+    "targetGaps": [
+      "CT-01",
+      "CT-02",
+      "CT-03",
+      "CT-04",
+      "CT-05",
+      "CT-06",
+      "CT-07",
+      "CT-08",
+      "RT-01",
+      "RT-07",
+      "RT-08",
+      "RT-09",
+      "RT-12",
+      "RT-13"
+    ],
+    "manual": 18,
+    "manualEvidence": 0,
+    "panelCoverage": {
+      "covered": 12,
+      "required": 12,
+      "missing": []
+    }
+  },
+  "cases": [
+    {
+      "id": "BC-01",
+      "title": "Stub run completes and writes a run record",
+      "group": "baseline",
+      "touchpoint": "build",
+      "tiers": [
+        "solo",
+        "startup",
+        "mid",
+        "large"
+      ],
+      "priority": "P0",
+      "type": "automated",
+      "probe": "baseRun",
+      "baseline": "pass",
+      "target": "pass",
+      "weight": 3,
+      "why": "If this regresses, the loop itself is broken and every other eval is meaningless.",
+      "status": "pass",
+      "evidence": "stub run accepted"
+    },
+    {
+      "id": "BC-02",
+      "title": "Ceiling stops an over-budget run",
+      "group": "baseline",
+      "touchpoint": "economics",
+      "tiers": [
+        "solo",
+        "startup",
+        "mid",
+        "large"
+      ],
+      "priority": "P0",
+      "type": "automated",
+      "probe": "baseCeiling",
+      "baseline": "pass",
+      "target": "pass",
+      "weight": 3,
+      "why": "The post-hoc ceiling is the only cost control that exists today. It must not regress.",
+      "status": "pass",
+      "evidence": "stopped-over-ceiling"
+    },
+    {
+      "id": "BC-03",
+      "title": "Harness denies a write outside the repo",
+      "group": "baseline",
+      "touchpoint": "security",
+      "tiers": [
+        "solo",
+        "startup",
+        "mid",
+        "large"
+      ],
+      "priority": "P0",
+      "type": "automated",
+      "probe": "baseHarnessDeny",
+      "baseline": "pass",
+      "target": "pass",
+      "weight": 3,
+      "why": "Deny-by-default is the one enterprise-grade primitive in the product.",
+      "status": "pass",
+      "evidence": "denied with exit 1"
+    },
+    {
+      "id": "BC-04",
+      "title": "Validator rejects an unknown order field",
+      "group": "baseline",
+      "touchpoint": "contract",
+      "tiers": [
+        "solo",
+        "startup",
+        "mid",
+        "large"
+      ],
+      "priority": "P0",
+      "type": "automated",
+      "probe": "baseValidateReject",
+      "baseline": "pass",
+      "target": "pass",
+      "weight": 3,
+      "why": "The schema is the contract; silent field acceptance would make every enterprise term unverifiable.",
+      "status": "pass",
+      "evidence": "validator rejected unknownField"
+    },
+    {
+      "id": "BC-05",
+      "title": "Order show exposes the bill of context",
+      "group": "baseline",
+      "touchpoint": "context",
+      "tiers": [
+        "solo",
+        "startup",
+        "mid",
+        "large"
+      ],
+      "priority": "P1",
+      "type": "automated",
+      "probe": "baseShowContext",
+      "baseline": "pass",
+      "target": "pass",
+      "weight": 2,
+      "why": "The pack is named in the order; hiding it would make the context bug invisible.",
+      "status": "pass",
+      "evidence": "show includes product-context"
+    },
+    {
+      "id": "BC-06",
+      "title": "Run refuses a draft order",
+      "group": "baseline",
+      "touchpoint": "state",
+      "tiers": [
+        "solo",
+        "startup",
+        "mid",
+        "large"
+      ],
+      "priority": "P1",
+      "type": "automated",
+      "probe": "baseRunDraft",
+      "baseline": "pass",
+      "target": "pass",
+      "weight": 2,
+      "why": "State discipline is the only thing preventing a run from starting before a human has read the order.",
+      "status": "pass",
+      "evidence": "draft refused with exit 1"
+    },
+    {
+      "id": "CT-01",
+      "title": "Buyer is a first-class party",
+      "group": "contract",
+      "touchpoint": "contract",
+      "tiers": [
+        "solo",
+        "startup",
+        "mid",
+        "large"
+      ],
+      "priority": "P0",
+      "type": "automated",
+      "probe": "buyer",
+      "baseline": "fail",
+      "target": "pass",
+      "weight": 5,
+      "why": "A contract with no buyer cannot be signed, invoiced, or enforced. The schema rejects the field today.",
+      "status": "fail",
+      "evidence": "FAIL .loom/factories/eval/orders/000001-eval-order.yaml (OutcomeOrder): [{\"instancePath\":\"\",\"schemaPath\":\"#/additionalProperties\",\"keyword\":\"additionalProperties\",\"params\":{\"additionalProperty\":\"buyer\"},\"message\":\"must NOT have additional properties\"}] | instances: 4 checked, 2 s"
+    },
+    {
+      "id": "CT-02",
+      "title": "Parties carry legal entities and roles",
+      "group": "contract",
+      "touchpoint": "contract",
+      "tiers": [
+        "startup",
+        "mid",
+        "large"
+      ],
+      "priority": "P0",
+      "type": "automated",
+      "probe": "parties",
+      "baseline": "fail",
+      "target": "pass",
+      "weight": 5,
+      "why": "Procurement and legal sign between entities, not names. One buyer string is not a contract.",
+      "status": "fail",
+      "evidence": "FAIL .loom/factories/eval/orders/000001-eval-order.yaml (OutcomeOrder): [{\"instancePath\":\"\",\"schemaPath\":\"#/additionalProperties\",\"keyword\":\"additionalProperties\",\"params\":{\"additionalProperty\":\"parties\"},\"message\":\"must NOT have additional properties\"}] | instances: 4 checked, 2"
+    },
+    {
+      "id": "CT-03",
+      "title": "Purchase order and cost center are in the order",
+      "group": "contract",
+      "touchpoint": "fund",
+      "tiers": [
+        "mid",
+        "large"
+      ],
+      "priority": "P0",
+      "type": "automated",
+      "probe": "purchaseOrder",
+      "baseline": "fail",
+      "target": "pass",
+      "weight": 5,
+      "why": "Mid-market finance will not cut a PO against a YAML file that cannot carry one.",
+      "status": "fail",
+      "evidence": "FAIL .loom/factories/eval/orders/000001-eval-order.yaml (OutcomeOrder): [{\"instancePath\":\"\",\"schemaPath\":\"#/additionalProperties\",\"keyword\":\"additionalProperties\",\"params\":{\"additionalProperty\":\"purchaseOrder\"},\"message\":\"must NOT have additional properties\"}] | instances: 4 chec"
+    },
+    {
+      "id": "CT-04",
+      "title": "Evidence block records gates and results",
+      "group": "contract",
+      "touchpoint": "verify",
+      "tiers": [
+        "solo",
+        "startup",
+        "mid",
+        "large"
+      ],
+      "priority": "P0",
+      "type": "automated",
+      "probe": "evidence",
+      "baseline": "fail",
+      "target": "pass",
+      "weight": 5,
+      "why": "A receipt without evidence is an assertion. The schema has no evidence field.",
+      "status": "fail",
+      "evidence": "FAIL .loom/factories/eval/orders/000001-eval-order.yaml (OutcomeOrder): [{\"instancePath\":\"\",\"schemaPath\":\"#/additionalProperties\",\"keyword\":\"additionalProperties\",\"params\":{\"additionalProperty\":\"evidence\"},\"message\":\"must NOT have additional properties\"}] | instances: 4 checked,"
+    },
+    {
+      "id": "CT-05",
+      "title": "Extension point carries vendor terms",
+      "group": "contract",
+      "touchpoint": "contract",
+      "tiers": [
+        "mid",
+        "large"
+      ],
+      "priority": "P1",
+      "type": "automated",
+      "probe": "extensions",
+      "baseline": "fail",
+      "target": "pass",
+      "weight": 3,
+      "why": "Every enterprise has terms the core schema will never own: DPA, insurance, audit rights.",
+      "status": "fail",
+      "evidence": "FAIL .loom/factories/eval/orders/000001-eval-order.yaml (OutcomeOrder): [{\"instancePath\":\"\",\"schemaPath\":\"#/additionalProperties\",\"keyword\":\"additionalProperties\",\"params\":{\"additionalProperty\":\"extensions\"},\"message\":\"must NOT have additional properties\"}] | instances: 4 checked"
+    },
+    {
+      "id": "CT-06",
+      "title": "SLA is visible in show and JSON",
+      "group": "contract",
+      "touchpoint": "warrant",
+      "tiers": [
+        "solo",
+        "startup",
+        "mid",
+        "large"
+      ],
+      "priority": "P1",
+      "type": "automated",
+      "probe": "slaVisible",
+      "baseline": "fail",
+      "target": "pass",
+      "weight": 3,
+      "why": "A term the buyer cannot see is not a term. SLA validates but disappears from show.",
+      "status": "fail",
+      "evidence": "show keys: id,title,state,file,fileStatus,dependsOn,loop,costUnits,estimated,outcome,acceptanceGates,price,costCeiling,billOfContext,orderStatus"
+    },
+    {
+      "id": "CT-07",
+      "title": "Warranty is visible in show and JSON",
+      "group": "contract",
+      "touchpoint": "warrant",
+      "tiers": [
+        "solo",
+        "startup",
+        "mid",
+        "large"
+      ],
+      "priority": "P1",
+      "type": "automated",
+      "probe": "warrantyVisible",
+      "baseline": "fail",
+      "target": "pass",
+      "weight": 3,
+      "why": "The warranty is the remedy. If it is invisible, the buyer cannot price the risk.",
+      "status": "fail",
+      "evidence": "show keys: id,title,state,file,fileStatus,dependsOn,loop,costUnits,estimated,outcome,acceptanceGates,price,costCeiling,billOfContext,orderStatus"
+    },
+    {
+      "id": "CT-08",
+      "title": "Past-due SLA blocks the run",
+      "group": "contract",
+      "touchpoint": "warrant",
+      "tiers": [
+        "startup",
+        "mid",
+        "large"
+      ],
+      "priority": "P0",
+      "type": "automated",
+      "probe": "pastDueSla",
+      "baseline": "fail",
+      "target": "pass",
+      "weight": 5,
+      "why": "An SLA that does not stop work is decoration. A past due date currently runs anyway.",
+      "status": "fail",
+      "evidence": "ran a past-due order: ord_000001: critique-accepted, 7 steps, 3.5 units (ESTIMATE) run record: /private/var/folders/rx/4kfq5dtx7777455rqysjqhdr0000gn/T/loom-eval-stilLl/.loom/factories/eval/audit/runs/ord_000001-2026-11-29T10-21-29-892Z.json state is now in-inspection unless the "
+    },
+    {
+      "id": "RT-01",
+      "title": "Bill of context reaches the agent prompt",
+      "group": "runtime",
+      "touchpoint": "context",
+      "tiers": [
+        "solo",
+        "startup",
+        "mid",
+        "large"
+      ],
+      "priority": "P0",
+      "type": "automated",
+      "probe": "contextPack",
+      "baseline": "fail",
+      "target": "pass",
+      "weight": 5,
+      "why": "The engine reads phase.contextPacks, not order.billOfContext. The pack is attached and never used.",
+      "status": "fail",
+      "evidence": "packs.read empty; order.billOfContext=[{\"pack\":\"product-context\",\"version\":\"0.1.0\"}]"
+    },
+    {
+      "id": "RT-07",
+      "title": "Run record carries model, commit and prompt hash",
+      "group": "runtime",
+      "touchpoint": "assurance",
+      "tiers": [
+        "startup",
+        "mid",
+        "large"
+      ],
+      "priority": "P0",
+      "type": "automated",
+      "probe": "provenance",
+      "baseline": "fail",
+      "target": "pass",
+      "weight": 5,
+      "why": "Without provenance the receipt cannot answer which model and which tree produced the artefact.",
+      "status": "fail",
+      "evidence": "record keys: orderId,factoryId,loop,executor,startedAt,estimated,final,outcome,needsHuman,steps,gates,totalCostUnits,finishedAt"
+    },
+    {
+      "id": "RT-08",
+      "title": "Audit log is tamper-evident",
+      "group": "runtime",
+      "touchpoint": "assurance",
+      "tiers": [
+        "startup",
+        "mid",
+        "large"
+      ],
+      "priority": "P0",
+      "type": "automated",
+      "probe": "auditChain",
+      "baseline": "fail",
+      "target": "pass",
+      "weight": 5,
+      "why": "Unsigned NDJSON is a log, not evidence. An auditor can edit it.",
+      "status": "fail",
+      "evidence": "1 entries, no hash chain; first keys: at,action,via,ids,paths,before,after"
+    },
+    {
+      "id": "RT-09",
+      "title": "Acceptance gates execute",
+      "group": "runtime",
+      "touchpoint": "verify",
+      "tiers": [
+        "solo",
+        "startup",
+        "mid",
+        "large"
+      ],
+      "priority": "P0",
+      "type": "automated",
+      "probe": "gates",
+      "baseline": "fail",
+      "target": "pass",
+      "weight": 5,
+      "why": "The default loop has an empty gate list; the factory gates are ignored. A green word proves nothing.",
+      "status": "fail",
+      "evidence": "run.gates is empty"
+    },
+    {
+      "id": "RT-12",
+      "title": "Order file status syncs with the ledger",
+      "group": "runtime",
+      "touchpoint": "state",
+      "tiers": [
+        "solo",
+        "startup",
+        "mid",
+        "large"
+      ],
+      "priority": "P1",
+      "type": "automated",
+      "probe": "statusSync",
+      "baseline": "fail",
+      "target": "pass",
+      "weight": 3,
+      "why": "Two sources of truth is a support ticket at solo scale and an audit finding at enterprise scale.",
+      "status": "fail",
+      "evidence": "order file status: quoted"
+    },
+    {
+      "id": "RT-13",
+      "title": "Acceptance writes a receipt with signer and evidence",
+      "group": "runtime",
+      "touchpoint": "signoff",
+      "tiers": [
+        "solo",
+        "startup",
+        "mid",
+        "large"
+      ],
+      "priority": "P0",
+      "type": "automated",
+      "probe": "receipt",
+      "baseline": "fail",
+      "target": "pass",
+      "weight": 5,
+      "why": "The north star is a signed, warranted outcome. Accept currently moves a ledger state and nothing else.",
+      "status": "fail",
+      "evidence": "signer=false, timestamp=false, evidence=false"
+    },
+    {
+      "id": "RT-03",
+      "title": "Critique findings reach the improve phase",
+      "group": "runtime",
+      "touchpoint": "build",
+      "tiers": [
+        "solo",
+        "startup"
+      ],
+      "priority": "P0",
+      "type": "manual",
+      "baseline": "fail",
+      "target": "pass",
+      "weight": 5,
+      "rubric": [
+        "Run a three-iteration order that rejects twice.",
+        "Inspect improve prompt: it must contain the last critique's numbered findings.",
+        "Improve must name the findings it fixed."
+      ],
+      "evidence": "",
+      "why": "Without handoff the loop repeats the same work and ends max-iterations.",
+      "status": "manual"
+    },
+    {
+      "id": "RT-04",
+      "title": "A policy ask is surfaced to a human",
+      "group": "runtime",
+      "touchpoint": "harness",
+      "tiers": [
+        "solo",
+        "startup",
+        "mid"
+      ],
+      "priority": "P0",
+      "type": "manual",
+      "baseline": "fail",
+      "target": "pass",
+      "weight": 5,
+      "rubric": [
+        "Trigger the package.json ask with a real agent.",
+        "The run must pause or record a needsHuman entry.",
+        "The summary must name the file and the reason."
+      ],
+      "evidence": "",
+      "why": "A silent deny teaches the agent to work around the policy; a surfaced ask keeps the human in control.",
+      "status": "manual"
+    },
+    {
+      "id": "RT-05",
+      "title": "Ceiling is checked before spend, not after",
+      "group": "runtime",
+      "touchpoint": "economics",
+      "tiers": [
+        "solo",
+        "startup",
+        "mid",
+        "large"
+      ],
+      "priority": "P0",
+      "type": "manual",
+      "baseline": "fail",
+      "target": "pass",
+      "weight": 5,
+      "rubric": [
+        "Set a ceiling below one phase's maximum.",
+        "The run must refuse or cap before the executor spends.",
+        "No phase may overshoot the ceiling."
+      ],
+      "evidence": "",
+      "why": "A post-hoc stop can spend past the number the buyer approved.",
+      "status": "manual"
+    },
+    {
+      "id": "RT-06",
+      "title": "Cost rounds to two decimals at the writer",
+      "group": "runtime",
+      "touchpoint": "economics",
+      "tiers": [
+        "solo",
+        "startup",
+        "mid",
+        "large"
+      ],
+      "priority": "P1",
+      "type": "manual",
+      "baseline": "fail",
+      "target": "pass",
+      "weight": 3,
+      "rubric": [
+        "Feed a four-decimal cost from the adapter.",
+        "The writer must accept it after rounding to two decimals.",
+        "The run must not fail in phase:after."
+      ],
+      "evidence": "",
+      "why": "Every real Claude run fails today with a cost precision error that the stub never triggers.",
+      "status": "manual"
+    },
+    {
+      "id": "RT-11",
+      "title": "A failed run exits nonzero",
+      "group": "runtime",
+      "touchpoint": "state",
+      "tiers": [
+        "solo",
+        "startup",
+        "mid",
+        "large"
+      ],
+      "priority": "P1",
+      "type": "manual",
+      "baseline": "fail",
+      "target": "pass",
+      "weight": 3,
+      "rubric": [
+        "Force a max-iterations or error outcome.",
+        "The CLI must exit nonzero and print run.error.",
+        "The final line must not say the state is in-inspection."
+      ],
+      "evidence": "",
+      "why": "A false success is worse than a failure: CI and the maker both believe it passed.",
+      "status": "manual"
+    },
+    {
+      "id": "RT-14",
+      "title": "Human minutes are recorded in actuals",
+      "group": "runtime",
+      "touchpoint": "economics",
+      "tiers": [
+        "solo",
+        "startup",
+        "mid",
+        "large"
+      ],
+      "priority": "P1",
+      "type": "manual",
+      "baseline": "fail",
+      "target": "pass",
+      "weight": 3,
+      "rubric": [
+        "Record the founder's minutes for review, fix, and acceptance.",
+        "Cost per accepted outcome includes them.",
+        "The margin calculation uses them."
+      ],
+      "evidence": "",
+      "why": "Without human minutes, cost per outcome is understated and the margin claim is false.",
+      "status": "manual"
+    },
+    {
+      "id": "EX-01",
+      "title": "First value in 60 minutes without patching Loom",
+      "group": "experience",
+      "touchpoint": "adoption",
+      "tiers": [
+        "solo"
+      ],
+      "priority": "P0",
+      "type": "manual",
+      "baseline": "fail",
+      "target": "pass",
+      "weight": 5,
+      "rubric": [
+        "A non-engineer starts from the README.",
+        "Install, init, order, run, inspect, accept in under 60 minutes.",
+        "No manual source edits, no missing package.json, no patch."
+      ],
+      "evidence": "",
+      "why": "The first-value promise is the only adoption metric that matters at solo scale.",
+      "status": "manual"
+    },
+    {
+      "id": "EX-02",
+      "title": "Solo buyer signs without a call",
+      "group": "experience",
+      "touchpoint": "signoff",
+      "tiers": [
+        "solo"
+      ],
+      "priority": "P0",
+      "type": "manual",
+      "baseline": "fail",
+      "target": "pass",
+      "weight": 5,
+      "rubric": [
+        "Send the buyer a receipt, not a repo.",
+        "The receipt shows gates, cost, warranty and signer.",
+        "The buyer accepts without a meeting."
+      ],
+      "evidence": "",
+      "why": "If the buyer needs a call, the receipt is not the product.",
+      "status": "manual"
+    },
+    {
+      "id": "EX-03",
+      "title": "Startup can answer a client security questionnaire",
+      "group": "experience",
+      "touchpoint": "trust",
+      "tiers": [
+        "startup"
+      ],
+      "priority": "P1",
+      "type": "manual",
+      "baseline": "fail",
+      "target": "pass",
+      "weight": 3,
+      "rubric": [
+        "Answer model, subprocessor, residency and retention questions from the artefact.",
+        "No founder heroics or separate spreadsheet.",
+        "The answers are reproducible per order."
+      ],
+      "evidence": "",
+      "why": "At 40 people the security questionnaire is the first enterprise-shaped gate.",
+      "status": "manual"
+    },
+    {
+      "id": "EX-04",
+      "title": "Mid-market raises a PO against the order",
+      "group": "experience",
+      "touchpoint": "fund",
+      "tiers": [
+        "mid"
+      ],
+      "priority": "P0",
+      "type": "manual",
+      "baseline": "fail",
+      "target": "pass",
+      "weight": 5,
+      "rubric": [
+        "Finance finds parties, PO field, cost center and terms.",
+        "Legal finds MSA/DPA references and liability.",
+        "Security finds provenance and data handling."
+      ],
+      "evidence": "",
+      "why": "The mid-market is the wedge; if finance cannot raise a PO, the lane is closed.",
+      "status": "manual"
+    },
+    {
+      "id": "EX-05",
+      "title": "Large enterprise opens a vendor-risk file",
+      "group": "experience",
+      "touchpoint": "assurance",
+      "tiers": [
+        "large"
+      ],
+      "priority": "P0",
+      "type": "manual",
+      "baseline": "fail",
+      "target": "pass",
+      "weight": 5,
+      "rubric": [
+        "AIBOM, model identity and commit provenance.",
+        "Data residency, retention, incident response.",
+        "Attestations and right to audit."
+      ],
+      "evidence": "",
+      "why": "At 12,000 people the receipt is a vendor-risk artefact, not a delivery note.",
+      "status": "manual"
+    },
+    {
+      "id": "EX-06",
+      "title": "User co-designs the acceptance test",
+      "group": "experience",
+      "touchpoint": "co-design",
+      "tiers": [
+        "solo",
+        "startup",
+        "mid"
+      ],
+      "priority": "P1",
+      "type": "manual",
+      "baseline": "fail",
+      "target": "pass",
+      "weight": 3,
+      "rubric": [
+        "The user, not only the buyer, shapes the gates.",
+        "The order records their acceptance language.",
+        "The run is judged against it."
+      ],
+      "evidence": "",
+      "why": "Personal software fails when the buyer's criteria replace the user's.",
+      "status": "manual"
+    },
+    {
+      "id": "EX-07",
+      "title": "User is still using it a week later",
+      "group": "experience",
+      "touchpoint": "realization",
+      "tiers": [
+        "solo",
+        "startup"
+      ],
+      "priority": "P0",
+      "type": "manual",
+      "baseline": "fail",
+      "target": "pass",
+      "weight": 5,
+      "rubric": [
+        "Usage is observed, not inferred from acceptance.",
+        "At least one real task is completed.",
+        "The user reports the value in their own words."
+      ],
+      "evidence": "",
+      "why": "Acceptance is not adoption; value is realized only in use.",
+      "status": "manual"
+    },
+    {
+      "id": "EX-08",
+      "title": "User can modify and export the outcome",
+      "group": "experience",
+      "touchpoint": "exit",
+      "tiers": [
+        "solo",
+        "startup",
+        "mid"
+      ],
+      "priority": "P0",
+      "type": "manual",
+      "baseline": "partial",
+      "target": "pass",
+      "weight": 5,
+      "rubric": [
+        "The user changes one thing without the maker.",
+        "The user exports code and data.",
+        "No lock-in to Loom or the agent."
+      ],
+      "evidence": "",
+      "why": "Personal software is owned, not rented. Without exit, it is bespoke software with a warranty.",
+      "status": "manual"
+    },
+    {
+      "id": "EX-09",
+      "title": "Buyer finds the offer without a sales call",
+      "group": "experience",
+      "touchpoint": "discovery",
+      "tiers": [
+        "solo",
+        "startup"
+      ],
+      "priority": "P1",
+      "type": "manual",
+      "baseline": "fail",
+      "target": "pass",
+      "weight": 3,
+      "rubric": [
+        "A buyer with a problem finds the offer from a public page or a peer.",
+        "They can tell whether it fits without a demo.",
+        "The first step is a small, priced order, not a discovery call."
+      ],
+      "evidence": "",
+      "why": "A supply chain that needs a founder in the room to explain the offer cannot compound.",
+      "status": "manual"
+    },
+    {
+      "id": "EX-10",
+      "title": "Handover includes runbook, credentials and owner",
+      "group": "experience",
+      "touchpoint": "handover",
+      "tiers": [
+        "solo",
+        "startup",
+        "mid"
+      ],
+      "priority": "P0",
+      "type": "manual",
+      "baseline": "fail",
+      "target": "pass",
+      "weight": 5,
+      "rubric": [
+        "The user receives a runbook, not just code.",
+        "Credentials and data ownership are named.",
+        "One person is accountable for operation after handover."
+      ],
+      "evidence": "",
+      "why": "An outcome the user cannot operate is a demo with a warranty.",
+      "status": "manual"
+    },
+    {
+      "id": "EX-11",
+      "title": "Invoice and chargeback reconcile to the accepted order",
+      "group": "experience",
+      "touchpoint": "settle",
+      "tiers": [
+        "startup",
+        "mid",
+        "large"
+      ],
+      "priority": "P1",
+      "type": "manual",
+      "baseline": "fail",
+      "target": "pass",
+      "weight": 3,
+      "rubric": [
+        "The invoice references the order and the accepted receipt.",
+        "Cost events and human minutes reconcile to the invoice.",
+        "Finance can close the month without a spreadsheet."
+      ],
+      "evidence": "",
+      "why": "At mid and large scale, settlement is a control, not a payment.",
+      "status": "manual"
+    },
+    {
+      "id": "EX-12",
+      "title": "A change after acceptance becomes a new order",
+      "group": "experience",
+      "touchpoint": "evolve",
+      "tiers": [
+        "solo",
+        "startup",
+        "mid",
+        "large"
+      ],
+      "priority": "P1",
+      "type": "manual",
+      "baseline": "fail",
+      "target": "pass",
+      "weight": 3,
+      "rubric": [
+        "The user requests a change after acceptance.",
+        "The change gets its own order, price and acceptance test.",
+        "The history of the original outcome remains inspectable."
+      ],
+      "evidence": "",
+      "why": "Accepted is terminal in the state table. Personal software has to keep evolving.",
+      "status": "manual"
+    }
+  ]
+}

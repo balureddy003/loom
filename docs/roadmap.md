@@ -6,6 +6,23 @@ Status: draft v0.1 by the roadmap, go-to-market and community expert. Dates are 
 
 Loom wins by being the neutral, open layer that makes agent work accountable: an order with an acceptance test, a cost ceiling and a warranty. The sequence is: (1) prove the spec and the runtime on ourselves, by building Loom with Loom (`loom-core`); (2) win solo makers and small services firms who feel cost and quality pain first; (3) add marketplace and Loom Cloud only when real signals say people want to share and pay for shared state. We build the spec and local runtime first and open the repo once the public-readiness gate passes, so that anyone can adopt Loom without us.
 
+### The wedge
+
+The roadmap is not a platform build. It is a sequence of proofs, each one earning the next.
+
+```mermaid
+flowchart TB
+  A["1 real order<br/>paid, accepted, receipted"] --> B["1 verifiable receipt<br/>gates · cost · signer"]
+  B --> C["8 buyer conversations<br/>same order contract"]
+  C --> D["3 design partners<br/>one per tier"]
+  D --> E["10 outside factories<br/>pilot batch"]
+  E --> F["marketplace and cloud<br/>only on signal"]
+  A -.->|"no receipt, no story"| X["stop and fix"]
+  C -.->|"no repeatable pain"| X
+```
+
+The order and receipt come before the console, the marketplace and the cloud. A demo can skip the receipt; a factory cannot.
+
 ## Phases
 
 | Phase | Window | Named goal | One-line success |
@@ -17,6 +34,24 @@ Loom wins by being the neutral, open layer that makes agent work accountable: an
 | 4. Ecosystem | month 8-12 | "Others build on it" | Marketplace beta, third-party adapters, spec 1.0 candidate, Cloud private beta |
 
 The original draft put Cloud and marketplace in "Later (5-12 months)". I keep them there but gate them on signals (see below) instead of dates.
+
+### Horizons
+
+The phases group into three horizons with different questions. The gates are evidence, not dates.
+
+```mermaid
+flowchart LR
+  N["Now<br/>prove the contract<br/>order · receipt · gates"] -->|"receipt passes"| X["Next<br/>trust the line<br/>exceptions · test integrity"]
+  X -->|"yield and retention"| L["Later<br/>compound<br/>marketplace · cloud · enterprise"]
+  classDef now fill:#e8efff,stroke:#3b5bdb,color:#101a3a;
+  classDef next fill:#e9f8ef,stroke:#2f9e44,color:#0b2e17;
+  classDef later fill:#fff4e6,stroke:#e8590c,color:#3a1c00;
+  class N now;
+  class X next;
+  class L later;
+```
+
+The "Now" horizon is deliberately narrow: prove that one order can be priced, run, verified, accepted and receipted. The "Next" horizon makes the line trustworthy for strangers. The "Later" horizon only starts when the receipt is boring. The commercial version of this sequence is [The Order Is the Factory](whitepapers/01-order-is-the-factory.html).
 
 ## Internal factories track
 

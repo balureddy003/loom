@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang='en'>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>Inside the Factory — Loom whitepaper 02</title>
+<style>
+:root{
+  --bg:#ece6da;
+  --paper:#fbf8f1;
+  --canvas:#ffffff;
+  --ink:#1d1b18;
+  --muted:#6f675c;
+  --line:#d9d0c1;
+  --accent:#b3541e;
+  --accent-soft:#f5e7da;
+  --market:#e8efff;
+  --market-ink:#29427a;
+  --factory:#e8f5ea;
+  --factory-ink:#245c35;
+  --trust:#fff1df;
+  --trust-ink:#7a4311;
+  --ok:#2f6f4e;
+  --radius:7px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.62 'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif;-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+code,kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em;background:#f1ece2;padding:1px 4px;border-radius:3px}
+.page{max-width:1080px;margin:0 auto;background:var(--paper);padding:54px 64px 76px;box-shadow:0 0 0 1px rgba(29,27,24,.06)}
+.topnav{display:flex;justify-content:space-between;gap:16px;align-items:center;font:11px/1.4 ui-sans-serif,-apple-system,'Segoe UI',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:34px}
+.topnav a{text-decoration:none;color:var(--muted)}
+.topnav a:hover{color:var(--accent)}
+.kicker{font:700 10.5px/1.4 ui-sans-serif,-apple-system,'Segoe UI',sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+h1,h2,h3,h4{font-family:ui-sans-serif,-apple-system,'Segoe UI',sans-serif;color:var(--ink)}
+h1{font-size:clamp(38px,6vw,68px);line-height:.95;letter-spacing:-.045em;margin:12px 0 14px;font-weight:750}
+.dek{font-size:clamp(18px,2.2vw,24px);line-height:1.3;color:#4f493f;max-width:820px;margin:0 0 16px}
+.lede{font-size:17.5px;line-height:1.62;max-width:820px;margin:0 0 14px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 22px;margin:18px 0 0;font:10.5px/1.5 ui-sans-serif,-apple-system,'Segoe UI',sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.meta span{white-space:nowrap}
+.hero{padding-bottom:30px;border-bottom:1px solid var(--line);margin-bottom:28px}
+.toc{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 18px;border:1px solid var(--line);background:var(--canvas);padding:15px 18px;margin:24px 0 38px;border-radius:var(--radius)}
+.toc .toc-title{grid-column:1/-1;font:700 10px/1.4 ui-sans-serif,-apple-system,'Segoe UI',sans-serif;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.toc a{font:13px/1.4 ui-sans-serif,-apple-system,'Segoe UI',sans-serif;text-decoration:none;color:var(--ink);padding:3px 0;border-bottom:1px dotted transparent}
+.toc a:hover{color:var(--accent);border-bottom-color:var(--accent)}
+.section{margin:0 0 38px}
+.section h2{font-size:clamp(22px,3vw,30px);line-height:1.15;letter-spacing:-.02em;margin:0 0 14px;padding-top:10px}
+.section h2 .num{display:inline-block;font-size:11px;letter-spacing:.14em;color:var(--accent);vertical-align:middle;margin-right:10px;transform:translateY(-2px)}
+.section h3{font-size:17px;line-height:1.25;margin:26px 0 8px;letter-spacing:-.01em}
+.prose{max-width:840px}
+.prose p{margin:0 0 13px}
+.prose ul,.prose ol{margin:0 0 14px 20px;padding:0}
+.prose li{margin:0 0 6px}
+.prose strong{font-weight:700}
+.callout{border-left:3px solid var(--accent);background:var(--accent-soft);padding:15px 18px;margin:20px 0;font-size:17.5px;line-height:1.5}
+.callout p{margin:0}
+.small{font-size:12.5px;line-height:1.55;color:var(--muted)}
+.table-wrap{overflow-x:auto;margin:18px 0}
+.table{width:100%;border-collapse:collapse;font:13.5px/1.45 ui-sans-serif,-apple-system,'Segoe UI',sans-serif;min-width:620px}
+.table th{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);text-align:left;font-weight:650;border-bottom:1px solid var(--line);padding:7px 9px}
+.table td{border-bottom:1px solid #e9e1d4;padding:9px;vertical-align:top}
+.table td:first-child{font-weight:650}
+.figure{margin:24px 0 26px;border:1px solid var(--line);background:var(--canvas);border-radius:var(--radius);padding:18px 18px 12px;overflow:hidden}
+.fig-label{font:700 9.5px/1.4 ui-sans-serif,-apple-system,'Segoe UI',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:10px}
+.figure figcaption{font:11.5px/1.5 ui-sans-serif,-apple-system,'Segoe UI',sans-serif;color:var(--muted);margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+.timeline{display:flex;align-items:stretch;overflow-x:auto;padding:2px 0 8px;scrollbar-width:thin}
+.stage{flex:0 0 116px;border:1px solid var(--line);border-radius:5px;background:#fff;padding:9px 9px 8px;min-height:84px}
+.stage .n{font:700 9px/1 ui-sans-serif,-apple-system,'Segoe UI',sans-serif;letter-spacing:.1em;color:var(--muted)}
+.stage h4{font-size:12.5px;line-height:1.2;margin:4px 0 4px;letter-spacing:-.01em}
+.stage p{font-size:10.5px;line-height:1.35;color:var(--muted);margin:0}
+.stage.market{background:var(--market);border-color:#b8c7ee}
+.stage.factory{background:var(--factory);border-color:#b6d9bd}
+.stage.trust{background:var(--trust);border-color:#e9c79c}
+.arrow{flex:0 0 20px;display:flex;align-items:center;justify-content:center;color:#9d9282;font:15px/1 ui-sans-serif,sans-serif}
+.loopback{font:10.5px/1.4 ui-sans-serif,-apple-system,'Segoe UI',sans-serif;color:var(--muted);margin:6px 0 0;padding-left:2px}
+.layers{display:grid;gap:7px}
+.layer{display:grid;grid-template-columns:150px 1fr;border:1px solid var(--line);border-radius:5px;overflow:hidden;background:#fff}
+.layer .label{display:flex;align-items:center;padding:10px 12px;font:700 10px/1.3 ui-sans-serif,-apple-system,'Segoe UI',sans-serif;letter-spacing:.1em;text-transform:uppercase;border-right:1px solid var(--line)}
+.layer .body{display:flex;flex-wrap:wrap;gap:6px;padding:9px 10px}
+.chip{font:11px/1.3 ui-sans-serif,-apple-system,'Segoe UI',sans-serif;border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 8px;white-space:nowrap}
+.layer.contract .label{background:var(--market);color:var(--market-ink)}
+.layer.control .label{background:var(--factory);color:var(--factory-ink)}
+.layer.execution .label{background:#f0ece4;color:#4b453b}
+.layer.evidence .label{background:var(--trust);color:var(--trust-ink)}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+.flow .step{border:1px solid var(--line);background:#fff;border-radius:4px;padding:8px 9px;font:11px/1.3 ui-sans-serif,-apple-system,'Segoe UI',sans-serif;min-width:90px}
+.flow .step b{display:block;font-size:11px;margin-bottom:2px}
+.flow .step span{color:var(--muted)}
+.flow .arrow{flex:0 0 14px}
+.surfaces{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;position:relative}
+.surface{border:1px solid var(--line);background:#fff;border-radius:5px;padding:12px}
+.surface h4{font-size:13px;margin:0 0 4px}
+.surface .role{font:700 9px/1.3 ui-sans-serif,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+.surface p{font-size:11px;line-height:1.4;color:var(--muted);margin:0}
+.surface.maker{background:var(--factory);border-color:#b6d9bd}
+.surface.buyer{background:var(--market);border-color:#b8c7ee}
+.surface.enterprise{background:var(--trust);border-color:#e9c79c}
+.receipt{display:grid;grid-template-columns:1.5fr .8fr;gap:16px;align-items:start}
+.receipt .fields{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.field{border-bottom:1px dotted var(--line);padding:6px 0}
+.field b{display:block;font:700 8.5px/1.3 ui-sans-serif,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.field span{font:11px/1.35 ui-sans-serif,sans-serif;color:var(--ink)}
+.seal{width:158px;height:158px;border:2px solid var(--factory-ink);border-radius:50%;display:grid;place-items:center;text-align:center;color:var(--factory-ink);font:700 9.5px/1.35 ui-sans-serif,sans-serif;letter-spacing:.07em;text-transform:uppercase;margin:0 auto;background:var(--factory);transform:rotate(-3deg);padding:22px}
+.seal small{display:block;font-weight:500;font-size:7.5px;letter-spacing:.05em;line-height:1.35;margin-top:4px;color:var(--muted)}
+.ladder{display:grid;gap:6px}
+.rung{display:grid;grid-template-columns:28px 1fr;gap:9px;border:1px solid var(--line);background:#fff;padding:8px 10px;border-radius:4px}
+.rung .n{font:700 13px/1 ui-sans-serif,sans-serif;color:var(--accent);padding-top:2px}
+.rung b{font:700 11.5px/1.3 ui-sans-serif,sans-serif;display:block}
+.rung span{font:10.5px/1.4 ui-sans-serif,sans-serif;color:var(--muted)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.scope{border:1px solid var(--line);background:#fff;padding:11px 12px;border-radius:5px}
+.scope h4{font-size:12px;margin:0 0 5px}
+.scope ul{margin:0 0 0 16px;padding:0;font:11px/1.45 ui-sans-serif,sans-serif}
+.scope.good{background:var(--factory);border-color:#b6d9bd}
+.scope.bad{background:#fdf1e8;border-color:#e9c79c}
+.cycle{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.cycle .step{border:1px solid var(--line);background:#fff;border-radius:5px;padding:10px}
+.cycle .step .tag{font:700 8.5px/1.3 ui-sans-serif,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:3px}
+.cycle .step h4{font-size:11.5px;margin:0 0 3px}
+.cycle .step p{font-size:10px;line-height:1.35;color:var(--muted);margin:0}
+.cycle .stop{grid-column:1/-1;border-left:3px solid var(--accent);background:var(--accent-soft);padding:9px 11px;font:11px/1.45 ui-sans-serif,sans-serif}
+.wedge{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.wedge .step{border:1px solid var(--line);background:#fff;border-radius:4px;padding:8px 9px;font:11px/1.3 ui-sans-serif,sans-serif;min-width:100px}
+.wedge .step b{display:block;font-size:10.5px;margin-bottom:2px}
+.wedge .step span{font-size:9.5px;color:var(--muted)}
+.quote{border-left:3px solid var(--line);padding:2px 0 2px 16px;margin:20px 0;font-size:19px;line-height:1.4;color:#3f3a32}
+.quote p{margin:0}
+.divider{height:1px;background:var(--line);margin:34px 0}
+.footer{border-top:1px solid var(--line);margin-top:46px;padding-top:14px;font:10.5px/1.5 ui-sans-serif,sans-serif;color:var(--muted);display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
+.footer a{color:var(--muted)}
+.print{font:10px/1.4 ui-sans-serif,sans-serif;color:var(--muted);margin-top:20px}
+@media (max-width:760px){
+  .page{padding:30px 20px 50px}
+  .toc{grid-template-columns:1fr}
+  .timeline{flex-direction:column;overflow:visible}
+  .stage{flex:1 1 auto;min-height:0}
+  .timeline .arrow{flex:0 0 18px;transform:rotate(90deg)}
+  .layer{grid-template-columns:1fr}
+  .layer .label{border-right:0;border-bottom:1px solid var(--line)}
+  .surfaces,.cycle{grid-template-columns:1fr}
+  .cycle .stop{grid-column:auto}
+  .receipt{grid-template-columns:1fr}
+  .receipt .fields{grid-template-columns:1fr}
+  .split{grid-template-columns:1fr}
+  .seal{margin:8px auto 0}
+}
+@media print{
+  body{background:#fff}
+  .page{box-shadow:none;max-width:none;padding:0}
+  .topnav{display:none}
+  .figure,.callout,.toc{break-inside:avoid}
+  a{color:var(--ink);text-decoration:none}
+  .section h2{break-after:avoid}
+}
+</style>
+</head>
+<body>
+<main class='page'>
+  <nav class='topnav'><span>Loom papers &middot; 02</span><span><a href='01-order-is-the-factory.html'>&larr; The Order Is the Factory</a> &nbsp;/&nbsp; <a href='README.md'>Index</a></span></nav>
+  <header class='hero'>
+    <div class='kicker'>Loom whitepaper 02 &middot; November 2026</div>
+    <h1>Inside the Factory</h1>
+    <p class='dek'>A deterministic control plane around stochastic work: orders, bounded stations, independent verification, and a receipt that survives the run.</p>
+    <p class='lede'>The factory metaphor is useful only if it changes the architecture. This paper describes the operating model behind Loom: four planes with explicit write boundaries, an exception-driven control room, and test integrity treated as contract integrity.</p>
+    <div class='meta'><span>Audience: principal engineers, platform architects, operators</span><span>Status: draft for review</span><span>Reading time: 18 min</span><span>Pre-alpha</span></div>
+  </header>
+  <div class='toc'>
+    <div class='toc-title'>Contents</div>
+    <a href='#thesis'>01 &middot; The operating thesis</a>
+    <a href='#planes'>02 &middot; Four planes, four boundaries</a>
+    <a href='#path'>03 &middot; The order-to-receipt path</a>
+    <a href='#preflight'>04 &middot; Pre-flight</a>
+    <a href='#generation'>05 &middot; Bounded generation</a>
+    <a href='#exceptions'>06 &middot; Verification and exceptions</a>
+    <a href='#integrity'>07 &middot; Test integrity</a>
+    <a href='#evidence'>08 &middot; Evidence and provenance</a>
+    <a href='#delivery'>09 &middot; Delivery and warranty</a>
+    <a href='#economics'>10 &middot; Economics</a>
+    <a href='#experience'>11 &middot; The experience</a>
+    <a href='#limits'>12 &middot; Adoption and limits</a>
+  </div>
+
+  <section class='section' id='thesis'>
+    <h2><span class='num'>01</span>The operating thesis</h2>
+    <div class='prose'>
+      <p>A factory is not a metaphor for &ldquo;lots of agents running in parallel.&rdquo; It is a set of mechanisms for making variable work repeatable and priceable: a fixed order, a bill of materials, routed stations, inspection, and a returns path.</p>
+      <p>AI-native software delivery needs those mechanisms because generation is stochastic. The same prompt can produce different code, cost and quality on two runs. Pretending otherwise produces demos that cannot be operated.</p>
+      <div class='callout'><p><strong>Make the contract deterministic, not the model.</strong> The order, the acceptance test, the budget, the gates and the receipt must be stable even when the generation is not.</p></div>
+      <p>The second thesis is about attention. A factory that asks a human to watch every token is not automated; it is a very expensive pair-programming session. The control room exists to surface <em>exceptions</em>: a blocked pre-flight, a failed gate, a budget stop, an approval that cannot be inferred.</p>
+    </div>
+  </section>
+
+  <section class='section' id='planes'>
+    <h2><span class='num'>02</span>Four planes, four boundaries</h2>
+    <div class='prose'>
+      <p>The architecture separates what is bought, what may run, what does the work, and what proves it happened. Each plane has a different write authority.</p>
+    </div>
+    <figure class='figure'>
+      <div class='fig-label'>Figure 1 &middot; The four planes</div>
+      <div class='layers'>
+        <div class='layer contract'><div class='label'>Contract</div><div class='body'><span class='chip'>Outcome Order</span><span class='chip'>Acceptance test</span><span class='chip'>Price + ceiling</span><span class='chip'>SLA + warranty</span><span class='chip'>Bill of context</span><span class='chip'>Parties + risk</span></div></div>
+        <div class='layer control'><div class='label'>Control</div><div class='body'><span class='chip'>Policy + harness</span><span class='chip'>Scheduler</span><span class='chip'>Gate runner</span><span class='chip'>Cost meter</span><span class='chip'>Receipt writer</span></div></div>
+        <div class='layer execution'><div class='label'>Execution</div><div class='body'><span class='chip'>Claude Code</span><span class='chip'>Codex</span><span class='chip'>Devin</span><span class='chip'>Cursor</span><span class='chip'>Sandbox</span><span class='chip'>SCM / CI / tools</span></div></div>
+        <div class='layer evidence'><div class='label'>Evidence</div><div class='body'><span class='chip'>Append-only events</span><span class='chip'>Provenance</span><span class='chip'>Artifact digests</span><span class='chip'>Audit export</span><span class='chip'>Signed receipt</span></div></div>
+      </div>
+      <figcaption>The contract plane is owned by the buyer and maker. The control and evidence planes are owned by the factory. The execution plane is where agents act.</figcaption>
+    </figure>
+    <div class='prose'>
+      <p><strong>The agent writes implementation inside an approved slice. It does not write the acceptance test, the gate configuration, the verifier, the CI workflow, the policy or the evidence log.</strong> That is the trust root. If the agent can edit any of those, the factory is self-certifying.</p>
+      <p>The runtime may be local-first and file-based, but the boundaries still apply. A file the agent can edit is inside its write scope, even if it is &ldquo;just config.&rdquo; The control plane must be able to prove which files were writable during a run.</p>
+    </div>
+  </section>
+
+  <section class='section' id='path'>
+    <h2><span class='num'>03</span>The order-to-receipt path</h2>
+    <div class='prose'>
+      <p>The happy path is deliberately boring. Every step emits an event; the receipt is a projection of those events, not a separate database that can disagree with them.</p>
+    </div>
+    <figure class='figure'>
+      <div class='fig-label'>Figure 2 &middot; From order to receipt</div>
+      <div class='flow'>
+        <div class='step'><b>Place order</b><span>outcome, acceptance, price</span></div><div class='arrow'>&rarr;</div>
+        <div class='step'><b>Pre-flight</b><span>resolve context, risk, budget</span></div><div class='arrow'>&rarr;</div>
+        <div class='step'><b>Reserve</b><span>budget and approval</span></div><div class='arrow'>&rarr;</div>
+        <div class='step'><b>Run</b><span>scoped station, bounded</span></div><div class='arrow'>&rarr;</div>
+        <div class='step'><b>Verify</b><span>independent gates</span></div><div class='arrow'>&rarr;</div>
+        <div class='step'><b>Package</b><span>artifact + evidence</span></div><div class='arrow'>&rarr;</div>
+        <div class='step'><b>Accept</b><span>buyer sign-off</span></div><div class='arrow'>&rarr;</div>
+        <div class='step'><b>Receipt</b><span>settle and warrant</span></div>
+      </div>
+      <figcaption>A failed verification loops back to Run within the ceiling, or escalates to a human. It does not silently become a green receipt.</figcaption>
+    </figure>
+    <div class='prose'>
+      <p>Each transition has a guard. An order cannot be funded without a price and ceiling. A run cannot start without a resolved bill of context. A receipt cannot be issued without gate results and a signer. Those guards are ordinary control-plane logic, not prompt instructions.</p>
+    </div>
+  </section>
+
+  <section class='section' id='preflight'>
+    <h2><span class='num'>04</span>Pre-flight</h2>
+    <div class='prose'>
+      <p>Pre-flight is where most agent failures should be caught, before any token is spent. It is a small number of hard checks:</p>
+      <ul>
+        <li><strong>Acceptance is executable.</strong> The test can run, has a stable identifier, and is hashed into the order. &ldquo;Looks good&rdquo; is not a check.</li>
+        <li><strong>Context resolves.</strong> Every pack and version in the bill of context exists; missing context is a blocking clarification, not a reason to let the agent guess.</li>
+        <li><strong>Economics hold.</strong> Price covers the ceiling and a realistic warranty reserve. A ceiling above the price is a loss-making order, not a stretch goal.</li>
+        <li><strong>Risk is classified.</strong> Auth, billing, tenant isolation, destructive migrations and security policy start in a high-risk class with named approvals.</li>
+      </ul>
+      <p>The output of pre-flight is a <strong>slice manifest</strong>: the exact files, packs, tests, policy and budget the run may use. The agent receives the slice, not the whole repository.</p>
+      <div class='callout'><p>A missing invariant is a blocking clarification. It is not a prompt-engineering problem, and it is not something the agent should infer from the codebase.</p></div>
+    </div>
+  </section>
+
+  <section class='section' id='generation'>
+    <h2><span class='num'>05</span>Bounded generation</h2>
+    <div class='prose'>
+      <p>A station is a contract, not a chat turn. It receives an order, a slice, a context set and constraints. It returns an artifact, usage, and claims that can be checked. The claims are not accepted on trust; they become gate inputs.</p>
+      <p>Routing decides which adapter or model handles a station based on risk, competence and cost. The route is recorded in the run events. A fallback is allowed, but a silent downgrade is not: if a cheaper model is used, the receipt says so.</p>
+      <p>Retries compile the prior failure packet into the next attempt: the failing assertion, the diff, the hypothesis, the budget left and the stop condition. A retry that drops the prior critique is a new guess with a larger invoice.</p>
+      <div class='quote'><p>The model is allowed to be stochastic. The station contract, the budget and the stop rule are not.</p></div>
+    </div>
+  </section>
+
+  <section class='section' id='exceptions'>
+    <h2><span class='num'>06</span>Verification and exceptions</h2>
+    <div class='prose'>
+      <p>Verification is independent of generation. When a gate fails, the factory does not immediately ask the same agent to &ldquo;try again&rdquo; with no new information. It creates an exception card.</p>
+    </div>
+    <figure class='figure'>
+      <div class='fig-label'>Figure 3 &middot; The bounded exception loop</div>
+      <div class='cycle'>
+        <div class='step'><div class='tag'>Detect</div><h4>Gate fails</h4><p>Failing assertion, artifact digest, verifier version.</p></div>
+        <div class='step'><div class='tag'>Classify</div><h4>Can it heal?</h4><p>Risk class, attempt count, budget left, progress signal.</p></div>
+        <div class='step'><div class='tag'>Retry</div><h4>New attempt</h4><p>Failure packet, narrowed slice, explicit stop rule.</p></div>
+        <div class='step'><div class='tag'>Escalate</div><h4>Human decision</h4><p>Tighten, expand, take over, return or amend.</p></div>
+        <div class='stop'><strong>Stop rules:</strong> the same failure twice &middot; no change in the failing assertion &middot; budget threshold reached &middot; high-risk class &middot; wall-clock limit. A stop is a recorded outcome, not an error page.</div>
+      </div>
+      <figcaption>Self-healing is bounded, risk-aware and evidence-producing. It is not an infinite retry loop.</figcaption>
+    </figure>
+    <div class='prose'>
+      <p>High-risk failures escalate immediately. An agent may retry a failing unit test; it may not self-heal an authorization bypass, a tenant-isolation bug, a billing change or a destructive migration. Those require a human decision and a signed record.</p>
+      <p>The exception card is the unit of intervention: failing gate, hypothesis, changed lines, attempt, cost, remaining budget and stop condition. The human should not have to reconstruct the run from logs.</p>
+    </div>
+  </section>
+
+  <section class='section' id='integrity'>
+    <h2><span class='num'>07</span>Test integrity is contract integrity</h2>
+    <div class='prose'>
+      <p>The acceptance test is part of the order. If the test changes, the deal changes. That is why test integrity is not a code-quality nicety; it is the mechanism that keeps the price meaningful.</p>
+    </div>
+    <figure class='figure'>
+      <div class='fig-label'>Figure 4 &middot; The verification ladder</div>
+      <div class='ladder'>
+        <div class='rung'><div class='n'>1</div><div><b>Permissions</b><span>Acceptance tests, fixtures, runner config, CI workflows, verifier and evidence log are read-only to the agent.</span></div></div>
+        <div class='rung'><div class='n'>2</div><div><b>Policy</b><span>Deny or ask before high-risk actions; default-deny for writes outside the slice.</span></div></div>
+        <div class='rung'><div class='n'>3</div><div><b>Diff and AST checks</b><span>No deleted or weakened assertions, no skips or focus, no snapshot rewrites, no mock substitution, no test-only branches.</span></div></div>
+        <div class='rung'><div class='n'>4</div><div><b>Mutation and coverage</b><span>Mutation testing on changed lines; coverage delta, not absolute coverage; flaky tests quarantined, not retried into green.</span></div></div>
+        <div class='rung'><div class='n'>5</div><div><b>Human review</b><span>Risk, residual evidence, and any order amendment signed by the buyer.</span></div></div>
+        <div class='rung'><div class='n'>6</div><div><b>Signed receipt</b><span>Order version, acceptance hash, artifact digest, verifier version and signer.</span></div></div>
+      </div>
+      <figcaption>The verifier sits outside the agent&rsquo;s write boundary. CI is the backstop, not the boundary.</figcaption>
+    </figure>
+    <div class='prose'>
+      <h3>What test gaming looks like</h3>
+    </div>
+    <div class='table-wrap'>
+      <table class='table'>
+        <thead><tr><th>Pattern</th><th>What it hides</th><th>Control</th></tr></thead>
+        <tbody>
+          <tr><td>Delete or weaken a test</td><td>The behavior no longer works</td><td>Immutable test hashes; AST assertion check</td></tr>
+          <tr><td>Skip, focus or conditional test</td><td>The failure is bypassed</td><td>Ban skips/focus; fail on test-only branches</td></tr>
+          <tr><td>Rewrite snapshots or goldens</td><td>A regression becomes expected</td><td>Snapshot lock; review any changed golden</td></tr>
+          <tr><td>Substitute a mock for the real path</td><td>The integration is broken</td><td>Mock-substitution check; protected fixtures</td></tr>
+          <tr><td>Inflate coverage</td><td>Lines run, nothing is asserted</td><td>Mutation testing; assertion-aware coverage</td></tr>
+          <tr><td>Edit CI or the verifier</td><td>The gate stops being binding</td><td>Protected plane; verifier outside write scope</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class='prose'>
+      <p>A PR header that says &ldquo;0 assertions weakened&rdquo; is self-reported unless a trusted verifier produced it. The same is true of a green check that runs a verifier checked out from the agent&rsquo;s branch. The trust comes from the boundary, not the badge.</p>
+      <div class='callout'><p>Changing the acceptance test is an order amendment, not a <code>spec-revision</code> label. It needs the buyer&rsquo;s signer and a new hash, or it is not the same deal.</p></div>
+    </div>
+  </section>
+
+  <section class='section' id='evidence'>
+    <h2><span class='num'>08</span>Evidence and provenance</h2>
+    <div class='prose'>
+      <p>Evidence is an append-only graph, not a log file that gets rotated away. Each event records the order version, the actor, the action, the inputs, the outputs, the cost and the authority that allowed it.</p>
+      <p>The graph should support hash chaining and a signed receipt. That gives tamper evidence: a receipt can be checked against the events, and an exported bundle can be verified without the maker&rsquo;s runtime. It is not a blockchain and does not need one; a hash chain plus a signer is enough for most procurement and audit use cases.</p>
+      <p>Provenance includes the model, prompt template, tool versions, commit, environment and adapter. It also includes what was <em>not</em> tested, which mutations survived, and which assumptions remained. Negative evidence is part of the truth; a receipt that only lists passes is a sales document.</p>
+      <p>Evidence must be privacy-aware. Store hashes and redacted summaries where possible; never put secrets, credentials or customer data into an exported receipt.</p>
+    </div>
+  </section>
+
+  <section class='section' id='delivery'>
+    <h2><span class='num'>09</span>Delivery, telemetry and warranty</h2>
+    <div class='prose'>
+      <p>&ldquo;It passed the gate&rdquo; is not the same as &ldquo;it works in production.&rdquo; The delivery model depends on the outcome class:</p>
+      <ul>
+        <li><strong>Service or API:</strong> progressive rollout, canary, feature flag, rollback plan and post-deploy telemetry.</li>
+        <li><strong>CLI or library:</strong> versioned artifact, install test, compatibility note and a reversible release.</li>
+        <li><strong>Automation or workflow:</strong> dry run, scoped credentials, idempotency check and a kill switch.</li>
+        <li><strong>Content or analysis:</strong> source pack, review record, publication check and a correction path.</li>
+      </ul>
+      <p>Telemetry closes the loop. An incident or a returned order should produce a new eval case, a context-pack update and, when appropriate, a warranty claim. The warranty reserve is not a accounting afterthought; it is the budget for the factory&rsquo;s own defects.</p>
+      <div class='callout'><p>Deployment is not sign-off, and a merge is not acceptance. The receipt records the accepted outcome; the warranty records what happens when reality disagrees.</p></div>
+    </div>
+  </section>
+
+  <section class='section' id='economics'>
+    <h2><span class='num'>10</span>Economics and the verification budget</h2>
+    <div class='prose'>
+      <p>The factory&rsquo;s unit economics are not &ldquo;tokens per request.&rdquo; They are:</p>
+      <ul>
+        <li><strong>Cost per accepted outcome:</strong> all generation, verification and rework cost divided by accepted orders.</li>
+        <li><strong>First-pass yield:</strong> accepted orders that passed on the first attempt, without a human rescue.</li>
+        <li><strong>Verification cost:</strong> gates, mutation testing, human review and the verifier itself, as a share of run cost.</li>
+        <li><strong>Warranty reserve:</strong> expected rework and credits after sign-off.</li>
+      </ul>
+      <p>A budget is reserved before the run and enforced by the control plane. A dashboard that shows spend after the fact is a report, not a ceiling. The same applies to verification: if the verification budget is zero, the factory is not free; it is uninsured.</p>
+      <p>For an enterprise buyer, the same numbers become chargeback and vendor risk: cost per business unit, cost per accepted order, and the evidence behind each line. That is why the receipt has to be exportable and legible outside the maker&rsquo;s tool.</p>
+    </div>
+  </section>
+
+  <section class='section' id='experience'>
+    <h2><span class='num'>11</span>The experience: control room and evidence-first PR</h2>
+    <div class='prose'>
+      <p>The console is a projection of the order and the evidence graph. It never owns state. It has four zones: pre-flight, stations, exception, intervention.</p>
+    </div>
+    <figure class='figure'>
+      <div class='fig-label'>Figure 5 &middot; Four zones, one order</div>
+      <div class='cycle'>
+        <div class='step'><div class='tag'>A</div><h4>Pre-flight</h4><p>Contract, slice, risk and budget before spend.</p></div>
+        <div class='step'><div class='tag'>B</div><h4>Stations</h4><p>Generation, deterministic gates, verification, policy.</p></div>
+        <div class='step'><div class='tag'>C</div><h4>Exception</h4><p>Failure packet, attempt, budget and stop rule.</p></div>
+        <div class='step'><div class='tag'>D</div><h4>Intervention</h4><p>Tighten, expand, take over, return or amend.</p></div>
+        <div class='stop'><strong>The PR is an adapter.</strong> An evidence header can show spec mapping, gates, cost, risk and test integrity. It is useful, but it is not the receipt, and it is not required for a local-first factory.</div>
+      </div>
+      <figcaption>The control room is how a maker operates the factory. The order and receipt are how the buyer and auditor see it.</figcaption>
+    </figure>
+    <div class='prose'>
+      <p>The same evidence graph produces three views: maker, buyer, enterprise. The maker sees stations and interventions; the buyer sees outcome, price, acceptance and recourse; the enterprise sees risk, PO, audit and chargeback. One screen for all three is a design failure.</p>
+    </div>
+  </section>
+
+  <section class='section' id='limits'>
+    <h2><span class='num'>12</span>Adoption and limits</h2>
+    <div class='prose'>
+      <p>The build order follows the trust order:</p>
+      <ol>
+        <li>Order and receipt, with a real accepted outcome.</li>
+        <li>Binding gates and a trusted verifier.</li>
+        <li>Bounded exception loop and intervention.</li>
+        <li>PR adapter and team controls.</li>
+        <li>Enterprise projections, audit export and chargeback.</li>
+      </ol>
+      <p>What not to build yet: a marketplace, a full RBAC system, a billing engine, a model router for its own sake, a custom vector database, or a dashboard over data that does not exist. Those are downstream of a working order and receipt.</p>
+      <p>Open questions remain: which risk classes may self-heal; the minimum evidence a solo maker will actually produce; whether buyers see live progress or only milestones; how verification cost scales with order size; and how agent identity is represented when the same adapter can use several models.</p>
+      <div class='quote'><p>A factory is trustworthy when the product of the work can survive an audit by someone who did not watch it being made.</p></div>
+      <p class='small'>Loom is pre-alpha. This paper describes the target architecture and operating model. It is not a claim that every mechanism is implemented, nor a benchmark. See the eval suite and current gaps for the honest baseline.</p>
+    </div>
+  </section>
+
+  <footer class='footer'>
+    <span>Loom whitepaper 02 &middot; <a href='01-order-is-the-factory.html'>The Order Is the Factory</a></span>
+    <span><a href='../vision.md'>Vision</a> &middot; <a href='../architecture.md'>Architecture</a> &middot; <a href='../design.md'>Design</a> &middot; <a href='../roadmap.md'>Roadmap</a></span>
+  </footer>
+  <div class='print'>Print or save as PDF from the browser. Diagrams are CSS-only and require no network.</div>
+</main>
+</body>
+</html>

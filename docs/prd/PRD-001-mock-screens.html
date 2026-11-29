@@ -1,0 +1,695 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loom Start: mock screens, signup to first accepted outcome (draft)</title>
+<meta name="description" content="Clickable mock screens for PRD-001: landing, signup, sign-in, GitHub connection, setup, first order, run, accept, home and settings. Mock only: nothing here is built.">
+<style>
+:root{
+  --bg:#f5f6f9;--surface:#fff;--line:#d8dce8;--fg:#161a2b;--muted:#5a6078;
+  --thread:#4b3fe0;--thread-soft:#ecebfc;--weft:#e0573b;--ok:#17704a;--ok-soft:#e4f4ec;
+  --warn:#8a5a0a;--warn-soft:#fbf1dc;--stop:#c4302b;--stop-soft:#fbe7e6;--info:#1d6fa5;--info-soft:#e3f0f8;
+  --ctl:#7a8199;--f-body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0e1020;--surface:#171a30;--line:#2c3158;--ctl:#7a82b4;--fg:#eceefa;--muted:#9aa0c4;
+  --thread:#8e86ff;--thread-soft:#232047;--weft:#ff8062;--ok:#4fc995;--ok-soft:#10301f;
+  --warn:#e3b04f;--warn-soft:#352a10;--stop:#ff7b72;--stop-soft:#3a1816;--info:#6cc0f0;--info-soft:#10283a;}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--f-body);-webkit-text-size-adjust:100%}
+h1,h2,h3{line-height:1.2;margin:0 0 .4em}
+p{margin:.4em 0}
+a{color:var(--thread)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--thread);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* page shell */
+.top{padding:14px 20px;border-bottom:1px solid var(--line);background:var(--surface);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.top h1{font-size:17px;margin:0}
+.tag{font:12px var(--f-mono);border:1px solid var(--line);border-radius:999px;padding:2px 10px;color:var(--muted)}
+.top .sp{flex:1}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--surface);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--thread);color:#fff}
+.banner{background:var(--warn-soft);color:var(--fg);border-bottom:1px solid var(--line);padding:8px 20px;font-size:13px}
+.wrap{display:grid;grid-template-columns:250px minmax(0,1fr);gap:20px;padding:20px;max-width:1500px;margin:0 auto}
+#flow{position:sticky;top:12px;align-self:start;max-height:calc(100vh - 24px);overflow:auto;font-size:14px}
+#flow h2{font:600 11px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:14px 0 4px}
+#flow h2 small{text-transform:none;letter-spacing:0;font-weight:400}
+#flow button{display:flex;gap:8px;width:100%;text-align:left;background:none;border:0;border-left:3px solid var(--line);padding:5px 8px;cursor:pointer;border-radius:0 6px 6px 0}
+#flow button:hover{background:var(--thread-soft)}
+#flow button[aria-current=true]{border-left-color:var(--thread);background:var(--thread-soft);font-weight:600}
+#flow .n{font:12px var(--f-mono);color:var(--muted);min-width:1.6em}
+#flow .alt{font:11px var(--f-mono);color:var(--weft);margin-left:auto}
+#picker{display:none;width:100%;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--surface);font:inherit;color:inherit}
+.bar{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.bar .mid{flex:1;min-width:180px;font-size:13px;color:var(--muted)}
+.bar .mid b{color:var(--fg)}
+.nb{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 14px;cursor:pointer}
+.nb:disabled{opacity:.4;cursor:default}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+.stage.nonotes{grid-template-columns:minmax(0,1fr)}
+.stage.nonotes #notes{display:none}
+.frame{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 auto;width:100%;box-shadow:0 6px 24px rgba(20,20,60,.08)}
+.frame.phone{width:min(390px,100%)}
+.chrome{display:flex;gap:10px;align-items:center;padding:8px 12px;background:var(--bg);border-bottom:1px solid var(--line)}
+.dots{display:flex;gap:5px}.dots i{width:9px;height:9px;border-radius:50%;background:var(--line);display:block}
+.url{flex:1;min-width:0;font:12px var(--f-mono);color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:3px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.screen{min-height:520px;outline:none}
+#notes{position:sticky;top:12px;font-size:13px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}
+#notes h2{font-size:14px}
+#notes dt{font:600 11px var(--f-mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-top:10px}
+#notes dd{margin:2px 0 0}
+#notes ul{margin:2px 0 0;padding-left:18px}
+.foot{max-width:1100px;margin:10px auto 40px;padding:0 20px;font-size:13px;color:var(--muted)}
+.foot h2{font-size:15px;color:var(--fg)}
+
+/* mock UI kit */
+.app{display:flex;align-items:center;gap:12px;padding:10px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.logo{display:inline-flex;align-items:center;gap:7px;font-weight:700;font-size:18px;letter-spacing:-.01em}
+.logo svg{width:20px;height:20px}
+.app .sp{flex:1}
+.who{font-size:13px;color:var(--muted)}
+.cost{display:inline-flex;gap:6px;align-items:center;font:13px var(--f-mono);border:1px solid var(--line);border-radius:999px;padding:3px 10px;background:var(--bg)}
+.cost.ok{border-color:var(--ok);color:var(--ok)}.cost.warn{border-color:var(--warn);color:var(--warn)}
+.pad{padding:28px 24px}
+.center{max-width:430px;margin:0 auto}
+.wide{max-width:820px;margin:0 auto}
+.eyebrow{font:600 12px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--thread)}
+.lede{color:var(--muted);font-size:16px}
+.btn{display:inline-flex;gap:8px;align-items:center;justify-content:center;border:1px solid var(--line);background:var(--surface);border-radius:9px;padding:10px 16px;cursor:pointer;font-weight:600;text-decoration:none;color:var(--fg)}
+.btn.pri{background:var(--thread);border-color:var(--thread);color:#fff}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.danger{border-color:var(--stop);color:var(--stop)}
+.btn.link{border:0;background:none;color:var(--thread);padding:6px 4px;font-weight:500;text-decoration:underline}
+.btn.block{display:flex;width:100%}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.stack>*+*{margin-top:12px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--surface)}
+.card.sel{border-color:var(--thread);box-shadow:0 0 0 2px var(--thread-soft)}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+label.f{display:block;font-weight:600;font-size:14px;margin-top:14px}
+.f small{display:block;font-weight:400;color:var(--muted)}
+input[type=text],input[type=email],input[type=number],textarea{width:100%;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--ctl);border-radius:8px;padding:9px 11px;margin-top:5px}
+textarea{min-height:92px;resize:vertical}
+.or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px;margin:16px 0}
+.or:before,.or:after{content:"";flex:1;height:1px;background:var(--line)}
+.fine{font-size:12.5px;color:var(--muted)}
+.chip{display:inline-block;font:12px var(--f-mono);padding:2px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.chip.ok{color:var(--ok);border-color:var(--ok);background:var(--ok-soft)}
+.chip.warn{color:var(--warn);border-color:var(--warn);background:var(--warn-soft)}
+.chip.stop{color:var(--stop);border-color:var(--stop);background:var(--stop-soft)}
+.chip.info{color:var(--info);border-color:var(--info);background:var(--info-soft)}
+.example{font:11px var(--f-mono);color:var(--muted);border:1px dashed var(--line);border-radius:4px;padding:1px 6px}
+.steps{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--muted);margin-bottom:12px}
+.steps i{flex:1;height:4px;border-radius:2px;background:var(--line);display:block;max-width:60px}
+.steps i.on{background:var(--thread)}
+.msg{border-radius:10px;padding:10px 12px;font-size:14px;border:1px solid var(--line)}
+.msg.ok{background:var(--ok-soft);border-color:var(--ok)}
+.msg.warn{background:var(--warn-soft);border-color:var(--warn)}
+.msg.stop{background:var(--stop-soft);border-color:var(--stop)}
+.msg.info{background:var(--info-soft);border-color:var(--info)}
+.bar2{height:10px;border-radius:6px;background:var(--line);overflow:hidden}
+.bar2>i{display:block;height:100%;background:var(--thread);width:0;transition:width .25s}
+.bar2.ok>i{background:var(--ok)}.bar2.warn>i{background:var(--warn)}.bar2.stop>i{background:var(--stop)}
+.ck{list-style:none;padding:0;margin:8px 0}
+.ck li{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);align-items:flex-start}
+.ck li:last-child{border:0}
+.ic{width:20px;height:20px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:12px;color:#fff;background:var(--muted);margin-top:1px}
+.ic.ok{background:var(--ok)}.ic.bad{background:var(--stop)}.ic.run{background:var(--thread)}.ic.wait{background:var(--line);color:var(--muted)}
+.mono{font-family:var(--f-mono);font-size:13px}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:6px 14px;font-size:14px}
+.kv dt{color:var(--muted)}.kv dd{margin:0}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th,.tbl td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+.tbl th{font:600 11px var(--f-mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.empty{text-align:center;border:2px dashed var(--line);border-radius:12px;padding:28px}
+.toggle{display:flex;gap:10px;align-items:flex-start}
+.danger-zone{border:1px solid var(--stop);border-radius:12px;padding:14px}
+.hero{padding:48px 24px 28px;text-align:center}
+.hero h1{font-size:clamp(26px,5vw,40px);letter-spacing:-.02em;max-width:18ch;margin:10px auto}
+.mark{width:56px;height:56px;border-radius:50%;background:var(--ok);color:#fff;display:grid;place-items:center;font-size:28px;margin:0 auto 10px}
+.spin{width:18px;height:18px;border:3px solid var(--line);border-top-color:var(--thread);border-radius:50%;animation:sp 1s linear infinite;display:inline-block}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-color-scheme:dark){.btn.pri,.btn.ok,.seg button[aria-pressed=true]{color:#0e1020}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}.bar2>i{transition:none}}
+
+@media (max-width:1100px){.stage{grid-template-columns:minmax(0,1fr)}#notes{position:static}}
+@media (max-width:900px){
+  .wrap{grid-template-columns:minmax(0,1fr);padding:12px}
+  #flow{display:none}#picker{display:block}
+  .pad{padding:20px 16px}
+  .kv{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Loom Start: mock screens</h1>
+  <span class="tag">draft · mock only · nothing is built</span>
+  <span class="sp"></span>
+  <span class="seg" role="group" aria-label="Device">
+    <button type="button" id="d-desktop" aria-pressed="true">Desktop</button>
+    <button type="button" id="d-phone" aria-pressed="false">Phone</button>
+  </span>
+  <span class="seg" role="group" aria-label="Design notes">
+    <button type="button" id="n-on" aria-pressed="true">Notes on</button>
+    <button type="button" id="n-off" aria-pressed="false">Notes off</button>
+  </span>
+</header>
+<div class="banner" role="note" style="background:var(--info-soft)"><b>Scope (decided in chat, 2026-11-29: the first customer is the solo maker).</b> Journey A is the near-term scope. Journeys B, C and D and the platform wireframe are later: they stay as design direction and are not to be built or tested first. Note: <span class="mono">docs/positioning.md</span> still says solo makers are not first, so it needs reconciling.</div>
+<div class="banner" role="note"><b>Mock.</b> No signup, sign-in, repo, key or run is real, and nothing is stored or sent. Numbers, names and the domain are placeholders. Follows <a href="PRD-001-first-value-journey.md">PRD-001</a> and <a href="../adr/ADR-018-thin-hosted-first-value-slice.md">ADR-018</a>, and the rules in <a href="../adr/ADR-019-pictures-primary-files-truth.md">ADR-019</a>. Arrow keys move between screens. Do not type a real key or password into any field.</div>
+
+<div class="wrap">
+  <nav id="flow" aria-label="Screens"></nav>
+  <main>
+    <label class="sr" for="picker">Jump to screen</label>
+    <select id="picker"></select>
+    <div class="bar">
+      <button class="nb" id="prev" type="button">&larr; Back</button>
+      <div class="mid" id="where" aria-live="polite"></div>
+      <button class="nb" id="next" type="button">Next &rarr;</button>
+    </div>
+    <div class="stage" id="stage">
+      <div class="frame" id="frame" role="region" aria-label="Mock screen">
+        <div class="chrome"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="url" id="url" title="Placeholder address. The real domain is not decided."></span></div>
+        <div class="screen" id="screen" tabindex="-1"></div>
+      </div>
+      <aside id="notes" aria-label="Design notes"></aside>
+    </div>
+  </main>
+</div>
+
+<section class="foot">
+  <h2>What this is, and what it is not</h2>
+  <p>39 mock screens in four journeys: A first value (22 screens, PRD-001), B connect your tools (integrations hub, API catalog, tokens, MCP, webhooks, notifications), C run the week (control tower, factory floor, order detail, an approval, Context Packs) and D buy and accept (quote to warranty). They are a design proposal to test on a clickable prototype with real people (PRD-001 tests T-001 to T-010, and the test tasks in the experience briefs). No one has tested them, so every choice is a hypothesis.</p>
+  <p><b>Interfaces, by honest status.</b> Built today: the local read-only API (ten GET routes and an OpenAPI document, localhost only) and <span class="mono">loom validate</span>. Planned with an order: the read-only MCP server (ord_000008) and the write path (ord_000007). Designed only: API tokens, webhooks and events, chat and email, the hosted GitHub path. Idea only: tracker adapters. Source: <a href="../surfaces.md">surfaces.md</a> and the runtime routes.</p>
+  <p><b>Open items this page surfaces:</b> (1) the email magic link cannot replace GitHub, because ADR-018 puts the workspace in a repo in the user's GitHub account; so the magic-link path still needs a GitHub connection. (2) Where to ask for the model key is a design choice; here it is just before the first run, and the extra step counts against the 60 minutes. (3) Whether Loom can encrypt the key in the browser without ever seeing it is unverified until the feasibility spike, ord_000005. (4) The score shown for the Context Pack is illustrative, not the real rubric. (5) Telemetry is opt-in here, pending decision D4.</p>
+  <p>Not covered: teams and invitations beyond one link, billing, the factory and lifecycle views (see <a href="../ux-wireframes.html">ux-wireframes.html</a>), and a native mobile app. Fonts are system fonts, and the page loads no external resources.</p>
+</section>
+
+<script>
+(function(){
+'use strict';
+var $=function(s,r){return (r||document).querySelector(s)};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+var esc=function(t){var d=document.createElement('div');d.textContent=t;return d.innerHTML};
+var money=function(n){return '$'+Number(n).toFixed(2)};
+
+/* shared mock state */
+var S={path:'github',tpl:'personal',
+  pack:{name:'My personal site',desc:'',files:'README.md\nindex.html'},
+  order:{outcome:'',test:'',ceiling:2},
+  baseline:null,keyAdded:false,cost:null,homeEmpty:false,runTimer:null};
+
+var TPL={
+ personal:{label:'Personal project',blurb:'A site, script or side project',name:'My personal site',
+   files:'README.md\nindex.html\nnotes/goals.md',
+   outcome:'A one-page site with an About and a Contact section.',
+   test:'index.html exists\nThe page has exactly one h1\nThere is a mailto contact link\nThe HTML validator reports no errors'},
+ service:{label:'Small service',blurb:'An API or app with a few endpoints',name:'My small service',
+   files:'README.md\nsrc/server.js\ntests/health.test.js',
+   outcome:'A /health endpoint that reports the service is up.',
+   test:'GET /health returns status 200\nThe body is {"status":"ok"}\nExisting tests still pass\nNo new dependency is added'},
+ oss:{label:'Open source project',blurb:'A repo that others will contribute to',name:'My open source project',
+   files:'README.md\nLICENSE\ndocs/architecture.md',
+   outcome:'A CONTRIBUTING.md and an issue template for bug reports.',
+   test:'CONTRIBUTING.md exists\nA bug report issue template exists\nAll links in both files resolve\nMarkdown lint passes'}
+};
+
+var LOGO='<span class="logo"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 4h16M2 10h16M2 16h16" stroke="var(--thread)" stroke-width="2.2" stroke-linecap="round"/><path d="M5 1v18M10 1v18M15 1v18" stroke="var(--weft)" stroke-width="2.2" stroke-linecap="round" opacity=".8"/></svg>Loom</span>';
+
+function appBar(o){o=o||{};
+  var c='';
+  if(o.cost){var cl=o.cost.cls||'';c='<span class="cost '+cl+'" id="costchip" title="Cost so far against your ceiling">'+esc(o.cost.text)+'</span>';}
+  return '<div class="app">'+LOGO+'<span class="sp"></span>'+c+(o.nowho?'':'<span class="who">maya-example &middot; personal workspace</span>')+'</div>';}
+function steps(n){var s='<div class="steps" aria-label="Step '+n+' of 4">Step '+n+' of 4 ';for(var i=1;i<=4;i++)s+='<i class="'+(i<=n?'on':'')+'"></i>';return s+'</div>';}
+
+function pack(){ /* illustrative score, not the real rubric */
+  var p=S.pack,files=p.files.split('\n').map(function(x){return x.trim()}).filter(Boolean).length;
+  var s=0.25+(p.name.trim().length>2?0.1:0)+(p.desc.trim().length>=40?0.25:p.desc.trim().length>0?0.1:0)+Math.min(files,5)*0.08;
+  s=Math.min(1,s);
+  var fix=[];if(p.desc.trim().length<40)fix.push('Add one sentence on what this project is for (about 40 characters or more).');
+  if(files<3)fix.push('Add one or two key files or notes (3 to 5 works best).');
+  return {score:s,files:files,fix:fix,ok:s>=0.6};}
+function ceiling(){var c=parseFloat(S.order.ceiling);return isFinite(c)&&c>0?c:2;}
+function runCost(){return S.cost!=null?S.cost:Math.round(ceiling()*0.6*100)/100;}
+function ensureOrder(){var t=TPL[S.tpl];if(!S.order.outcome)S.order.outcome=t.outcome;if(!S.order.test)S.order.test=t.test;}
+function costChip(kind){
+  var c=ceiling();
+  if(kind==='ready')return {text:'Cost '+money(0)+' of '+money(c)+' ceiling · Ready',cls:''};
+  if(kind==='stop')return {text:'Cost '+money(c)+' of '+money(c)+' · Stopped at ceiling',cls:'warn'};
+  return {text:'Cost '+money(runCost())+' of '+money(c)+' · '+kind,cls:'ok'};}
+
+/* helpers for the journeys after first value */
+function st(k){var m={built:['ok','built'],planned:['info','ordered, not built'],designed:['warn','designed, not built'],idea:['','idea only'],ex:['','example data']};var x=m[k];return '<span class="chip '+x[0]+'">'+x[1]+'</span>';}
+function src(t){return '<p class="fine mono" style="margin-top:16px">Renders: '+esc(t)+'</p>';}
+function tabs(a){var t=[['tower','Control tower'],['floor','Factory floor'],['orderdetail','Order'],['packs','Context'],['integrations','Integrations']];
+  return '<nav aria-label="Sections" class="row" style="padding:8px 20px;border-bottom:1px solid var(--line)">'+t.map(function(x){return '<button class="btn'+(x[0]===a?' pri':'')+'" data-go="'+x[0]+'"'+(x[0]===a?' aria-current="page"':'')+' style="padding:5px 12px">'+x[1]+'</button>';}).join('')+'</nav>';}
+function buyerBar(){return '<div class="app">'+LOGO+'<span class="sp"></span><span class="who">Quote for Sam (example buyer)</span></div><div class="msg warn" style="margin:12px 20px 0;border-radius:8px" role="note">Example only. The factory is in Commissioning and is not accepting paid orders. Prices are placeholder units.</div>';}
+var ROUTES=[
+ ['GET','/api/v1/health','getHealth','Liveness and read-only flag','built'],
+ ['GET','/api/v1/factory','getFactory','The factory template and operating state','built'],
+ ['GET','/api/v1/floor','getFloor','Stations, occupancy, limits, lamps and bins','built'],
+ ['GET','/api/v1/orders','listOrders','All orders','built'],
+ ['GET','/api/v1/orders/{id}','getOrder','One order','built'],
+ ['GET','/api/v1/cost','getCost','Cost against ceiling','built'],
+ ['GET','/api/v1/wip','getWip','Work in progress against limits','built'],
+ ['GET','/api/v1/context-packs','listContextPacks','Context packs with quality and freshness','built'],
+ ['GET','/api/v1/needs','getNeeds','What needs a human','built'],
+ ['GET','/api/v1/openapi.json','getOpenApi','The OpenAPI document','built'],
+ ['POST','/api/v1/orders','createOrder','Create an order (name is a proposal)','planned'],
+ ['POST','/api/v1/orders/{id}/cost','recordCost','Record a cost event (name is a proposal)','planned'],
+ ['POST','/api/v1/orders/{id}/state','moveState','Move an order to another state (name is a proposal)','planned'],
+ ['POST','/api/v1/context-packs','createPack','Create a Context Pack (name is a proposal)','planned']];
+var MCPTOOLS=[['list_orders','List orders with state and cost','read'],['show_order','One order with its acceptance checks','read'],['cost_report','Cost against ceiling','read'],['context_scores','Context Pack quality and freshness','read'],['record_cost','Record a cost event','write, later'],['move_state','Move an order to another state','write, later']];
+
+var SCREENS=[
+/* 0 */{id:'map',j:'0',phase:'Start here',title:'Flow map',url:'/',
+ notes:{req:'PRD-001, docs/surfaces.md, docs/experience/*',gate:'All gates, shown only where the user must act',states:'Four journeys, each a set of screens. Pick one to start, or read them in order.',open:'Journeys B to D are design proposals from the experience briefs and surfaces note. None is tested with real people, and the interfaces they show are at different stages: see the status chips.'},
+ html:function(){function c(j,t,w,p,go,n){return '<div class="card"><div class="eyebrow">Journey '+j+'</div><h2 style="margin:4px 0">'+t+'</h2><p class="fine"><b>Who:</b> '+w+'</p><p class="fine">'+p+'</p><p class="fine">'+n+' screens</p><button class="btn pri" data-go="'+go+'">Start journey '+j+'</button></div>';}
+ return appBar({nowho:true})+'<div class="pad wide"><div class="msg info" style="margin-bottom:12px"><b>Also see the platform wireframe:</b> workspaces, projects, a live factory digital twin, context graph, harness policy, connectors and template-based customization. <a href="../ux-platform-wireframe.html">Open ux-platform-wireframe.html</a></div><h1>Loom, end to end</h1><p class="lede">One product, four journeys. Each starts from a real moment in the experience briefs.</p><div class="grid2" style="margin:14px 0">'+
+ c('A','First value','a new maker','Zero to first accepted outcome in under 60 minutes: landing, signup, GitHub connection, setup, first order, run, accept, home, settings.','landing',22)+
+ c('B','Connect your tools','developers and platform teams','Integrations hub, API catalog, tokens, MCP for agents, webhooks and notifications.','integrations',6)+
+ c('C','Run the week','an operator or manager','Needs-a-human queue, factory floor and stop the line, order detail, an approval with the diff first, Context Packs.','tower',5)+
+ c('D','Buy and accept','a buyer','Quote, status, delivery, accept or reject, and a warranty claim.','quote',5)+'</div>'+
+ '<div class="card"><b>How they connect</b><p class="fine">A creates the workspace and the first outcome. B lets agents and other tools read, and later act on, the same files through one contract. C is how someone runs the line day to day. D is the person who pays for and accepts the result. Every screen shows the files or API route it renders, so a picture is never the only truth (ADR-019).</p>'+
+ '<p class="fine"><b>Status chips:</b> '+st('built')+' exists today &nbsp; '+st('planned')+' has an order &nbsp; '+st('designed')+' designed only &nbsp; '+st('idea')+' no design yet &nbsp; '+st('ex')+' made-up numbers</p></div></div>';}},
+/* 1 */{id:'landing',phase:'Discover',title:'Landing',url:'/',
+ notes:{req:'P-001',gate:'None',states:'Explainer opens inline, no modal. Works at phone width.',open:'The headline is a hypothesis for T-001 (4 of 5 testers restate what Loom does after 10 seconds). The example card is labelled Example because no real runs exist.'},
+ html:function(){return '<div class="app">'+LOGO+'<span class="sp"></span><button class="btn link" data-go="signin">Sign in</button></div>'+
+ '<div class="hero"><div class="eyebrow">Outcomes, checked and priced</div><h1>Ask for an outcome. Get it checked, with the cost shown.</h1>'+
+ '<p class="lede" style="max-width:56ch;margin:0 auto 18px">Loom runs AI agents against an acceptance test you write, stops at the cost ceiling you set, and shows what it cost. Your files stay in your own GitHub repo.</p>'+
+ '<div class="row" style="justify-content:center"><button class="btn pri" data-go="signup">Start building with Loom</button><button class="btn" id="how">See how it works</button></div></div>'+
+ '<div class="pad wide"><div class="grid3" id="explainer" hidden>'+
+ '<div class="card"><b>1. Describe</b><p class="fine">Say what you want and how to check it. Loom helps you write a test that can fail.</p></div>'+
+ '<div class="card"><b>2. Run</b><p class="fine">An agent works in your repo. A live meter shows cost. It stops at your ceiling.</p></div>'+
+ '<div class="card"><b>3. Accept</b><p class="fine">The test is run by someone other than the builder. You accept, with cost and provenance shown.</p></div></div>'+
+ '<div class="card" style="margin-top:16px"><div class="row"><b>Fix a bug to green CI</b><span class="chip ok">accepted</span><span class="chip">cost $1.20 of $2.00 ceiling</span><span class="example">Example, not a real run</span></div></div></div>';},
+ init:function(r){$('#how',r).onclick=function(){var e=$('#explainer',r);e.hidden=!e.hidden;this.textContent=e.hidden?'See how it works':'Hide how it works';};}},
+
+/* 2 */{id:'signup',phase:'Sign up and connect',title:'Sign up',url:'/start',
+ notes:{req:'P-002, P-003, P-004, P-005',gate:'G0 Identity (starts here)',states:'GitHub is the main path. Email is the second. No password field exists.',open:'Email cannot create the workspace alone, because the workspace is a repo in the user\'s GitHub account (ADR-018). See the next screens.'},
+ html:function(){return appBar({nowho:true})+'<div class="pad center"><h1>Create your workspace</h1><p class="lede">Takes about a minute. No password and no team setup.</p>'+
+ '<button class="btn pri block" data-go="connect" data-path="github" style="margin-top:14px">Continue with GitHub</button>'+
+ '<div class="or">or</div><label class="f" for="em">Email<small>We send a one-time link. You will connect GitHub next.</small></label>'+
+ '<input type="email" id="em" placeholder="you@example.com" autocomplete="email">'+
+ '<button class="btn block" data-go="magic" data-path="email" style="margin-top:10px">Email me a magic link</button>'+
+ '<p class="fine" style="margin-top:14px">By continuing you accept the Terms and the Privacy notice (placeholder links). Already have a workspace? <button class="btn link" data-go="signin">Sign in</button></p></div>';}},
+
+/* 3 */{id:'magic',phase:'Sign up and connect',alt:true,title:'Magic link sent',url:'/start/check-email',
+ notes:{req:'P-003',gate:'G0 Identity',states:'Alternate path. Resend, change email and a link that expired are the three recoveries.',open:'Decision needed: is email only an account contact, with GitHub still required to create the workspace? This mock assumes yes.'},
+ html:function(){return appBar({nowho:true})+'<div class="pad center" style="text-align:center"><div class="mark" style="background:var(--info)">&#9993;</div><h1>Check your email</h1><p class="lede">We sent a sign-in link to <b>you@example.com</b>. It works once and expires in 15 minutes (placeholder).</p>'+
+ '<div class="msg info" style="text-align:left;margin:16px 0">Loom keeps your work in a repo in your GitHub account, so after you open the link you will connect GitHub once.</div>'+
+ '<button class="btn pri block" data-go="connect">I opened the link (mock)</button><div class="row" style="justify-content:center;margin-top:10px"><button class="btn link">Resend link</button><button class="btn link" data-go="signup">Use a different email</button></div></div>';}},
+
+/* 4 */{id:'connect',phase:'Sign up and connect',title:'Connect GitHub: what Loom will do',url:'/start/connect',
+ notes:{req:'P-002, P-004, QS-3, QS-4 (ADR-018)',gate:'G0 Identity, G3 Policy (default-deny)',states:'Shown before GitHub\'s own permission page, so the ask is clear. This is Loom\'s explanation, not a copy of GitHub\'s screen.',open:'Permissions needed for repo creation are unverified until ord_000005. The list below is the intent, and must be matched to the real App permissions.'},
+ html:function(){return appBar({nowho:true})+'<div class="pad center"><div class="steps">Before you continue</div><h1>Connect your GitHub account</h1><p class="lede">Your workspace is a repo in your account. This is exactly what Loom will and will not do.</p>'+
+ '<div class="grid2" style="margin-top:12px"><div class="card"><b>Loom will</b><ul class="fine"><li>Create one new repo for your workspace</li><li>Write Loom files and a run workflow into that repo</li><li>Store your model key as an encrypted repo secret, when you add it</li></ul></div>'+
+ '<div class="card"><b>Loom will not (intended)</b><ul class="fine"><li>See or change any of your other repos</li><li>Push to anything you already own</li><li>Keep your files if you leave: they stay in your repo</li></ul></div></div>'+
+ '<button class="btn pri block" data-go="install" style="margin-top:16px">Continue to GitHub</button>'+
+ '<p class="fine">GitHub will ask you to approve this. You can revoke access any time in GitHub or in Loom settings. <b>GitHub\'s own permission list is the source of truth.</b> This summary must be checked against it before release (unverified until the spike).</p></div>';}},
+
+/* 5 */{id:'install',phase:'Sign up and connect',title:'Choose where your workspace goes',url:'/start/install',
+ notes:{req:'P-005, QS-4',gate:'G0 Identity, G1 Environment',states:'Back from GitHub. Cases to design: declined (back to the previous screen with a reason), organisation needs an admin to approve, repo name already exists.',open:'Org accounts are out of scope for v1. The mock offers a personal account only.'},
+ html:function(){return appBar({nowho:true})+'<div class="pad center"><div class="steps">GitHub connected</div><h1>Choose where your workspace goes</h1>'+
+ '<div class="card sel" style="margin-top:10px"><div class="row"><span class="ic ok" aria-hidden="true">&#10003;</span><b>maya-example</b><span class="chip">personal account</span></div></div>'+
+ '<label class="f" for="rn">Repository name<small>Created as a private repo in your account.</small></label><input type="text" id="rn" value="loom-workspace">'+
+ '<div class="msg info" style="margin-top:14px">Loom is installed on this one repo only. It cannot see your other repos.</div>'+
+ '<button class="btn pri block" data-go="creating" style="margin-top:14px">Create my workspace</button><p class="fine">Using an organisation or a team? Not in this first version.</p></div>';}},
+
+/* 6 */{id:'creating',phase:'Sign up and connect',title:'Creating your workspace',url:'/start/creating',
+ notes:{req:'P-005, P-018',gate:'G0, G1 Environment, G3 Policy (all invisible to the user)',states:'Success moves on by itself. Failure shows a plain reason and Retry, never a log.',open:'The checks (secret scan, default-deny policy) run here without being named, as PRD-001 requires. A failed check needs a plain-language reason.'},
+ html:function(){return appBar({nowho:true})+'<div class="pad center"><h1>Setting up your workspace</h1><p class="lede">Usually under 30 seconds (placeholder).</p><ul class="ck" id="mk"></ul><div id="mkdone" hidden><button class="btn pri block" data-go="welcome">Continue</button></div></div>';},
+ init:function(r){var items=['Created your repo','Added the Loom files and run workflow','Checked the setup is safe','Workspace ready'];var ul=$('#mk',r);
+   var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+   items.forEach(function(t,i){var li=document.createElement('li');li.innerHTML='<span class="ic wait" aria-hidden="true"></span><span>'+esc(t)+'</span>';ul.appendChild(li);});
+   function setDone(i){var ic=ul.children[i].firstChild;ic.className='ic ok';ic.innerHTML='&#10003;';}
+   var i=0;function tick(){if(!document.body.contains(ul))return;if(i<items.length){setDone(i);i++;if(i<items.length){S.runTimer=setTimeout(tick,reduce?0:600);}else{$('#mkdone',r).hidden=false;}}}
+   S.runTimer=setTimeout(tick,reduce?0:400);}},
+
+/* 7 */{id:'welcome',phase:'Welcome',title:'Welcome',url:'/start/welcome',
+ notes:{req:'P-006, P-018, P-019',gate:'None shown',states:'Skip is allowed and not recommended; it skips orientation only, never the pack or the acceptance test.',open:'T-003: tester names the next action within 5 seconds.'},
+ html:function(){return appBar()+'<div class="pad center">'+steps(1)+'<h1>You are in, Maya.</h1><p class="lede">Three things to know. That is all for now.</p>'+
+ '<div class="stack" style="margin:14px 0"><div class="card"><b>Context Pack</b><p class="fine">What agents and you know about your project.</p></div><div class="card"><b>Outcome Order</b><p class="fine">What you want, how to check it, and the most you will spend.</p></div><div class="card"><b>Result</b><p class="fine">What was built, checked against your test, with its cost.</p></div></div>'+
+ '<button class="btn pri block" data-go="template">Create your first Context Pack</button><div class="row" style="justify-content:center;margin-top:8px"><button class="btn link" data-go="template">Skip the tour (not recommended)</button></div></div>';}},
+
+/* 8 */{id:'template',phase:'Context Pack',title:'Pick a starting point',url:'/start/pack/new',
+ notes:{req:'P-007, P-008',gate:'G2 Context',states:'One choice, preselected. Selecting a card only fills defaults; everything stays editable on the next screen.',open:'The three starter outcomes (D3) must be defined and tested first, so the run fits the 25-minute budget.'},
+ html:function(){var h=appBar()+'<div class="pad wide">'+steps(2)+'<h1>What are you building?</h1><p class="lede">Pick the closest. You can change anything next.</p><div class="grid3" id="tpls" role="radiogroup" aria-label="Starting point" style="margin:14px 0">';
+ Object.keys(TPL).forEach(function(k){h+='<button class="card'+(S.tpl===k?' sel':'')+'" role="radio" aria-checked="'+(S.tpl===k)+'" data-tpl="'+k+'" style="text-align:left;cursor:pointer"><b>'+esc(TPL[k].label)+'</b><p class="fine">'+esc(TPL[k].blurb)+'</p></button>';});
+ return h+'</div><button class="btn pri" data-go="packeditor">Use this starting point</button></div>';},
+ init:function(r){$$('[data-tpl]',r).forEach(function(b){b.onclick=function(){S.tpl=b.getAttribute('data-tpl');var t=TPL[S.tpl];S.pack={name:t.name,desc:'',files:t.files};S.order.outcome='';S.order.test='';S.baseline=null;render();};});
+   if(!S.pack.desc&&S.pack.name==='My personal site'&&S.tpl!=='personal'){var t=TPL[S.tpl];S.pack.name=t.name;S.pack.files=t.files;}}},
+
+/* 9 */{id:'packeditor',phase:'Context Pack',title:'Edit your Context Pack',url:'/start/pack/edit',
+ notes:{req:'P-008, P-009',gate:'G2 Context',states:'Score updates as you type. Below the Lite threshold the screen proposes a fix instead of blocking.',open:'This score is illustrative (a toy formula), not the real manual rubric. The Lite threshold of 0.6 is a hypothesis.'},
+ html:function(){return appBar()+'<div class="pad wide">'+steps(2)+'<div class="grid2" style="align-items:start"><div><h1>Tell Loom about it</h1>'+
+ '<label class="f" for="pn">Name</label><input type="text" id="pn" value="'+esc(S.pack.name)+'">'+
+ '<label class="f" for="pd">What is it for?<small>One or two sentences.</small></label><textarea id="pd" placeholder="A one-page site for my freelance work, built with plain HTML.">'+esc(S.pack.desc)+'</textarea>'+
+ '<label class="f" for="pf">Key files or notes<small>3 to 5, one per line.</small></label><textarea id="pf">'+esc(S.pack.files)+'</textarea></div>'+
+ '<div class="card" style="position:sticky;top:8px"><div class="eyebrow">Pack quality <span class="example">illustrative</span></div><div style="font-size:34px;font-weight:700" id="sc">0.00</div><div class="bar2" id="scb"><i></i></div><p class="fine" id="scm" style="margin-top:10px"></p><p class="fine">This is the knowledge agents and you will build from.</p>'+
+ '<button class="btn pri block" data-go="packcreated">Create Context Pack</button></div></div></div>';},
+ init:function(r){function upd(){S.pack.name=$('#pn',r).value;S.pack.desc=$('#pd',r).value;S.pack.files=$('#pf',r).value;var p=pack();
+   $('#sc',r).textContent=p.score.toFixed(2);var b=$('#scb',r);b.className='bar2 '+(p.ok?'ok':'warn');$('i',b).style.width=Math.round(p.score*100)+'%';
+   $('#scm',r).textContent=p.ok?'Good enough to start. You can improve it any time.':'Below the starting threshold of 0.60: '+p.fix.join(' ');}
+   ['#pn','#pd','#pf'].forEach(function(s){$(s,r).addEventListener('input',upd);});upd();}},
+
+/* 10 */{id:'packcreated',phase:'Context Pack',title:'Context Pack created',url:'/start/pack/created',
+ notes:{req:'P-009, P-019',gate:'G2 Context',states:'Pass: go on. Under threshold: the fix is one click, not a dead end.',open:'T-004: signup to first pack under 15 minutes.'},
+ html:function(){var p=pack();var ok=p.ok;return appBar()+'<div class="pad center">'+steps(2)+'<div class="mark" style="background:'+(ok?'var(--ok)':'var(--warn)')+'">'+(ok?'&#10003;':'!')+'</div><h1 style="text-align:center">'+(ok?'Context Pack created':'Created, but it needs a bit more')+'</h1>'+
+ '<div class="card"><div class="row"><b>'+esc(S.pack.name)+'</b><span class="chip">v0.1.0</span><span class="chip '+(ok?'ok':'warn')+'">quality '+p.score.toFixed(2)+'</span><span class="example">illustrative score</span></div><p class="fine">Saved as a file in your repo: <span class="mono">.loom/context/'+esc(S.pack.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''))+'.md</span></p></div>'+
+ (ok?'':'<div class="msg warn" style="margin-top:12px"><b>Suggested fix</b><ul style="margin:4px 0 0;padding-left:18px">'+p.fix.map(function(f){return '<li>'+esc(f)+'</li>'}).join('')+'</ul><button class="btn" data-go="packeditor" style="margin-top:8px">Improve the pack</button></div>')+
+ '<button class="btn pri block" data-go="orderform" style="margin-top:14px">Next: ask for your first outcome</button></div>';}},
+
+/* 11 */{id:'orderform',phase:'Order',title:'Create your first Outcome Order',url:'/start/order/new',
+ notes:{req:'P-010, P-011, G5 First order',gate:'G4 Economics (ceiling required), G5 First order (test must be able to fail)',states:'Empty test: the button stays blocked with a reason. Baseline passes only if the test fails today.',open:'The baseline check is the defense against vacuous acceptance tests. Wording of "fails today" must be tested with novices (T-005).'},
+ html:function(){ensureOrder();return appBar()+'<div class="pad wide">'+steps(3)+'<h1>What do you want built?</h1><p class="lede">Filled in from your starting point. Edit freely.</p>'+
+ '<label class="f" for="oo">Outcome<small>One result you can check.</small></label><textarea id="oo" style="min-height:64px">'+esc(S.order.outcome)+'</textarea>'+
+ '<label class="f" for="ot">How will we check it?<small>One check per line. Each must be something that is either true or false.</small></label><textarea id="ot">'+esc(S.order.test)+'</textarea>'+
+ '<div class="row" style="margin-top:8px"><button class="btn" id="bl">Check that this test fails today</button><span id="bm" class="fine" role="status"></span></div>'+
+ '<label class="f" for="oc">Cost ceiling (most you will spend)<small>Suggested for starter outcomes. <span class="example">illustrative</span></small></label><input type="number" id="oc" min="0.5" step="0.5" value="'+esc(String(S.order.ceiling))+'" style="max-width:160px">'+
+ '<div class="msg info" style="margin-top:14px">Bill of context: <b>'+esc(S.pack.name)+'</b> v0.1.0 attached.</div>'+
+ '<button class="btn pri" id="mk" style="margin-top:14px">Create order</button><span class="fine" id="mkm" style="margin-left:10px"></span></div>';},
+ init:function(r){function lines(){return $('#ot',r).value.split('\n').filter(function(l){return l.trim()}).length;}
+   $('#bl',r).onclick=function(){S.order.outcome=$('#oo',r).value;S.order.test=$('#ot',r).value;var n=lines(),m=$('#bm',r);
+     if(!n){S.baseline=false;m.innerHTML='<span class="chip stop">no checks</span> Add at least one check that can fail.';}
+     else{S.baseline=true;m.innerHTML='<span class="chip ok">0 of '+n+' checks pass today</span> Good: the test can fail, so a pass will mean something.';}};
+   $('#mk',r).onclick=function(){S.order.outcome=$('#oo',r).value;S.order.test=$('#ot',r).value;S.order.ceiling=$('#oc',r).value;var m=$('#mkm',r);
+     if(!S.order.outcome.trim()){m.textContent='Describe the outcome first.';return;}
+     if(!lines()){m.textContent='Add at least one check first.';return;}
+     if(!(parseFloat(S.order.ceiling)>0)){m.textContent='Set a ceiling above zero.';return;}
+     go('orderready');};}},
+
+/* 12 */{id:'orderready',phase:'Order',title:'Order ready',url:'/start/order/ready',
+ notes:{req:'P-011, P-020',gate:'G4 Economics, G5 First order',states:'Cost chip appears from here on and stays on every later screen.',open:'None for this screen.'},
+ html:function(){var c=ceiling();return appBar({cost:costChip('ready')})+'<div class="pad center">'+steps(3)+'<h1>Your order is ready</h1><div class="card"><dl class="kv"><dt>Outcome</dt><dd>'+esc(S.order.outcome)+'</dd><dt>Checks</dt><dd>'+S.order.test.split('\n').filter(function(l){return l.trim()}).length+' (all fail today, as they should)</dd><dt>Ceiling</dt><dd>'+money(c)+', the run stops there</dd><dt>Context</dt><dd>'+esc(S.pack.name)+' v0.1.0</dd><dt>State</dt><dd><span class="chip ok">Ready</span></dd></dl></div>'+
+ '<button class="btn pri block" data-go="'+(S.keyAdded?'running':'key')+'" style="margin-top:14px">Run with Claude</button><div class="row" style="justify-content:center"><button class="btn link" data-go="orderform">Edit the order</button></div></div>';}},
+
+/* 13 */{id:'key',phase:'Order',alt:true,title:'Add your model key',url:'/start/key',
+ notes:{req:'D-008, QS-2 (ADR-018)',gate:'G3 Policy (agent has no push or secret rights)',states:'Shown once, only before the first run. Invalid key, no credit and a rate limit each need a plain message.',open:'Unverified until ord_000005: encrypting the key in the browser so Loom never holds it. Placement here, before the first run, is a design choice to test; it adds a step to the 60 minutes. Mock field only: never enter a real key.'},
+ html:function(){return appBar({cost:costChip('ready')})+'<div class="pad center"><div class="steps">One last thing before the first run</div><h1>Add your Anthropic key</h1><p class="lede">Loom does not pay for your runs. Your key pays Anthropic directly, and you set the ceiling.</p>'+
+ '<label class="f" for="mk">Anthropic API key<small>Mock field. Do not paste a real key.</small></label><input type="text" id="mk" value="" placeholder="sk-ant-example-not-real" readonly style="font-family:var(--f-mono)">'+
+ '<button class="btn" id="fill" style="margin-top:8px">Fill with a fake key</button>'+
+ '<div class="msg info" style="margin-top:14px">The key is encrypted by Loom\'s code running in your browser, then saved as a secret in your repo. A compromised Loom site could read it first, so use a key with a spend limit. Removing it here does not revoke it at Anthropic: do that in your Anthropic account. <span class="example">design intent, unverified until the spike</span></div>'+
+ '<button class="btn pri block" id="save" disabled style="margin-top:14px">Save key and run</button><div class="row" style="justify-content:center"><button class="btn link" data-go="orderready">Back</button></div></div>';},
+ init:function(r){$('#fill',r).onclick=function(){$('#mk',r).value='sk-ant-••••••••-fake';$('#save',r).disabled=false;};$('#save',r).onclick=function(){S.keyAdded=true;go('running');};}},
+
+/* 14 */{id:'running',phase:'Run',title:'Running',url:'/start/order/run',
+ notes:{req:'P-012, P-013, P-020',gate:'G3 Policy, G4 Economics',states:'Three calm phases, no log wall. Details are one click away. "Simulate hitting the ceiling" is a demo control, not part of the product.',open:'T-006: at 3 random moments the tester says what is happening and what it has cost. Needs the live cost read-back (spike assumption 4).'},
+ html:function(){return appBar({cost:costChip('Running')})+'<div class="pad center">'+steps(4)+'<h1 id="rt">Planning</h1><p class="lede" id="rs">Reading your Context Pack and order.</p>'+
+ '<ul class="ck" id="ph"><li><span class="ic wait"></span><span>Planning</span></li><li><span class="ic wait"></span><span>Acting: building the outcome</span></li><li><span class="ic wait"></span><span>Verifying: running your checks</span></li></ul>'+
+ '<div class="row"><b class="mono" id="cm">$0.00</b><span class="fine">of '+money(ceiling())+' ceiling</span></div><div class="bar2" id="cb"><i></i></div>'+
+ '<div class="row" style="margin-top:14px"><button class="btn pri" id="goon" hidden data-go="resultpass">See the result</button><button class="btn danger" id="stop">Stop the run</button><button class="btn link" id="sim">Demo: simulate hitting the ceiling</button><button class="btn link" id="rep">Replay</button></div></div>';},
+ init:function(r){var c=ceiling(),final=Math.round(c*0.6*100)/100,pct=0,ph=$$('#ph li',r),T=['Planning','Acting','Verifying'],M=['Reading your Context Pack and order.','Writing the files in your repo.','Running your checks. The builder does not mark its own work.'];
+   var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;S.cost=null;
+   function paint(){var cost=final*pct/100;var idx=pct<25?0:pct<75?1:2;
+     $('#cm',r).textContent=money(cost);var b=$('#cb',r);b.className='bar2 '+(pct>=100?'ok':'');$('i',b).style.width=Math.min(100,cost/c*100)+'%';
+     ph.forEach(function(li,i){var ic=li.firstChild;if(pct>=100||i<idx){ic.className='ic ok';ic.innerHTML='&#10003;';}else if(i===idx){ic.className='ic run';ic.innerHTML='';}else{ic.className='ic wait';ic.innerHTML='';}});
+     $('#rt',r).textContent=pct>=100?'Finished':T[idx];$('#rs',r).textContent=pct>=100?'Your checks have run. Review the result.':M[idx];
+     var chip=$('#costchip');if(chip){chip.textContent='Cost '+money(cost)+' of '+money(c)+' · '+(pct>=100?'Done':'Running');}}
+   function start(){clearInterval(S.runTimer);pct=reduce?100:0;$('#goon',r).hidden=reduce?false:true;paint();if(reduce){S.cost=final;return;}
+     S.runTimer=setInterval(function(){if(!document.body.contains($('#cb',r))){clearInterval(S.runTimer);return;}pct+=2;if(pct>=100){pct=100;clearInterval(S.runTimer);S.cost=final;$('#goon',r).hidden=false;}paint();},90);}
+   $('#rep',r).onclick=start;$('#stop',r).onclick=function(){clearInterval(S.runTimer);go('orderready');};
+   $('#sim',r).onclick=function(){clearInterval(S.runTimer);go('ceilingstop');};start();}},
+
+/* 15 */{id:'ceilingstop',phase:'Run',alt:true,title:'Stopped at your ceiling',url:'/start/order/stopped',
+ notes:{req:'P-013, G4 Economics',gate:'G4 Economics (stop the line)',states:'The run halts by itself. Nothing is lost: the work so far is kept in the repo on a branch.',open:'Raising the ceiling is the user\'s choice, never automatic. A per-account cap is also needed (PRD risk).'},
+ html:function(){var c=ceiling();return appBar({cost:costChip('stop')})+'<div class="pad center"><div class="mark" style="background:var(--warn)">!</div><h1 style="text-align:center">Stopped at your ceiling</h1>'+
+ '<p class="lede" style="text-align:center">The run reached '+money(c)+' before your checks passed. You decide what happens next.</p>'+
+ '<div class="card"><dl class="kv"><dt>Checks passing</dt><dd>2 of 4 so far <span class="example">example</span></dd><dt>Work so far</dt><dd>Kept on a branch in your repo</dd></dl></div>'+
+ '<div class="stack" style="margin-top:14px"><button class="btn pri block" data-go="running">Raise the ceiling by '+money(1)+' and continue</button><button class="btn block" data-go="orderform">Edit the order or checks</button><button class="btn block" data-go="packeditor">Improve the Context Pack</button><button class="btn link block" data-go="home">Stop here and keep the work</button></div></div>';}},
+
+/* 16 */{id:'resultpass',phase:'Accept',title:'Result: checks passed',url:'/start/order/result',
+ notes:{req:'P-014, P-020, G6 Pilot batch',gate:'G6 (checks run by the inspector, not the builder; you approve)',states:'Pass here. Fail is the next alternate screen. Accept and Reject are both always available.',open:'T-007: tester explains what they did and what it cost. Provenance wording must be plain.'},
+ html:function(){var n=S.order.test.split('\n').filter(function(l){return l.trim()});if(!n.length)n=TPL[S.tpl].test.split('\n');var cost=runCost(),c=ceiling();
+ return appBar({cost:{text:'Cost '+money(cost)+' of '+money(c)+' · Review',cls:'ok'}})+'<div class="pad wide">'+steps(4)+'<h1>All '+n.length+' checks passed</h1><div class="grid2" style="align-items:start"><div class="card"><b>Your checks</b><ul class="ck">'+
+ n.map(function(l){return '<li><span class="ic ok" aria-hidden="true">&#10003;</span><span>'+esc(l)+'</span></li>'}).join('')+'</ul></div>'+
+ '<div class="stack"><div class="card"><b>Cost</b><div style="font-size:26px;font-weight:700">'+money(cost)+'</div><div class="bar2 ok"><i style="width:'+Math.round(cost/c*100)+'%"></i></div><p class="fine">of '+money(c)+' ceiling. Estimate until the provider\'s final figure arrives.</p></div>'+
+ '<div class="card"><b>What was produced</b><p class="mono fine">'+esc(TPL[S.tpl].files.split('\n').slice(0,2).join('   '))+'</p><b style="display:block;margin-top:8px">Provenance</b><p class="fine">Built by the Claude agent. Checks run by the inspector. Approved by you. Every change is in your repo history.</p></div></div></div>'+
+ '<div class="row" style="margin-top:14px"><button class="btn ok" data-go="success">Accept this outcome</button><button class="btn" data-go="resultfail">Reject (demo: show a failed result)</button></div></div>';}},
+
+/* 17 */{id:'resultfail',phase:'Accept',alt:true,title:'Result: a check failed',url:'/start/order/result',
+ notes:{req:'P-017, P-021',gate:'G6',states:'Why it failed, in plain words, and three next actions. Recovery within 10 seconds (T-009).',open:'Rerun is offered only within the remaining ceiling.'},
+ html:function(){var n=TPL[S.tpl].test.split('\n'),c=ceiling(),cost=runCost();return appBar({cost:{text:'Cost '+money(cost)+' of '+money(c)+' · Not accepted',cls:'warn'}})+'<div class="pad wide"><h1>3 of '+n.length+' checks passed</h1><div class="msg stop"><b>Not accepted yet.</b> This check failed: <b>'+esc(n[n.length-1])+'</b>.<br><span class="fine">In plain words: the result is built, but this one condition is not met, so Loom cannot call it done.</span></div>'+
+ '<ul class="ck"><li><span class="ic ok">&#10003;</span><span>'+esc(n[0])+'</span></li><li><span class="ic ok">&#10003;</span><span>'+esc(n[1])+'</span></li><li><span class="ic ok">&#10003;</span><span>'+esc(n[2]||n[1])+'</span></li><li><span class="ic bad">&times;</span><span>'+esc(n[n.length-1])+'</span></li></ul>'+
+ '<div class="grid3"><button class="btn pri" data-go="running">Rerun within the ceiling ('+money(Math.max(0,c-cost))+' left)</button><button class="btn" data-go="orderform">Edit the order</button><button class="btn" data-go="packeditor">Improve the Context Pack</button></div><p class="fine" style="margin-top:10px">Nothing is lost. Everything above can be undone, and the work stays in your repo.</p></div>';}},
+
+/* 18 */{id:'success',phase:'Accept',title:'First outcome accepted',url:'/start/done',
+ notes:{req:'P-015, G7 Release (Lite)',gate:'G7 Release: short release record and a way to report a problem',states:'Calm success. No confetti, no streaks.',open:'Time since signup is a measured value in a real build; here it is an example. "Invite someone" is one link only (teams are out of scope).'},
+ html:function(){return appBar({cost:{text:'Cost '+money(runCost())+' of '+money(ceiling())+' · Accepted',cls:'ok'}})+'<div class="pad center" style="text-align:center"><div class="mark">&#10003;</div><h1>First outcome accepted</h1><p class="lede">You asked, Loom built and checked it, and you accepted it.</p>'+
+ '<div class="card" style="text-align:left"><dl class="kv"><dt>Outcome</dt><dd>'+esc(S.order.outcome||TPL[S.tpl].outcome)+'</dd><dt>Cost</dt><dd>'+money(runCost())+' of '+money(ceiling())+' ceiling</dd><dt>Time since signup</dt><dd>47 min <span class="example">example</span></dd><dt>Record</dt><dd>Release note saved in your repo. <button class="btn link">Report a problem</button></dd></dl></div>'+
+ '<div class="stack" style="margin-top:14px"><button class="btn pri block" data-go="home">Go to your home</button><div class="grid3"><button class="btn" data-go="orderform">Create another order</button><button class="btn" data-go="packeditor">Improve the pack</button><button class="btn">Copy an invite link</button><button class="btn" data-go="integrations">Connect your tools</button></div></div></div>';}},
+
+/* 19 */{id:'home',phase:'Home',title:'Home',url:'/start/home',
+ notes:{req:'P-016, P-018, P-019, P-020',gate:'None shown',states:'Use the toggle to see the empty first-visit state. Every empty state has one primary action.',open:'T-008: tester finds the next action within 10 seconds. Factory and lifecycle views stay hidden on day one (P-018).'},
+ html:function(){var e=S.homeEmpty;var p=pack();return appBar()+'<div class="pad wide"><div class="row" style="justify-content:space-between"><h1 style="margin:0">Home</h1><span class="seg" role="group" aria-label="Home state"><button type="button" id="hd" aria-pressed="'+(!e)+'">With data</button><button type="button" id="he" aria-pressed="'+e+'">Empty (first visit)</button></span></div>'+
+ '<div class="msg info" style="margin:14px 0"><b>Next step:</b> '+(e?'Create your first Context Pack.':(p.ok?'Create your next order, or raise the pack quality.':'Improve your Context Pack to get better results.'))+' <button class="btn pri" data-go="'+(e?'template':'orderform')+'" style="margin-left:8px">'+(e?'Create a Context Pack':'New order')+'</button></div>'+
+ (e?'<div class="grid2"><div class="empty"><b>No orders yet</b><p class="fine">An order is what you want built, how to check it, and the most you will spend.</p><button class="btn" data-go="orderform">Create an order</button></div><div class="empty"><b>No Context Pack yet</b><p class="fine">Start with the template that fits your project.</p><button class="btn" data-go="template">Pick a starting point</button></div></div>'
+ :'<div class="grid2" style="align-items:start"><div class="card"><b>Orders</b><table class="tbl"><thead><tr><th>Outcome</th><th>State</th><th>Cost</th></tr></thead><tbody><tr><td>'+esc((S.order.outcome||TPL[S.tpl].outcome).slice(0,40))+'</td><td><span class="chip ok">accepted</span></td><td class="mono">'+money(runCost())+' / '+money(ceiling())+'</td></tr></tbody></table></div>'+
+ '<div class="card"><b>Context Pack quality</b><div style="font-size:28px;font-weight:700">'+p.score.toFixed(2)+'</div><div class="bar2 '+(p.ok?'ok':'warn')+'"><i style="width:'+Math.round(p.score*100)+'%"></i></div><p class="fine">'+esc(S.pack.name)+' &middot; <span class="example">illustrative</span></p></div></div>')+
+ '<div class="row" style="margin-top:16px"><button class="btn" data-go="settings">Settings</button><button class="btn" data-go="integrations">Integrations</button><button class="btn" data-go="tower">Control tower</button><button class="btn link" data-go="signin">Sign out (mock)</button></div></div>';},
+ init:function(r){$('#hd',r).onclick=function(){S.homeEmpty=false;render();};$('#he',r).onclick=function(){S.homeEmpty=true;render();};}},
+
+/* 20 */{id:'signin',phase:'Return and manage',title:'Sign in (returning)',url:'/signin',
+ notes:{req:'P-002, P-003, P-004',gate:'G0 Identity',states:'Remembers the last method used. Unknown email gets the same message as a known one, so no account is revealed.',open:'Session length and re-authentication rules are not decided.'},
+ html:function(){return appBar({nowho:true})+'<div class="pad center"><h1>Welcome back</h1><p class="lede">Pick up where you left off.</p>'+
+ '<button class="btn pri block" data-go="home" style="margin-top:14px">Continue with GitHub</button><p class="fine" style="text-align:center">You used GitHub last time.</p><div class="or">or</div>'+
+ '<label class="f" for="se">Email</label><input type="email" id="se" placeholder="you@example.com" autocomplete="email"><button class="btn block" data-go="magic" style="margin-top:10px">Email me a magic link</button>'+
+ '<div class="row" style="justify-content:center;margin-top:12px"><button class="btn link" data-go="access">I can\'t get in</button><button class="btn link" data-go="signup">Create a workspace</button></div></div>';}},
+
+/* 21 */{id:'access',phase:'Return and manage',alt:true,title:'Can\'t reach your workspace',url:'/signin/problem',
+ notes:{req:'QS-3 (ADR-018), P-017, P-021',gate:'G0 Identity',states:'Covers: GitHub access revoked, session expired, repo deleted or renamed.',open:'Plain-language reason first, always. The user\'s files are never hostage: the repo is theirs.'},
+ html:function(){return appBar({nowho:true})+'<div class="pad center"><div class="mark" style="background:var(--warn)">!</div><h1 style="text-align:center">We can\'t reach your workspace</h1>'+
+ '<div class="msg warn"><b>Why:</b> Loom\'s access to your GitHub repo was removed, or your session expired. We cannot tell which from here.</div>'+
+ '<div class="msg ok" style="margin-top:10px"><b>Your work is safe.</b> Everything lives in your own repo <span class="mono">maya-example/loom-workspace</span>, and it still runs without Loom.</div>'+
+ '<div class="stack" style="margin-top:14px"><button class="btn pri block" data-go="connect">Reconnect GitHub</button><button class="btn block">Open the repo on GitHub</button><button class="btn link block">Contact support (placeholder)</button></div></div>';}},
+
+/* 22 */{id:'settings',phase:'Return and manage',title:'Settings',url:'/start/settings',
+ notes:{req:'P-021, D-008, D4, QS-2, QS-3',gate:'G0, G3 Policy',states:'Every action has a confirm that says what is removed and what is kept. Delete is the least destructive option offered first.',open:'Telemetry is opt-in here, pending D4. Monthly cap is an abuse and cost guard (PRD risk); the figure is a placeholder.'},
+ html:function(){return appBar()+'<div class="pad wide"><h1>Settings</h1><div class="stack">'+
+ '<div class="card"><b>Workspace</b><dl class="kv" style="margin-top:8px"><dt>Repository</dt><dd class="mono">maya-example/loom-workspace</dd><dt>Visibility</dt><dd>Private</dd><dt>Loom access</dt><dd>This repo only</dd></dl></div>'+
+ '<div class="card"><b>Integrations</b><p class="fine">API, MCP for agents, webhooks and notifications.</p><button class="btn" data-go="integrations">Open integrations</button></div>'+
+ '<div class="card"><b>Model key</b><p class="fine">'+(S.keyAdded?'Saved as an encrypted repo secret (design intent, unverified until the spike).':'No key added yet.')+'</p><div class="row"><button class="btn" data-go="key">Replace key</button><button class="btn danger" id="rmkey">Remove key</button></div><p class="fine" id="rmm" role="status"></p></div>'+
+ '<div class="card"><b>Spending guard</b><label class="f" for="cap">Monthly cap across all orders <span class="example">placeholder</span></label><input type="number" id="cap" value="20" style="max-width:140px"><p class="fine">Runs stop when either the order ceiling or this cap is reached.</p></div>'+
+ '<div class="card"><div class="toggle"><input type="checkbox" id="tel" aria-describedby="telt"><div><label for="tel"><b>Share anonymous usage data</b></label><p class="fine" id="telt">Off by default. Used only to measure the first-value journey: time per step and where people stop. No file contents.</p></div></div></div>'+
+ '<div class="danger-zone"><b>Leave Loom</b><p class="fine">Disconnecting removes Loom\'s access. Your repo, files and history stay with you unless you delete the repo on GitHub yourself.</p><div class="row"><button class="btn danger" id="disc">Disconnect GitHub</button><button class="btn link" data-go="signin">Sign out</button></div><p class="fine" id="dm" role="status"></p></div></div></div>';},
+ init:function(r){$('#rmkey',r).onclick=function(){S.keyAdded=false;$('#rmm',r).textContent='Key removed. The next run will ask for one again. You can undo by adding it again.';};
+   $('#disc',r).onclick=function(){$('#dm',r).textContent='Mock: this would show a confirm saying what is removed (Loom\'s access) and what is kept (your repo and files).';};}},
+
+/* ===== Journey B: connect your tools ===== */
+{id:'integrations',j:'B',phase:'Integrations',title:'Integrations hub',url:'/start/integrations',
+ notes:{req:'docs/surfaces.md: one core, one typed contract; every surface is a thin client',gate:'G3 Policy: each client gets scopes, and writes need approval',states:'Every card shows its real status. A thing that is not built has no working Connect button.',open:'Which integration to build after the local API and MCP read tools needs evidence from users. Tracker adapters appear only in the Studio profile and have no design yet.'},
+ html:function(){var cards=[
+  ['Local API','built','Read-only HTTP on your machine. Ten GET routes and an OpenAPI document.','apicat','Open the API catalog'],
+  ['MCP server','planned','Lets Claude Code and other agents read orders, cost and context scores. Read-only first (order ord_000008).','mcp','Connect an agent'],
+  ['API access and tokens','designed','Scoped tokens for a hosted workspace. The local API needs none because it only accepts localhost.','tokens','See the token design'],
+  ['Events and webhooks','designed','Send order, cost and gate events to your own endpoint.','webhooks','See the event design'],
+  ['Chat and email','designed','Push "needs you" items to Slack, Teams or email. Later.','notify','See the design'],
+  ['GitHub','designed','Repo, runner and secret store for the hosted first-value path (ADR-018, pending the spike).','connect','See the connect step'],
+  ['CLI','built','`loom validate` works today. `init` and order commands are planned.',null,null],
+  ['Trackers (Jira, Linear)','idea','The Studio profile adds a tracker adapter. No design yet.',null,null]];
+  return appBar()+tabs('integrations')+'<div class="pad wide"><h1>Integrations</h1><p class="lede">Every way into Loom uses the same core and the same typed contract. Nothing but the core reads or writes your files.</p><div class="grid2" style="margin-top:14px">'+
+  cards.map(function(c){return '<div class="card"><div class="row"><b>'+esc(c[0])+'</b>'+st(c[1])+'</div><p class="fine">'+esc(c[2])+'</p>'+(c[3]?'<button class="btn" data-go="'+c[3]+'">'+esc(c[4])+'</button>':'')+'</div>';}).join('')+'</div>'+src('docs/surfaces.md, runtime/src/api/routes.ts')+'</div>';}},
+
+{id:'apicat',j:'B',phase:'Integrations',title:'API catalog',url:'/start/integrations/api',
+ notes:{req:'surfaces.md: OpenAPI generated from the spec schemas, versioned, idempotent writes',gate:'G3 Policy; writes need explicit approval',states:'Filter built or planned. Planned routes show what they will need before they exist.',open:'Built facts (from the runtime): GET only, other methods return 405, only localhost Host headers are accepted, default port 4173 via npm run tower. The POST route names are proposals. Response bodies here come from the OpenAPI document; only health is shown in full.'},
+ html:function(){return appBar()+tabs('integrations')+'<div class="pad wide"><h1>API catalog</h1><p class="lede">One contract for the web app, agents and your own scripts.</p>'+
+  '<div class="row" style="margin:10px 0"><span class="seg" role="group" aria-label="Filter"><button type="button" data-f="all" aria-pressed="true">All</button><button type="button" data-f="built" aria-pressed="false">Built</button><button type="button" data-f="planned" aria-pressed="false">Ordered</button></span></div>'+
+  '<div class="grid2" style="align-items:start"><div class="card" style="padding:6px"><ul class="ck" id="rl" style="margin:0"></ul></div><div class="card" id="rd"></div></div>'+src('GET /api/v1/openapi.json')+'</div>';},
+ init:function(r){var filter='all',sel=3;
+  function list(){var ul=$('#rl',r);ul.innerHTML='';ROUTES.forEach(function(x,i){if(filter!=='all'&&x[4]!==filter)return;var li=document.createElement('li');li.innerHTML='<button class="btn link" style="text-align:left;text-decoration:none;display:flex;justify-content:flex-start;gap:8px;width:100%;font-weight:'+(i===sel?'700':'400')+'" data-r="'+i+'"><span class="chip">'+x[0]+'</span><span class="mono" style="font-size:12.5px">'+esc(x[1].replace('/api/v1',''))+'</span></button>';ul.appendChild(li);});
+   $$('[data-r]',r).forEach(function(b){b.onclick=function(){sel=+b.getAttribute('data-r');list();detail();};});}
+  function detail(){var x=ROUTES[sel],d=$('#rd',r),built=x[4]==='built',get=x[0]==='GET';
+   var h='<div class="row"><span class="chip">'+x[0]+'</span><b class="mono">'+esc(x[1])+'</b>'+st(x[4])+'</div><p>'+esc(x[3])+'</p><dl class="kv"><dt>operationId</dt><dd class="mono">'+esc(x[2])+'</dd><dt>Auth</dt><dd>'+(built?'None. Localhost only.':'Token with a write scope, plus a human approval')+'</dd></dl>';
+   if(built){h+='<p class="fine" style="margin-top:10px">Try it on your machine:</p><pre class="mono" style="background:var(--bg);padding:10px;border-radius:8px;overflow:auto;margin:4px 0">curl http://127.0.0.1:4173'+esc(x[1].replace('{id}','ord_000001'))+'</pre><button class="btn" id="snd">Send (mock)</button><pre class="mono" id="out" style="background:var(--bg);padding:10px;border-radius:8px;overflow:auto;margin:8px 0" hidden></pre><p class="fine">Other methods return 405. A non-local Host returns 403.</p>';}
+   else{h+='<div class="msg warn" style="margin-top:10px"><b>Not built.</b> When it exists it needs: an idempotency key, a human approval, and the file diff shown first (ADR-019 rule 2). Ordered: ord_000007 (the API, 007a) and ord_000014 (the forms). Not built.</div>';}
+   d.innerHTML=h;var s=$('#snd',r);if(s)s.onclick=function(){var o=$('#out',r);o.hidden=false;o.textContent=x[2]==='getHealth'?'{\n  "status": "ok",\n  "apiVersion": "1",\n  "readOnly": true,\n  "factory": "loom-core"\n}':'// Mock. The response shape comes from the OpenAPI document,\n// and is not reproduced here.';};}
+  $$('[data-f]',r).forEach(function(b){b.onclick=function(){filter=b.getAttribute('data-f');$$('[data-f]',r).forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});var first=ROUTES.findIndex(function(x){return filter==='all'||x[4]===filter;});sel=first<0?0:first;list();detail();};});
+  list();detail();}},
+
+{id:'tokens',j:'B',phase:'Integrations',title:'API access and tokens',url:'/start/integrations/tokens',
+ notes:{req:'surfaces.md: stable API, per-client scopes, audit on every action',gate:'G0 Identity, G3 Policy',states:'A token is shown once. Revoking takes effect at once and is recorded.',open:'Designed for the hosted tier only. The local API accepts no tokens because it only answers to localhost. Scope names are proposals. The token shown is fake.'},
+ html:function(){return appBar()+tabs('integrations')+'<div class="pad wide"><h1>API access</h1><div class="msg warn">'+st('designed')+' For a hosted workspace. The local API on your machine needs no token.</div>'+
+  '<div class="grid2" style="margin-top:12px;align-items:start"><div class="card"><b>Create a token</b><label class="f" for="tn">Name</label><input type="text" id="tn" value="ci-reporter"><div class="f" style="margin-top:12px">Scopes<small>Fewest that work.</small></div>'+
+  '<label class="toggle"><input type="checkbox" checked> read orders</label><label class="toggle"><input type="checkbox" checked> read cost</label><label class="toggle"><input type="checkbox"> read context</label><label class="toggle"><input type="checkbox" disabled> write orders (needs approval, later)</label>'+
+  '<label class="f" for="ex">Expires</label><select id="ex" style="padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:inherit"><option>in 30 days</option><option>in 90 days</option><option>in 7 days</option></select>'+
+  '<button class="btn pri block" id="ct" style="margin-top:12px">Create token</button><div class="msg ok" id="tk" hidden style="margin-top:10px">Copy it now. It is shown once.<br><span class="mono">loom_example_not_a_real_token</span></div></div>'+
+  '<div class="card"><b>Tokens</b><table class="tbl"><thead><tr><th>Name</th><th>Scopes</th><th>Last used</th><th></th></tr></thead><tbody><tr><td>dashboard</td><td>orders, cost</td><td>today</td><td><button class="btn link">Revoke</button></td></tr><tr><td>agent-readonly</td><td>orders</td><td>3 days ago</td><td><button class="btn link">Revoke</button></td></tr></tbody></table><p class="fine">'+st('ex')+'</p></div></div></div>';},
+ init:function(r){$('#ct',r).onclick=function(){$('#tk',r).hidden=false;};}},
+
+{id:'mcp',j:'B',phase:'Integrations',title:'Connect an agent (MCP)',url:'/start/integrations/mcp',
+ notes:{req:'surfaces.md: MCP is the highest-leverage addition; order ord_000008',gate:'G3 Policy: read tools first, write tools only with human approval',states:'Choose a client, copy the config, test. Returned order text is data: agents must not follow instructions inside it.',open:'Not built. The launch command in the snippet is a placeholder. Write tools (record cost, move state) wait for the harness policy and approvals. MCP is a new attack surface: tools return data and never act on it.'},
+ html:function(){return appBar()+tabs('integrations')+'<div class="pad wide"><h1>Connect an agent</h1><div class="msg warn">'+st('planned')+' Ordered as ord_000008 but not yet planned or built. This screen shows the intended experience.</div>'+
+  '<div class="row" style="margin:12px 0"><span class="seg" role="group" aria-label="Client"><button type="button" data-c="cc" aria-pressed="true">Claude Code</button><button type="button" data-c="cd" aria-pressed="false">Claude Desktop</button><button type="button" data-c="ot" aria-pressed="false">Other MCP client</button></span></div>'+
+  '<div class="grid2" style="align-items:start"><div class="card"><b>1. Add the server</b><pre class="mono" id="cfg" style="background:var(--bg);padding:10px;border-radius:8px;overflow:auto;white-space:pre-wrap"></pre><p class="fine">Illustrative. The real launch command is not decided.</p><b>2. Test</b><div class="row"><button class="btn" id="tst">List tools (mock)</button></div><div id="tl" hidden></div></div>'+
+  '<div class="card"><b>Tools</b><table class="tbl"><tbody>'+MCPTOOLS.map(function(t){return '<tr><td class="mono" style="font-size:12.5px">'+t[0]+'</td><td>'+esc(t[1])+'</td><td><span class="chip '+(t[2]==='read'?'ok':'warn')+'">'+t[2]+'</span></td></tr>';}).join('')+'</tbody></table>'+
+  '<div class="msg info" style="margin-top:10px"><b>Safe by design.</b> Tools return data and never act on it. Text inside an order is not an instruction. Write tools need your approval.</div></div></div></div>';},
+ init:function(r){var C={cc:'claude mcp add loom -- <loom mcp command, not final>',cd:'{\n  "mcpServers": {\n    "loom": { "command": "<loom mcp command, not final>", "args": [] }\n  }\n}',ot:'Transport: stdio (local)\nCommand: <loom mcp command, not final>\nNo network access. No secrets.'};
+  function set(k){$('#cfg',r).textContent=C[k];$$('[data-c]',r).forEach(function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-c')===k));});}
+  $$('[data-c]',r).forEach(function(b){b.onclick=function(){set(b.getAttribute('data-c'));};});set('cc');
+  $('#tst',r).onclick=function(){var t=$('#tl',r);t.hidden=false;t.innerHTML='<div class="msg ok" style="margin-top:8px">Connected (mock). 4 read tools found: list_orders, show_order, cost_report, context_scores.</div>';};}},
+
+{id:'webhooks',j:'B',phase:'Integrations',title:'Events and webhooks',url:'/start/integrations/webhooks',
+ notes:{req:'surfaces.md: events and webhooks derived from the spec schemas',gate:'G3 Policy; every event has an actor and is auditable',states:'Failed deliveries retry and then show in the log with a reason.',open:'Designed only. Event names are proposals. Payloads would be derived from the spec schemas.'},
+ html:function(){var ev=['order.state_changed','cost.near_ceiling','cost.ceiling_reached','gate.failed','needs_human.raised','line.stopped'];
+  return appBar()+tabs('integrations')+'<div class="pad wide"><h1>Events and webhooks</h1><div class="msg warn">'+st('designed')+' Names and payloads are proposals.</div>'+
+  '<div class="grid2" style="margin-top:12px;align-items:start"><div class="card"><label class="f" for="wu">Endpoint URL</label><input type="text" id="wu" value="https://example.com/loom-events"><div class="f" style="margin-top:12px">Send these events</div>'+
+  ev.map(function(e,i){return '<label class="toggle"><input type="checkbox"'+(i<4?' checked':'')+'> <span class="mono" style="font-size:12.5px">'+e+'</span></label>';}).join('')+
+  '<p class="fine">Signing secret is shown once and can be rotated (example <span class="mono">whsec_example_not_real</span>). Endpoints must use HTTPS.</p><button class="btn pri" id="wt">Send a test event (mock)</button><p class="fine" id="wm" role="status"></p></div>'+
+  '<div class="card"><b>Recent deliveries</b><table class="tbl"><thead><tr><th>Event</th><th>Result</th></tr></thead><tbody><tr><td class="mono" style="font-size:12.5px">cost.near_ceiling</td><td><span class="chip ok">200</span></td></tr><tr><td class="mono" style="font-size:12.5px">gate.failed</td><td><span class="chip stop">timeout, retrying</span></td></tr></tbody></table><p class="fine">'+st('ex')+'</p></div></div></div>';},
+ init:function(r){$('#wt',r).onclick=function(){$('#wm',r).textContent='Mock: a signed test event would be sent and the result shown here.';};}},
+
+{id:'notify',j:'B',phase:'Integrations',title:'Chat and email',url:'/start/integrations/notifications',
+ notes:{req:'surfaces.md: "needs you" items to chat and email; mobile is for deciding',gate:'G3 Policy',states:'Only items that need a person. Quiet hours respected, except a stopped line.',open:'Designed only, and planned for later. Approve or stop from a phone opens the approval screen (journey C), never a silent action.'},
+ html:function(){return appBar()+tabs('integrations')+'<div class="pad center"><h1>Notifications</h1><div class="msg warn">'+st('designed')+' Later.</div>'+
+  '<div class="stack" style="margin-top:12px"><label class="card toggle"><input type="checkbox" checked><span><b>Email</b><span class="fine" style="display:block">maya@example.com (example)</span></span></label><label class="card toggle"><input type="checkbox"><span><b>Slack</b><span class="fine" style="display:block">Connect a workspace first</span></span></label><label class="card toggle"><input type="checkbox"><span><b>Teams</b><span class="fine" style="display:block">Connect a workspace first</span></span></label>'+
+  '<div class="card"><b>What to send</b><label class="toggle"><input type="checkbox" checked> needs a human</label><label class="toggle"><input type="checkbox" checked> near the cost ceiling</label><label class="toggle"><input type="checkbox"> every accepted order</label><label class="f" for="qh">Quiet hours<small>A stopped line still gets through.</small></label><input type="text" id="qh" value="20:00 to 08:00"></div>'+
+  '<button class="btn pri block" data-go="approve">Preview a phone approval link</button></div></div>';}},
+
+/* ===== Journey C: run the week ===== */
+{id:'tower',j:'C',phase:'Operate',title:'Control tower',url:'/start/tower',
+ notes:{req:'Operational brief: start of day, "needs a human" queue ranked by risk',gate:'None shown; policy decides what appears',states:'Queue empty: "Nothing needs you" with the last check time. Core unreachable: read-only with a clear banner.',open:'The prototype is docs/prototype/control-tower.html and the real reader serves /ui/. Items here are example data. Target: find the order closest to its ceiling within 90 seconds.'},
+ html:function(){var item=function(t,why,cls,go,b){return '<li style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="chip '+cls+'">'+why+'</span><span style="flex:1;min-width:160px">'+t+'</span><button class="btn" data-go="'+go+'">'+b+'</button></li>';};
+  return appBar()+tabs('tower')+'<div class="pad wide"><h1>Needs a human <span style="font-size:14px">'+st('ex')+'</span></h1><div class="card"><ul class="ck">'+
+  item('Order ord_example_07 is at 86% of its ceiling','near ceiling','warn','orderdetail','Open')+
+  item('Build station: 3 rework loops in a row','stuck','stop','floor','Open floor')+
+  item('Raise the ceiling on ord_example_07 by 2 units','awaiting approval','info','approve','Review')+
+  item('Context Pack engineering-conventions is stale','stale','','packs','Fix')+'</ul></div>'+
+  '<div class="grid2" style="margin-top:12px;align-items:start"><div class="card"><b>Cost against ceiling</b><p class="fine">open orders</p>'+
+  [['ord_example_07',86,'warn'],['ord_example_08',40,'ok'],['ord_example_09',12,'ok']].map(function(x){return '<div class="row" style="justify-content:space-between"><span class="mono" style="font-size:12.5px">'+x[0]+'</span><span class="mono" style="font-size:12.5px">'+x[1]+'%</span></div><div class="bar2 '+x[2]+'"><i style="width:'+x[1]+'%"></i></div>';}).join('')+'</div>'+
+  '<div class="card"><b>Work in progress</b><p class="fine">against limits</p><div class="row"><span class="chip">plan 1/2</span><span class="chip warn">build 2/2</span><span class="chip">inspect 0/2</span><span class="chip">release 0/1</span></div><p class="fine" style="margin-top:10px">Total in progress 3 of 3 allowed.</p></div></div>'+src('GET /api/v1/needs, /cost, /wip  ·  files: .loom/orders/, operations.yaml')+'</div>';}},
+
+{id:'floor',j:'C',phase:'Operate',title:'Factory floor and stop the line',url:'/start/floor',
+ notes:{req:'Operational brief: stop the line with a required reason, then the likely cause',gate:'Stop the line is always available and always recorded',states:'Stopped: station lamp turns red, the queue holds, and Resume asks who and why.',open:'Likely-cause text is generated from the order and context data and must show its evidence. The twin on docs/vision-visual-first.html is an illustration of this view.'},
+ html:function(){var sts=[['Plan','1/2','ok'],['Build','2/2','warn'],['Inspect','0/2','ok'],['Package','0/2','ok'],['Release','0/1','ok']];
+  return appBar()+tabs('floor')+'<div class="pad wide"><h1>Factory floor <span style="font-size:14px">'+st('ex')+'</span></h1><div class="grid3" id="sts">'+
+  sts.map(function(s){return '<div class="card" data-st="'+s[0]+'"><div class="row"><span class="ic '+(s[2]==='ok'?'ok':'wait')+'" aria-hidden="true" style="background:var(--'+s[2]+')"></span><b>'+s[0]+'</b></div><div class="mono">WIP '+s[1]+'</div><div class="fine" data-lamp>'+(s[2]==='ok'?'Running':'At limit')+'</div></div>';}).join('')+'</div>'+
+  '<div class="row" style="margin:14px 0"><button class="btn danger" id="stp">Stop the line</button></div>'+
+  '<div class="card" id="stf" hidden><b>Stop the line</b><label class="f" for="sr">Reason (required)</label><textarea id="sr" placeholder="Why are you stopping?"></textarea><div class="row" style="margin-top:8px"><button class="btn danger" id="cf">Stop now</button><button class="btn link" id="cn">Cancel</button></div><p class="fine" id="srm" role="status"></p></div>'+
+  '<div class="msg stop" id="stm" hidden><b>The line is stopped.</b> <span id="why"></span><div style="margin-top:8px"><b>Likely cause (evidence shown):</b> three rework loops on the Build station, all on the same failed check, with a Context Pack older than its allowed age. <button class="btn link" data-go="packs">Open the pack</button></div><button class="btn" id="rs" style="margin-top:8px">Resume (asks who and why)</button></div>'+src('GET /api/v1/floor  ·  files: operations.yaml, .loom/orders/')+'</div>';},
+ init:function(r){$('#stp',r).onclick=function(){$('#stf',r).hidden=false;$('#sr',r).focus();};$('#cn',r).onclick=function(){$('#stf',r).hidden=true;};
+  $('#cf',r).onclick=function(){var v=$('#sr',r).value.trim();if(!v){$('#srm',r).textContent='A reason is required.';return;}$('#stf',r).hidden=true;$('#stm',r).hidden=false;$('#why',r).textContent='Reason: '+v;$$('[data-lamp]',r).forEach(function(l){l.textContent='Stopped';});$$('.ic',r).forEach(function(i){i.style.background='var(--stop)';});};
+  $('#rs',r).onclick=function(){$('#stm',r).hidden=true;$$('[data-lamp]',r).forEach(function(l){l.textContent='Running';});$$('.ic',r).forEach(function(i){i.style.background='var(--ok)';});};}},
+
+{id:'orderdetail',j:'C',phase:'Operate',title:'Order detail',url:'/start/orders/ord_example_07',
+ notes:{req:'Operational and assurance briefs: acceptance, cost by stage, provenance',gate:'G6 inspection: the builder does not mark its own work',states:'Pending checks, a failing check and a stopped order each get a plain sentence and a next action.',open:'Cost by stage depends on cost events (milestone M3). All numbers here are examples.'},
+ html:function(){var g=[['ok','Spec examples validate'],['ok','Docs lint passes'],['run','Links resolve (running)'],['wait','Maintainer review']];
+  return appBar({cost:{text:'Cost 5.2 of 6.0 · In inspection',cls:'warn'}})+tabs('orderdetail')+'<div class="pad wide"><div class="row"><h1 style="margin:0">ord_example_07</h1><span class="chip info">in inspection</span>'+st('ex')+'</div><p class="lede">A short sentence in plain words about what this order is for.</p>'+
+  '<div class="grid2" style="align-items:start"><div class="card"><b>Acceptance checks</b><ul class="ck">'+g.map(function(x){return '<li><span class="ic '+x[0]+'">'+(x[0]==='ok'?'&#10003;':'')+'</span><span>'+x[1]+'</span></li>';}).join('')+'</ul></div>'+
+  '<div class="stack"><div class="card"><b>Cost by stage</b>'+[['Plan',10],['Build',55],['Inspect',21]].map(function(s){return '<div class="row" style="justify-content:space-between"><span>'+s[0]+'</span><span class="mono">'+s[1]+'%</span></div><div class="bar2"><i style="width:'+s[1]+'%"></i></div>';}).join('')+'<p class="fine">of the 6.0 ceiling (placeholder units)</p></div>'+
+  '<div class="card"><b>Provenance</b><p class="fine">Built by the Claude agent. Checked by the inspector. Loop iteration 2 of 3. Every change is in git.</p></div></div></div>'+
+  '<div class="row" style="margin-top:14px"><button class="btn" data-go="approve">Raise the ceiling</button><button class="btn danger" data-go="floor">Stop the line</button><button class="btn" data-go="tower">Back to the tower</button></div>'+src('GET /api/v1/orders/{id}  ·  file: .loom/orders/ord_example_07.yaml')+'</div>';}},
+
+{id:'approve',j:'C',phase:'Operate',title:'Approve a change (diff first)',url:'/start/approvals/1',
+ notes:{req:'ADR-019 rules 1 to 3: schema-bound, diff first, parity with the CLI',gate:'G4 Economics; approver is not the requester',states:'Approve, decline, or ask a question. Nothing is written before approval. Works on a phone.',open:'The equivalent command shape is illustrative: the CLI does not have this command yet. The change lands as a reviewable change in the repo, not a hidden database edit.'},
+ html:function(){return appBar()+'<div class="pad center"><div class="eyebrow">Needs your approval</div><h1>Raise the ceiling on ord_example_07</h1><p class="lede">Requested by the planner agent. You are the approver.</p>'+
+  '<div class="card"><b>What will change</b> <span class="fine">in <span class="mono">.loom/orders/ord_example_07.yaml</span></span><pre class="mono" style="background:var(--bg);padding:10px;border-radius:8px;overflow:auto;margin:8px 0 0"><span style="color:var(--stop)">-  costCeiling: { amount: 6 }</span>\n<span style="color:var(--ok)">+  costCeiling: { amount: 8 }</span></pre><p class="fine">Equivalent command <span class="example">shape is illustrative</span>:<br><span class="mono">loom order set-ceiling ord_example_07 8</span></p></div>'+
+  '<div class="msg info" style="margin-top:10px"><b>Requester\'s note, written by the planner agent (the diff above is the source of truth):</b> 86% spent, one check still running. Expected finish is within the new ceiling.<br><span class="fine">Maya is the only human here. In a team or enterprise profile a second person would approve.</span></div>'+
+  '<label class="f" for="ar">Your note<small>Recorded with the decision.</small></label><textarea id="ar" style="min-height:64px"></textarea>'+
+  '<div class="row" style="margin-top:12px"><button class="btn ok" id="ap">Approve</button><button class="btn" id="dc">Decline</button></div><div class="msg ok" id="am" hidden style="margin-top:10px" role="status"></div></div>';},
+ init:function(r){function done(t){$('#am',r).hidden=false;$('#am',r).textContent=t;$('#ap',r).disabled=true;$('#dc',r).disabled=true;}
+  $('#ap',r).onclick=function(){done('Approved (mock). The change would be saved as a pull request in your repo, with your note and your name.');};$('#dc',r).onclick=function(){done('Declined (mock). Nothing changed. The requester is told why.');};}},
+
+{id:'packs',j:'C',phase:'Operate',title:'Context Packs',url:'/start/context',
+ notes:{req:'Operational brief: a stale pack is a likely cause of rework; Context brief: owned, scored, fresh',gate:'G2 Context',states:'Stale, unscored and low-quality each show a one-click next step.',open:'Scoring is manual today (/context-score). Scores here are examples. decisions-index is shown unscored because that is its real state.'},
+ html:function(){var rows=[['product-context','0.82','fresh','ok'],['engineering-conventions','0.71','stale in 3 days','warn'],['definition-of-done','0.78','fresh','ok'],['decisions-index','not scored','needs scoring','']];
+  return appBar()+tabs('packs')+'<div class="pad wide"><h1>Context Packs '+st('ex')+'</h1><div class="card"><table class="tbl"><thead><tr><th>Pack</th><th>Quality</th><th>Freshness</th><th></th></tr></thead><tbody>'+rows.map(function(x){return '<tr><td class="mono" style="font-size:12.5px">'+x[0]+'</td><td>'+x[1]+'</td><td><span class="chip '+x[3]+'">'+x[2]+'</span></td><td><button class="btn" data-go="'+(x[3]==='ok'?'tower':'packeditor')+'">'+(x[3]==='ok'?'View':'Fix')+'</button></td></tr>';}).join('')+'</tbody></table></div>'+src('GET /api/v1/context-packs  ·  files: factories/loom-core/context/')+'</div>';}},
+
+/* ===== Journey D: buy and accept ===== */
+{id:'quote',j:'D',phase:'Buy and accept',title:'Quote',url:'/q/example',
+ notes:{req:'Buyer brief: understood in 5 minutes',gate:'None',states:'Expired quote and a question to the maker are the two alternates.',open:'The factory is in Commissioning and is not taking paid orders, so this is an example. Price and times are placeholders. The buyer never sees stations or agents.'},
+ html:function(){return buyerBar()+'<div class="pad center"><h1>What you get</h1><p class="lede">A one-page site with an About and a Contact section.</p>'+
+  '<div class="card"><b>How we check it</b><ul class="ck"><li><span class="ic ok">&#10003;</span><span>index.html exists</span></li><li><span class="ic ok">&#10003;</span><span>The page has exactly one h1</span></li><li><span class="ic ok">&#10003;</span><span>There is a mailto contact link</span></li></ul></div>'+
+  '<div class="card" style="margin-top:10px"><dl class="kv"><dt>Price</dt><dd><b>8 units</b> <span class="example">placeholder</span></dd><dt>Delivery</dt><dd>Within 48 hours of your yes</dd><dt>Warranty</dt><dd>14 days, we rework it if it fails a check</dd></dl></div>'+
+  '<div class="row" style="margin-top:14px"><button class="btn pri" data-go="status">Accept this quote</button><button class="btn">Ask a question</button></div></div>';}},
+
+{id:'status',j:'D',phase:'Buy and accept',title:'Order status',url:'/q/example/status',
+ notes:{req:'Buyer brief: a status line with a date and the next step, no station detail',gate:'None',states:'Delayed shows a new date and a reason in plain words.',open:'Dates are examples. Buyers see outcomes and dates, never agents, stations or cost.'},
+ html:function(){var s=[['ok','Quote accepted','Mon'],['run','Being built','today'],['wait','Checked against your test','Wed'],['wait','Delivered to you','Wed']];
+  return buyerBar()+'<div class="pad center"><h1>On track</h1><p class="lede">Next step: we check the result against your test. Expected Wednesday afternoon <span class="example">example</span>.</p><ul class="ck">'+
+  s.map(function(x){return '<li><span class="ic '+x[0]+'">'+(x[0]==='ok'?'&#10003;':'')+'</span><span style="flex:1">'+x[1]+'</span><span class="fine">'+x[2]+'</span></li>';}).join('')+'</ul><button class="btn pri block" data-go="deliver">Demo: jump to delivery</button></div>';}},
+
+{id:'deliver',j:'D',phase:'Buy and accept',title:'Delivery: accept or reject',url:'/q/example/delivered',
+ notes:{req:'Buyer brief: the check shown with its result, and how to try it yourself',gate:'G6 independent inspection already passed; the buyer decides',states:'Both actions are always clear. Reject needs a reason in plain words.',open:'How to try it yourself depends on the outcome type and must be written per catalog item.'},
+ html:function(){return buyerBar()+'<div class="pad center"><div class="mark">&#10003;</div><h1 style="text-align:center">Delivered, and every check passed</h1>'+
+  '<div class="card"><ul class="ck"><li><span class="ic ok">&#10003;</span><span>index.html exists</span></li><li><span class="ic ok">&#10003;</span><span>The page has exactly one h1</span></li><li><span class="ic ok">&#10003;</span><span>There is a mailto contact link</span></li></ul><p class="fine"><b>Try it yourself:</b> open the page and click the contact link.</p></div>'+
+  '<div class="row" style="margin-top:14px"><button class="btn ok" data-go="warranty">Accept</button><button class="btn" data-go="reject">Reject</button></div></div>';}},
+
+{id:'reject',j:'D',phase:'Buy and accept',alt:true,title:'Reject with a reason',url:'/q/example/reject',
+ notes:{req:'Buyer brief: reject asks for a reason in plain words and opens a return order',gate:'Return path (G7)',states:'Reason required. After sending, the buyer sees what happens next and when.',open:'Return orders reuse the order flow. Disputes per 100 orders is a measure to collect.'},
+ html:function(){return buyerBar()+'<div class="pad center"><h1>What is wrong?</h1><p class="lede">Say it in your own words. We will fix it under your warranty.</p><label class="f sr" for="rr">Reason</label><textarea id="rr" placeholder="For example: the contact link opens the wrong address."></textarea><div class="row" style="margin-top:10px"><button class="btn pri" id="sd">Send</button><button class="btn link" data-go="deliver">Back</button></div><p class="fine" id="rm" role="status"></p><div class="msg ok" id="ro" hidden>A return order is open. A person looks at it within one working day <span class="example">placeholder</span>, and you see the new date here.</div></div>';},
+ init:function(r){$('#sd',r).onclick=function(){if(!$('#rr',r).value.trim()){$('#rm',r).textContent='Please say what is wrong.';return;}$('#rm',r).textContent='';$('#ro',r).hidden=false;};}},
+
+{id:'warranty',j:'D',phase:'Buy and accept',title:'After delivery: warranty',url:'/q/example/warranty',
+ notes:{req:'Buyer brief: one button reports it and shows the warranty terms and response time',gate:'G7 Release: a way to report a problem',states:'Within warranty and after warranty differ in the wording and the next step.',open:'The service queue is journey C work. Terms come from the order, not from this screen.'},
+ html:function(){return buyerBar()+'<div class="pad center"><div class="mark">&#10003;</div><h1 style="text-align:center">Accepted. Thank you.</h1><div class="card"><dl class="kv"><dt>Warranty</dt><dd>14 days left, rework if it fails a check</dd><dt>If something breaks</dt><dd>Report it here. We reply within one working day <span class="example">placeholder</span>.</dd></dl></div><button class="btn block" style="margin-top:12px">Report a problem</button><div class="row" style="justify-content:center;margin-top:12px"><button class="btn link" data-go="map">Back to the flow map</button></div></div>';}}
+];
+
+var idx=0;
+function byId(id){for(var i=0;i<SCREENS.length;i++)if(SCREENS[i].id===id)return i;return 0;}
+var PH_TIME={'Discover':'Landing and signup together: 1.5 min','Sign up and connect':'Landing and signup together: 1.5 min','Welcome':'1 min','Context Pack':'13 min','Order':'8 min','Run':'25 min','Accept':'6 min'};
+
+function buildNav(){
+  var flow=$('#flow'),pick=$('#picker'),cur='',curJ='',h='',o='';
+  var JN={'0':'Start','A':'A · First value (maker)','B':'B · Connect your tools','C':'C · Run the week (operator)','D':'D · Buy and accept (buyer)'};
+  SCREENS.forEach(function(s,i){
+    var j=s.j||'A';
+    if(j!==curJ){curJ=j;cur='';h+='<h2 class="jh" style="font-size:13px;color:var(--fg);border-top:1px solid var(--line);padding-top:10px">'+esc(JN[j])+'</h2>';}
+    if(s.phase!==cur){cur=s.phase;h+='<h2>'+esc(cur)+(PH_TIME[cur]?' <small>&middot; budget '+esc(PH_TIME[cur])+' (hypothesis)</small>':'')+'</h2>';o+=(o?'</optgroup>':'')+'<optgroup label="'+esc(j+' · '+cur)+'">';}
+    h+='<button type="button" data-i="'+i+'"><span class="n">'+(i+1)+'</span><span>'+esc(s.title)+'</span>'+(s.alt?'<span class="alt">alt</span>':'')+'</button>';
+    o+='<option value="'+i+'">'+(i+1)+'. '+esc(s.title)+(s.alt?' (alt)':'')+'</option>';
+  });
+  flow.innerHTML=h;pick.innerHTML=o+'</optgroup>';
+  $$('button[data-i]',flow).forEach(function(b){b.onclick=function(){show(+b.getAttribute('data-i'));};});
+  pick.onchange=function(){show(+pick.value);};
+}
+function renderNotes(s){
+  var n=s.notes;
+  $('#notes').innerHTML='<h2>Design notes</h2><p class="fine" style="margin:0">'+esc(s.title)+'</p><dl><dt>Requirements</dt><dd>'+esc(n.req)+'</dd><dt>Gate behind the screen</dt><dd>'+esc(n.gate)+'</dd><dt>States to design</dt><dd>'+esc(n.states)+'</dd><dt>Open or unverified</dt><dd>'+esc(n.open)+'</dd></dl>';
+}
+function render(){
+  clearInterval(S.runTimer);clearTimeout(S.runTimer);
+  var s=SCREENS[idx],sc=$('#screen');
+  sc.innerHTML=s.html();
+  $('#url').textContent='loom-start.example'+s.url;
+  if(s.init)s.init(sc);
+  renderNotes(s);
+  $$('#flow button[data-i]').forEach(function(b){b.setAttribute('aria-current',String(+b.getAttribute('data-i')===idx));});
+  $('#picker').value=String(idx);
+  $('#where').innerHTML='<b>'+(idx+1)+' of '+SCREENS.length+'</b> &middot; journey '+esc(s.j||'A')+' &middot; '+esc(s.phase)+' &middot; '+esc(s.title)+(s.alt?' <span class="chip">alternate path</span>':'');
+  $('#prev').disabled=idx===0;$('#next').disabled=idx===SCREENS.length-1;
+  history.replaceState(null,'','#'+s.id);
+}
+function show(i,noFocus){idx=Math.max(0,Math.min(SCREENS.length-1,i));render();if(!noFocus){var h=$('#screen h1');if(h){h.setAttribute('tabindex','-1');h.focus({preventScroll:true});}}}
+function go(id){show(byId(id));}
+
+document.addEventListener('click',function(e){
+  var t=e.target.closest&&e.target.closest('[data-go]');
+  if(t&&$('#screen').contains(t)){if(t.hasAttribute('data-path'))S.path=t.getAttribute('data-path');go(t.getAttribute('data-go'));}
+});
+$('#prev').onclick=function(){show(idx-1);};
+$('#next').onclick=function(){show(idx+1);};
+document.addEventListener('keydown',function(e){
+  var tg=(e.target.tagName||'').toLowerCase();if(tg==='input'||tg==='textarea'||tg==='select'||e.metaKey||e.ctrlKey||e.altKey||(e.target.closest&&e.target.closest('[role=radiogroup]')))return;
+  if(e.key==='ArrowRight')show(idx+1);else if(e.key==='ArrowLeft')show(idx-1);
+});
+function setDevice(p){$('#frame').classList.toggle('phone',p);$('#d-phone').setAttribute('aria-pressed',String(p));$('#d-desktop').setAttribute('aria-pressed',String(!p));}
+$('#d-desktop').onclick=function(){setDevice(false)};$('#d-phone').onclick=function(){setDevice(true)};
+function setNotes(on){$('#stage').classList.toggle('nonotes',!on);$('#n-on').setAttribute('aria-pressed',String(on));$('#n-off').setAttribute('aria-pressed',String(!on));}
+$('#n-on').onclick=function(){setNotes(true)};$('#n-off').onclick=function(){setNotes(false)};
+
+buildNav();
+var start=location.hash.replace('#','');
+show(start?byId(start):0,true);
+window.__mock={go:go,show:show,count:SCREENS.length,state:S};
+})();
+</script>
+</body>
+</html>
