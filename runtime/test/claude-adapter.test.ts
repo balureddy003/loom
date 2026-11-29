@@ -72,6 +72,12 @@ describe("PreToolUse hook (real process, real Cedar policy)", () => {
     expect(hook({ tool_name: "Grep", tool_input: { pattern: "x", path: "src" }, cwd: dir })).toBe("allow");
     expect(hook({ tool_name: "Glob", tool_input: { pattern: "../**/*" }, cwd: dir })).toBe("deny"); // outside the repository
   });
+  it("the critique prompt carries the engine's gate result and tells the critic it cannot run tests", () => {
+    const p = buildPrompt({ phase: "critique", iteration: 1, order: { id: "ord_000001", title: "T", acceptanceGates: ["g"] }, packs: { read: [], missing: [] }, history: [{ phase: "gates", summary: "passed: tests (pass)", detail: 'Gate "tests": pass. exit 0: 3 passing', verdict: "accept" }] });
+    expect(p).toContain("Automated checks the engine ran");
+    expect(p).toContain("exit 0: 3 passing");
+    expect(p).toContain("cannot run tests");
+  });
   it("an unset or unknown phase is read-only too (fail closed), and only act and improve may write", () => {
     const w = { tool_name: "Write", tool_input: { file_path: "docs/a.md" }, cwd: repo };
     expect(hook(w, { LOOM_PHASE: "" })).toBe("deny");
