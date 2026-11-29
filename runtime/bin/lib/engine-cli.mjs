@@ -2,7 +2,10 @@
 import { commandExecutor, commandGateRunner, plugins, runOrder, stubExecutor } from "./engine/index.mjs";
 import { check, HarnessError, loadHarness } from "./harness.mjs";
 import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ADAPTER = resolve(dirname(fileURLToPath(import.meta.url)), "..", "adapters", "claude-code.mjs");
 import { setOrderState } from "./write.mjs";
 import { guard, resolveTarget, UsageError } from "./workspace-cli.mjs";
 
@@ -25,8 +28,16 @@ export async function runCmd(id, o, out = process.stdout, err = process.stderr) 
       const [file, ...cmdArgs] = (o.agentCmd ?? "").split(/\s+/).filter(Boolean);
       if (!file) throw new UsageError('--executor command needs --agent-cmd "<program> [args]" (JSON in on stdin, JSON out; see docs/engine-foundation.md)');
       executor = commandExecutor({ file, args: cmdArgs });
-    } else throw new UsageError(`executor "${kind}" does not exist; use stub or command`);
+    } else if (kind === "claude-code") {
+      executor = null; // built below once the factory is known
+    } else throw new UsageError(`executor "${kind}" does not exist; use stub, command or claude-code`);
     const target = resolveTarget(o);
+    if (kind === "claude-code") {
+      const policy = typeof o.harness === "string" ? o.harness : join(target.root, "factories", target.factoryId, "policy", "harness.yaml");
+      if (!existsSync(policy)) throw new UsageError(`claude-code needs a harness policy and found none at ${policy}; the adapter never runs without one`);
+      executor = commandExecutor({ file: process.execPath, args: [ADAPTER], env: { LOOM_HARNESS_POLICY: resolve(policy) }, timeoutMs: 20 * 60 * 1000 });
+      o.harness = o.harness || true;
+    }
     let pluginList = plugins.DEFAULT_PLUGINS;
     if (o.harness) {
       const file = o.harness === true ? join(target.root, "factories", target.factoryId, "policy", "harness.yaml") : o.harness;
