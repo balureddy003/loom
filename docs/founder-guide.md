@@ -4,11 +4,13 @@ For a co-founder building Loom. It covers the first 14 days, in order, based on 
 
 ## Where you are
 
-Loom has a vision, architecture, draft spec, UX, roadmap, experience briefs, a first factory (`loom-core`) and a GitHub remote. It has a pre-alpha runtime skeleton and a first PRD, but no production runtime and no real buyer research. The current gaps are documented rather than hidden. All four readiness reviews gave **Conditional go** to start building through `loom-core`, as a human-driven local loop. Reports: [dogfood](readiness/dogfood.md), [spec and architecture](readiness/spec-architecture.md), [product and experience](readiness/product-experience.md), [security, release and community](readiness/security-release-community.md).
+As of 2026-11-29, Loom has a vision, architecture, draft spec, UX, roadmap, the `loom-core` factory, and a **pre-alpha local runtime** published on npm as [`loom-factory`](https://www.npmjs.com/package/loom-factory) (`0.1.1`; `0.1.2` is a release candidate with the founder-path fixes). The runtime can install a factory, file an order, run it through Claude Code under a checked harness, record estimated cost against a ceiling, show a read-only factory floor, and write an acceptance receipt.
+
+It is not a production runtime. There is one local executor (Claude Code), one template (`manual-lite`), no login or multi-user mode, no hosted service, no browser forms for orders, no signed receipt, and no container sandbox. The runtime's `act` phase can read, edit and write files but has no shell; the engine runs the test gate itself. The earlier readiness reviews were **Conditional go** for a human-driven local loop: [dogfood](readiness/dogfood.md), [spec and architecture](readiness/spec-architecture.md), [product and experience](readiness/product-experience.md), [security, release and community](readiness/security-release-community.md).
 
 Two limits to keep in mind:
 
-- **The repo is public but unannounced** (decided 2026-11-28). Nothing is promoted until the [launch gate](roadmap.md#public-repo-hardening-and-launch-gate) passes. The [hardening checklist](push-checklist.md) is urgent because the repo is already visible.
+- **The repo is public but unannounced** (decided 2026-11-28). Nothing is promoted until the [launch gate](roadmap.md#public-repo-hardening-and-launch-gate) passes. Keep the [hardening checklist](push-checklist.md) moving.
 - **Do not enable the `@claude` workflow yet.** Its guardrails depend on settings that currently weaken them.
 
 ## Your three jobs
@@ -18,25 +20,60 @@ If there are two of you, split them. If you are alone, do them in this order.
 | Job | Owns | First deliverable |
 |---|---|---|
 | Product and research | Interviews, PRD, positioning, experience briefs | 12 interviews and PRD-001 |
-| Spec and engineering | Schemas, RFCs, `loom validate`, first runtime slice | RFC-1 and order 001 |
+| Spec and engineering | Schemas, RFCs, `loom validate`, runtime slices | RFC-1 and one accepted order |
 | Community and operations | Repo hygiene, GitHub Project, governance, public launch | A safe, protected repo |
 
 A second founder also fixes a real gap: with a single code owner, nobody can review your pull requests. Two accounts can review each other.
 
-## Days 1 and 2: make the repo safe and real
+## Day 1: prove the loop on one real, small outcome
 
-You do the steps that need GitHub or your approval. I can do the file edits.
+Do not start with a stub. Run the real executor on a tiny outcome with a test that can fail. This is the founder's first dogfood test.
 
-1. Push the repo. The remote has no commits yet, so CI has never run.
-   ```bash
-   git push -u origin main
-   ```
-2. Remove `Bash(python3 -c:*)` and `Bash(node -e:*)` from the allow list in `.claude/settings.json`. They let the agent run arbitrary code and sidestep the file-edit denies. The file denies edits to itself, so you make this change by hand.
-3. The `.gitignore` is added; check it covers anything else you keep locally.
-4. Turn on a ruleset for `main` in GitHub: require a pull request, require the checks `json-schemas` and `factories-yaml`, block force pushes, and include admins.
-5. Extend CODEOWNERS to `.claude/`, `CLAUDE.md` and the governance files, and delete its stale first-line comment. The owner handle in the context packs and `operations.yaml` is already set to `@balureddy003`.
-6. Set a spend limit on the Anthropic workspace you will use for the action, before any workflow uses its key.
-7. Leave the `@claude` workflow disabled. The full hardening list is in the [security review](readiness/security-release-community.md).
+```bash
+mkdir loom-first-order && cd loom-first-order
+npm init -y
+npm pkg set scripts.test="node --test"
+cat > hello.test.js <<'EOF'
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+
+test("hello.html says hello", () => {
+  assert.match(readFileSync("hello.html", "utf8"), /hello/i);
+});
+EOF
+npm i loom-factory
+npx loom init . --id my-factory
+npx loom order new --title "Add a hello page" --outcome "hello.html says hello" --gate "the test finds hello in hello.html" --ceiling 3 --price 5
+npx loom state ord_000001 ready
+npx loom run ord_000001 --executor claude-code
+```
+
+The gate fails at first because there is no `hello.html`; that is expected. The agent plans, writes, and improves until `npm test` passes and the critic accepts. Read the run record, then inspect the work:
+
+```bash
+npx loom order show ord_000001
+npx loom serve                 # http://127.0.0.1:4173
+git status --short             # new files (including hello.html)
+git diff                       # edits to files already tracked
+npm test                       # the same check Loom ran
+```
+
+Accept only after you have read the diff and run the check yourself:
+
+```bash
+npx loom state ord_000001 accepted --by "Your Name"
+```
+
+The receipt is self-declared, not signed. Before accepting, `npx loom state ord_000001 returned` sends it back for another run. Accepted is final; a changed mind is a new order.
+
+For a free walk-through of the loop, the stub is fine, but use a separate throwaway folder. The stub changes nothing and accepts its order; do not spend it on the order you intend to build for real. The full command sequence is in [quickstart.md](quickstart.md).
+
+## Day 2: use the runtime on Loom itself, narrowly
+
+Now use Loom to build Loom. Pick one small, low-risk order from `factories/loom-core/orders/` and run it with you as the approver, following [CLAUDE.md](../CLAUDE.md). Good first work: a documentation correction, a test, or a small CLI polish. Do not use the runtime to change `spec/`, policy, `.github/`, CODEOWNERS or `.claude/settings.json`; those still need a human-reviewed PR.
+
+Record what it cost, how long it took, and where it hurt in `operations.yaml`. That is the first operational-check evidence, and it is more useful than another demo.
 
 ## Days 3 and 4: decide what blocks everything
 
@@ -52,17 +89,7 @@ Write each decision as a short note in the repo, with the date and reason.
 
 All research so far is simulated. Run 12 interviews over two weeks: 5 solo makers, 4 services-firm leads, 3 skeptics. Ask about their last fixed-bid overrun, what they do when a client asks for an AI discount, how they track AI spend, and what they would need to see before trusting an agent's work. Show only the Lite-mode flow and the cost report. Log each interview using the [research template](templates/research-synthesis.md) and tag findings with IDs.
 
-## Days 5 to 10: run order 001 by hand
-
-This is your first dogfood test.
-
-1. Rewrite the order. Its outcome describes schemas and a README that already exist. Scope it to the real remaining work: examples, validation and a changelog.
-2. Align the cost ceilings. The order says 10, the catalog 5, and the loop 5.
-3. Fix the snake_case field names and the garbled text in the command and agent files. I can do this.
-4. Run `/plan-order`, `/run-loop`, `/inspect-order` and `/package-release` in Claude Code, with you as the human approver.
-5. Record what it cost, how long it took and where it hurt, in `operations.yaml`. This is the first real operational-check evidence.
-
-## Days 8 to 14: write the first PRD and the three RFCs
+## Days 5 to 10: write the first PRD and the three RFCs
 
 After about six interviews, write PRD-001 for the Lite-mode maker flow from the [template](templates/visual-prd.md), opening with a storyboard. The three capabilities the product review recommends building first, in order:
 
@@ -87,9 +114,9 @@ The GitHub Project for roadmap, features and bugs is designed in [project-manage
 
 You are ready to move on if all of these are true:
 
+- One real order was accepted with a test that failed before the work and passed after it, and the receipt names the run.
 - The repo is pushed, protected and CI is green.
 - The agent settings are fixed and `@claude` is still off, or has passed a hostile-input dry run.
-- Order 001 was accepted through the loop, with cost and experience recorded.
 - At least 6 real interviews are logged.
 - PRD-001 is drafted from real findings, and RFC-1 is open.
 - The decisions on days 3 and 4 are written down.
@@ -98,6 +125,7 @@ If interviews contradict the Lite-mode flow, change the PRD before building anyt
 
 ## What not to do yet
 
+- Do not use the runtime to change the spec, harness policy, or repository controls. Use a human-reviewed PR.
 - Do not build the marketplace, Cloud, supplier scorecards or the retire and recycle stage.
 - Do not publish "Loom built Loom" cost or yield numbers until real cost events exist.
 - Do not lead the public message with the 13-step supply chain. Four of five simulated reviewers called it fluff for small firms. A better first message: "Know what each agent-built result cost, and prove it passed your check."
@@ -105,4 +133,4 @@ If interviews contradict the Lite-mode flow, change the PRD before building anyt
 
 ## Where things are
 
-[README](../README.md) · [vision](vision.md) · [architecture](architecture.md) · [roadmap](roadmap.md) · [backlog](backlog.md) · [experience briefs](experience/README.md) · [onboarding gates](onboarding.md) · [reconciliation and open decisions](reconciliation.md) · [reviews](reviews/synthesis.md)
+[README](../README.md) · [quickstart](quickstart.md) · [MVP scope](mvp-v0.1.md) · [vision](vision.md) · [architecture](architecture.md) · [roadmap](roadmap.md) · [backlog](backlog.md) · [experience briefs](experience/README.md) · [onboarding gates](onboarding.md) · [reconciliation and open decisions](reconciliation.md) · [reviews](reviews/synthesis.md)

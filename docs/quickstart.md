@@ -19,13 +19,15 @@ Words you will see: an **order** is one unit of work (an outcome, acceptance che
 
 ```bash
 mkdir my-project && cd my-project
+npm init -y
+npm pkg set scripts.test="node --test"
 npm i loom-factory
 npx loom init . --id my-factory
 ```
 
 `init` creates `.loom/factories/my-factory/` (stations, limits, a harness policy, an order ledger), puts `AGENTS.md` and a `plan-order` skill where coding agents read them, writes a `.gitignore` that keeps `.env` and keys out of git, and, in a folder that is not yet a git repository, makes a first commit of only the files it wrote. Inside an existing repository it commits nothing.
 
-The check Loom runs on finished work is `npm test`. `init` tells you if there is no `package.json` yet. For another stack, pass it now:
+The check Loom runs on finished work is `npm test`. `init` tells you if there is no `package.json` yet. A stand-in `exit 0` proves the plumbing, not your work: for the first real order, make the test fail before the build and pass after it. That is the evidence the receipt points at. For another stack, pass the real check now:
 
 ```bash
 npx loom init . --id my-factory --test-command "pytest -q"
@@ -48,6 +50,22 @@ npx loom order list
 
 `--gate` is a written acceptance check (it is not run as a command; the automatic check is the gate from step 1). The ceiling is in **units**; one unit is about one US dollar (an estimate, set in `operations.yaml`). Optional: `--sla <hours>`, `--warranty <days> --remedy rework|refund|credit`, and `--context <pack>` for a Context Pack.
 
+### Write the failing test first
+
+Save this as `hello.test.js`. It fails now because `hello.html` does not exist; that is the evidence the run has to produce.
+
+```js
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+
+test("hello.html says hello", () => {
+  assert.match(readFileSync("hello.html", "utf8"), /hello/i);
+});
+```
+
+Run `npm test` now. It should fail with `ENOENT` for `hello.html`. Do not create `hello.html` yourself; the agent's job is to make this test pass.
+
 ## 3. Approve it to start
 
 ```bash
@@ -58,13 +76,9 @@ Moving an order to `ready` checks the work-in-progress limit and the cost rules.
 
 ## 4. Run it
 
-Learn the flow first with the stub agent (no model, no real cost). It changes nothing in your project; it only walks the loop, and it spends a made-up 0.5 units per phase, so a small ceiling can be crossed mid-run:
+The stub is a free demo of the loop, not a build step. It changes nothing, accepts its order with `--accept-on 1`, and **accepted is final**. Try it in a separate throwaway folder (the README's "Try it" block), then come back here; do not spend the stub on the order you intend to build for real. If you already accepted an order in this folder, create a new one for the real run.
 
-```bash
-npx loom run ord_000001 --executor stub --accept-on 1
-```
-
-Then the real thing, with your own Claude Code login:
+In this project, run the real thing with your own Claude Code login:
 
 ```bash
 npx loom run ord_000001 --executor claude-code
@@ -94,13 +108,13 @@ npx loom serve
 
 ## 6. Inspect and accept
 
-The engine moves a finished order to `in-inspection`. It never accepts one. After a real run, read what the agent changed (`git diff` shows its edits; the `.loom/` folder, `AGENTS.md` and `.claude/` are yours to commit when you are happy). After a stub run nothing changed, so there is nothing to read. Run the project yourself if you want, and then:
+The engine moves a finished order to `in-inspection`. It never accepts one. After a real run, read what the agent changed: `git status --short` lists new files, and `git diff` shows edits to files that were already tracked. The `.loom/` folder, `AGENTS.md` and `.claude/` are yours to commit when you are happy. Run the project yourself if you want, and then:
 
 ```bash
 npx loom state ord_000001 accepted --by "Your Name"
 ```
 
-That writes a receipt line to `.loom/factories/my-factory/audit/receipts.ndjson`: who accepted, when, cost (an estimate) and the latest run. The name is **self-declared**; nothing is signed. To send an order back, move it to `returned` and run again.
+That writes a receipt line to `.loom/factories/my-factory/audit/receipts.ndjson`: the outcome and acceptance checks, who accepted, when, cost (an estimate) and the latest run. The name is **self-declared**; nothing is signed. **Before you accept**, you can send the order back with `npx loom state ord_000001 returned` and run it again. Once accepted, the order is final; a changed mind is a new order.
 
 ## What is not proven yet
 

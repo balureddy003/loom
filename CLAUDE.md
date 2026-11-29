@@ -3,11 +3,11 @@
 Guide for Claude Code working in the Loom repo. Loom is built by Loom: the `loom-core` factory (factories/loom-core/) is the process you follow.
 
 ## What Loom is
-An open spec and local-first runtime for running the product supply chain like a factory: orders in, stations, inspection, shipping, service; sell outcomes, not seats. Five primitives: Context Engineering, Agent Harness, Loop Engineering, Tokens and Economics, Meeting Templates. One unit of work, the Outcome Order, which all five act on. Pre-alpha: the runtime does not exist yet.
+An open spec and local-first runtime for running the product supply chain like a factory: orders in, stations, inspection, shipping, service; sell outcomes, not seats. Five primitives: Context Engineering, Agent Harness, Loop Engineering, Tokens and Economics, Meeting Templates. One unit of work, the Outcome Order, which all five act on. Pre-alpha: `runtime/` ships a local CLI, engine, Claude Code harness and read-only floor (`loom-factory` on npm); one executor, one template. Treat it as a technical preview, not production.
 
 ## Repo map
 - `spec/` JSON Schemas and examples (human approval required for changes)
-- `runtime/` TypeScript runtime (not built yet)
+- `runtime/` local runtime: CLI, engine, Claude Code harness, reader/API/floor (`cd runtime && npm test`)
 - `adapters/` tool adapters (Claude Code, GitHub, ...)
 - `factories/` Factory Templates; `factories/loom-core/` builds Loom
 - `site/` website; `docs/` vision, architecture, ux, roadmap, backlog, ADRs
@@ -39,8 +39,8 @@ See factories/loom-core/context/engineering-conventions.md. Short form: camelCas
 - Grow scope beyond the order; open a new order instead.
 - Skip or weaken a gate to get green.
 
-## Manual until the runtime exists
-Order state (YAML plus labels), WIP and cost tracking, Context Pack scoring (`/context-score`), gate execution beyond CI, meeting records, lifecycle check status. Nothing enforces these automatically; you and the maintainer do.
+## Still manual
+Order state (YAML plus labels), WIP and cost tracking, Context Pack scoring (`/context-score`), gate execution beyond the runtime's `npm test` gate, meeting records, lifecycle check status. The runtime covers the local order loop; these still need you and the maintainer.
 
 ## Status
-Factory lifecycle (operations.yaml): Commissioning. Not accepting paid orders; prices are placeholder budget units.
+Factory lifecycle (operations.yaml): Commissioning. Runtime is a pre-alpha technical preview (`loom-factory@0.1.x`); not accepting paid orders; prices are placeholder budget units.

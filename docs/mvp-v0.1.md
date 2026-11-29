@@ -1,6 +1,6 @@
 # MVP v0.1: the first end-to-end release
 
-Status: proposal written 2026-11-29 from the founder's goal "foundation and first MVP release, end to end". Scope is mine to propose and the founder's to change. Nothing here is released.
+Status: the first end-to-end slice shipped as a pre-alpha technical preview on 2026-11-29 (`loom-factory@0.1.1`). This page records what was built, what was tested, and what is still unproven; it is not a production guarantee. The published 0.1.1 package predates the cold-start documentation and state-message fixes on `main` (PR #34 and the founder-path PR). See the dated [founder-readiness report](readiness/founder-ready.md).
 
 ## The one sentence
 
@@ -10,13 +10,13 @@ A founder installs Loom from source, makes a factory in a folder, files an order
 
 | # | Step | How | Status |
 |---|---|---|---|
-| 1 | Install | clone, `npm install`, `npm link` in `runtime/` gives the `loom` command | works from source; not on npm |
+| 1 | Install | `npm i loom-factory`, then `npx loom` | published on npm; install and first order verified from `loom-factory@0.1.1` in a scratch project on 2026-11-29 |
 | 2 | Make a factory | `loom init` from the `manual-lite` template (stations, limits, harness policy, AGENTS.md, a skill) | done, tested |
 | 3 | File an order | `loom order new` (CLI) or the write API | done; **browser forms not built** (007b) |
 | 4 | Approve to start | `loom state <id> ready` (WIP limit and cost rules enforced) | done |
-| 5 | Build | `loom run <id> --executor claude-code`: plan, act, critique, improve through your own `claude` login | built; **one real run passed** (see Real run evidence) |
-| 6 | Enforce the harness | a per-phase tool list plus a PreToolUse hook that asks Cedar before every tool call, knows the phase (plan and critique are read-only) and protects the factory's own policy, orders, audit and `.git`; no policy, no run | built and hardened after the inspector's review (below); real Claude Code was blocked from reading `.env` and writing `.github/`; the new rules are tested against the hook process, **not yet against real Claude Code** |
-| 7 | Watch | `npm run serve` floor UI and read API; `loom mcp` for agents | done |
+| 5 | Build | `loom run <id> --executor claude-code`: plan, act, critique, improve through your own `claude` login | built; real runs passed on tiny orders (see Real run evidence); `act` has no shell |
+| 6 | Enforce the harness | a per-phase tool list plus a PreToolUse hook that asks Cedar before every tool call, knows the phase (plan and critique are read-only) and protects the factory's own policy, orders, audit and `.git`; no policy, no run | built and hardened; real probes of the published 0.1.1 hook blocked `.env`, writes outside the repo, writes to policy and `.git`, and writes in critique; not tried against real Claude Code for `spec/`, push, symlinks, shell and MCP tools |
+| 7 | Watch | `loom serve` floor UI and read API from the installed package; `loom mcp` for agents | done; HTTP 200 and a real order rendered in the floor on 2026-11-29 |
 | 8 | Inspect and accept | critique phase proposes; a human moves the order to accepted | done as a manual step |
 | 9 | Cost | recorded per phase as an ESTIMATE against the order's ceiling; over ceiling stops the line | done |
 | 10 | Release | changelog, version, tag, GitHub release | human step, below |
@@ -25,14 +25,16 @@ A founder installs Loom from source, makes a factory in a folder, files an order
 Steps 1 to 9 above, local only, one maintainer, one agent runtime (Claude Code), one template (`manual-lite`).
 
 ## Not in v0.1 (say so in the release notes)
-- Published npm package: it is set up (`loom-factory`, see `docs/publishing.md`) and verified from a packed tarball, but nobody has run `npm publish` or a real registry install yet. Windows is untested.
+- Windows is untested. The published package is `loom-factory`; see `docs/publishing.md`.
 - Browser forms for orders, packs, cost and state (007b, blocked on the three usability testers) and any login or multi-user.
 - GitHub App, hosted First Value Journey, other templates and `extends` (orders 005, 004, 013).
 - Enforcement beyond Claude Code: other agents can call `loom harness check` themselves; nothing forces them.
 - Real cost data: cost is `total_cost_usd` reported by Claude Code converted at 1 unit = 1 USD, labelled an estimate. Under a subscription login that figure is notional.
-- Shell tool for the build step: `act` can read, edit and write files only. It cannot run tests itself, so the human or CI runs the gates.
+- Shell tool for the build step: `act` can read, edit and write files only. It cannot run tests itself; the engine runs the configured gate after each act and improve, and a human or CI still runs anything the gate does not cover.
 
-## Release checklist (what must be true before tagging v0.1.0)
+## Release checklist (v0.1.0; kept as the historical gate)
+
+> Historical note, 2026-11-29: this checklist gated v0.1.0, which shipped as `loom-factory@0.1.0` and `0.1.1` on npm. It is kept as a record. Current release status: 0.1.1 on npm; 0.1.2 is a release candidate whose tarball has been installed and exercised. Several items below (PR #17/#18, the tag) describe the state before those releases.
 
 Engineering (I can do these):
 1. A real Claude Code run on a tiny order in a scratch repo. DONE once on 2026-11-29 (below). Repeat on a second, less trivial order before release.
@@ -70,8 +72,8 @@ A tester ran the journey on a small CLI project ("topwords") and found the loop 
 3. Exit gates now run inside the loop. If the loop names none, every gate in `policy/gates.yaml` with a `command` is used; `manual-lite` ships `tests` with `npm test` (change it with `loom init --test-command`). A failing gate's output goes to the next improve phase. Not done: the loop is still the order's loop file or a default one, not derived from the stations in `factory.yaml`.
 4. Honest endings. `in-inspection` now means "gates passed" (or the critique accepted and the factory has no automated gate, which the output says loudly). Anything else ends `stopped`. Exit codes: 0 accepted, 1 failed or never converged, 3 stopped by design (needs a human, cost ceiling). The error, the failing gate and the blocked targets are printed. Running an order in the wrong state prints a message instead of a stack trace. Progress prints per phase.
 5. Cost rounding was already fixed (rounded up to cents); the end-to-end fixture now uses real-looking costs (0.0935035, 0.1234567).
-6. `loom serve [--root] [--port] [--write]` runs the floor for a workspace (still needs this repository checked out).
-7. The order file `status` now follows the ledger (quoted, in-production, inspecting, returned, accepted-by-buyer). `loom state <id> accepted [--by name]` writes a receipt line to `audit/receipts.ndjson` (who, when, cost estimate, latest run outcome and gates). The signer is self-declared; there is no signature or authentication, and no settlement.
+6. `loom serve [--root] [--port] [--write]` runs the floor for a workspace from the installed package (verified 2026-11-29).
+7. The order file `status` now follows the ledger (quoted, in-production, inspecting, returned, accepted-by-buyer). `loom state <id> accepted [--by name]` writes a receipt line to `audit/receipts.ndjson` (outcome and acceptance checks, who, when, cost estimate, latest run outcome and gates). The signer is self-declared; there is no signature or authentication, and no settlement.
 Also: per-command `--help`, `loom init --owner`, `loom harness check` finds the workspace policy, absolute paths compare real locations (macOS `/tmp` vs `/private/tmp`), the template README and AGENTS.md describe the real commands, audit lines from the engine say `via: engine` or `cli`.
 
 Re-run of the same scenario with real Claude Code: the plan phase was read-only and its shell attempts were recorded, not fatal; act wrote `topwords.js` and was blocked on `package.json`; the run stopped with exit 3 naming `package.json`. After adding `package.json` by hand and `loom state ... ready`, the second run passed the engine's own `npm test` gate (3 of 3) in four steps and `loom state ... accepted` wrote the receipt and set the order file status. About 0.8 units of estimated cost over three runs.
@@ -91,7 +93,7 @@ Open at the time of that report (the git, `AGENTS.md`, order-flag and standalone
 ## Founder setup gaps closed (after the journey report)
 - `loom init` now writes `.gitignore`, copies `AGENTS.md` to the project root and the plan-order skill to `.claude/skills/`, and in a folder that is not yet a repository runs `git init` and makes the first commit. In an existing repository it commits nothing. It never overwrites a file. `--no-git` skips the git steps.
 - `loom order new` takes `--sla <hours>`, `--warranty <days> [--remedy rework|refund|credit]` and repeatable `--context <pack[@version]>` (the version defaults to the pack's own). A missing pack is refused.
-- Still open: a standalone floor (`loom serve` needs the Loom checkout), `order list` header and wording, the stations-derived loop.
+- Still open at that time: a standalone floor (now closed: `loom serve` works from the installed package), `order list` header and wording, the stations-derived loop.
 - Known flake: the 4-process ledger concurrency test in `write.lib.test.ts` failed once under full-suite load and passed on rerun; not yet investigated.
 - `loom init` commits only the files it wrote (`git add` of named paths, never `-A`), and in a new repository ignores `.env*`, `*.pem` and `*.key` first, so a secret already in the folder is not committed. It will not create a repository in your home folder or the filesystem root, and when git cannot tell whether the folder is a repository (for example "dubious ownership") it makes no git changes. In a repository you already have it adds one line to `.gitignore` (the ledger lock) and nothing else.
 
@@ -123,7 +125,7 @@ The inspector rejected the fixes narrowly. What it found and what was done:
 - `loom init` skips files your `.gitignore` already ignores and says so, instead of blaming git identity.
 - A wide or `..` Glob pattern is judged where it points even when a path is given. A cost Claude did not report cleanly is recorded as 0 with a note, and a non-positive `LOOM_UNIT_USD` or `LOOM_MAX_USD_PER_PHASE` is refused.
 
-Still true: `context/` is writable by the agent; a link planted by a human or another tool and pointing outside the repo is denied, but the checks are on the policy side, not a sandbox; shell commands are not sandboxed (Bash is off in every phase). These fixes have had a probing inspector pass but no run against real Claude Code.
+Still true: `context/` is writable by the agent; a link planted by a human or another tool and pointing outside the repo is denied, but the checks are on the policy side, not a sandbox; shell commands are not sandboxed (Bash is off in every phase). These fixes were later probed against real Claude Code; the probe results are below.
 
 ## Third inspection of the fixes
 It rejected narrowly (no blocker). Fixed:
