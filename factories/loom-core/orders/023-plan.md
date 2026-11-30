@@ -126,4 +126,4 @@ Deviations and why:
 
 Cost: **12.0 units, ESTIMATE** against a 15-unit ceiling. No token meter was available, so this is the plan stage estimate, not a metered figure. Iterations are not recorded for this order (the work was done in one conversation, not through a loop run); leave `iterations: null`.
 
-Status: in-inspection; PR pending. Do not mark accepted until the PR merges.
+Status: merged in PR #49 on 2026-11-30 and marked accepted. Cost remains 12.0 units, ESTIMATE.
