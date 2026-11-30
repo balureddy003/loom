@@ -14,6 +14,8 @@ export type GateSpec =
   | { kind: "tree"; check: (root: string, env?: Record<string, string>) => GateCheckResult }
   | { kind: "json"; check: (input: Record<string, unknown>, env?: Record<string, string>) => GateCheckResult };
 
+export interface GateFixtureVerdict { ok: boolean; evidence: string }
+
 export interface GateProofResult {
   id: string;
   kind: string;
@@ -60,3 +62,4 @@ export function proveGates(options?: {
   checks?: Record<string, GateSpec>;
 }): Promise<GateProof>;
 export function formatProof(proof: GateProof): string;
+export function evaluateGateFixture(input: { gateId: string; fixture: string; checks?: Record<string, GateSpec> }): Promise<GateFixtureVerdict>;

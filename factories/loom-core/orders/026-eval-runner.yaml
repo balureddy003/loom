@@ -1,0 +1,29 @@
+# Conforms to spec/schemas/outcome-order.schema.json. Title, dependencies, loop and actuals are in orders/ledger.yaml.
+# Item 9 of the architecture-map roadmap. Adds a deterministic harness eval runner; no spec, policy or dependency change is planned.
+kind: OutcomeOrder
+specVersion: 0.1.0
+id: ord_000026
+factory: loom-core
+catalogItem: implement-runtime-feature
+mode: make-to-order
+outcome: "A thin in-repo `loom eval run` command runs deterministic YAML cases for Cedar decisions, gate verdicts, loop stop conditions and CostEvent shape; it compares repeated NDJSON results with a committed baseline, names the failing case when a harness decision flips, exits 1 on a mismatch, and never prints a secret."
+acceptanceTest:
+  gates:
+    - "`loom eval run` loads YAML cases and a committed NDJSON baseline, runs each case at least twice, and exits 0 only when every repeat matches the baseline."
+    - "Deterministic cases cover Cedar allow, deny and ask decisions, gate verdicts on seeded fixtures, loop stop/accepted/exhausted/failed conditions, and CostEvent shape; assertions are on recorded decisions, not prose."
+    - "Changing harness.yaml so one decision flips makes `loom eval run` fail and name the affected case; an unchanged harness passes twice in a row."
+    - "Results are NDJSON on stdout, contain no secret values, and are reproducible; --update-baseline is explicit and never runs implicitly."
+    - "No LLM judge is used in this order; it stays deferred behind a flag until a fuzzy criterion and calibration exist. No promptfoo or other dependency is added."
+    - "Proposed gate text for factories/loom-core/policy/gates.yaml is drafted in 026-plan.md and is NOT applied; that policy change needs human approval."
+    - "Runtime tests, typecheck, lint, root tests, schema validation and markdown links pass."
+  buyerSignoff: true
+price: { amount: 18, currency: XXX }
+costCeiling: { amount: 12, currency: XXX }
+sla: { maxCycleHours: 336 }
+warranty: { days: 14, remedy: rework }
+billOfContext:
+  - { pack: product-context, version: 0.1.0 }
+  - { pack: engineering-conventions, version: 0.1.0 }
+  - { pack: definition-of-done, version: 0.1.0 }
+  - { pack: glossary, version: 0.1.0 }
+status: inspecting

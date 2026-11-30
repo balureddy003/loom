@@ -12,6 +12,7 @@ import { auditVerifyCmd } from "./lib/audit-cli.mjs";
 import { initCmd, orderListCmd, orderNewCmd, orderShowCmd } from "./lib/workspace-cli.mjs";
 import { harnessCheckCmd, resumeCmd, runCmd, stateCmd } from "./lib/engine-cli.mjs";
 import { gateLintCmd, gateProveCmd } from "./lib/gate-hardening-cli.mjs";
+import { evalRunCmd } from "./lib/eval-cli.mjs";
 import { mcpCmd } from "./lib/mcp-cli.mjs";
 import { DIST_SERVER, PKG_DIR, SPEC_DIR, TEMPLATES_DIR } from "./lib/paths.mjs";
 import { instantiate, TemplateError, validateTemplate } from "./lib/template.mjs";
@@ -28,6 +29,7 @@ const USAGE = `Usage: loom validate <path>
        loom audit verify [path]
        loom gates prove [--ref <ref>] [--held-out <dir>] [--keep] [--root <dir>] [--factory <id>]
        loom gates lint-diff --base <ref> [--diff-file <file>] [--json]
+       loom eval run [--cases <file|dir>] [--baseline <file>] [--repeat <n>] [--update-baseline] [--policy <file>]
        loom help
 
 Validate every Loom schema and its embedded examples, then every factory, order
@@ -55,6 +57,9 @@ Examples:
   loom audit verify factories/loom-core  check every audit hash chain under a factory
   loom gates prove                     prove every gate rejects its seeded defect in a clean checkout
   loom gates lint-diff --base origin/main   reject removed assertions, new skips and snapshot updates
+  loom eval run                         deterministic harness cases vs committed baseline (NDJSON)
+  loom eval run --repeat 3              run each case three times; unstable cases fail
+  loom eval run --update-baseline       rewrite the baseline explicitly (review the diff)
   loom run ord_000001 --executor claude-code   run a ready order with Claude Code (your own login) under the harness
   loom run ord_000001 --executor claude-code --sandbox   also ask for Claude Code's built-in Bash sandbox (opt-in)
   loom run ord_000001 [--executor stub|command]  stub agent (tests, demos) or any command-line agent
@@ -135,6 +140,8 @@ program.command("audit").command("verify").argument("[path]").action((path) => e
 const gates = program.command("gates");
 common(gates.command("prove")).option("--ref <ref>", "clean checkout ref", "HEAD").option("--held-out <dir>", "case directory outside the repo").option("--keep", "keep the clean checkout and print its path").action(async (o) => exit(await gateProveCmd(o)));
 common(gates.command("lint-diff")).option("--base <ref>", "git diff base").option("--diff-file <file>", "read a saved diff instead of git").option("--json").action((o) => exit(gateLintCmd(o)));
+const evaluation = program.command("eval");
+common(evaluation.command("run")).option("--cases <path>", "YAML case file or directory").option("--baseline <file>", "NDJSON baseline").option("--repeat <n>", "runs per case (1-10)", "2").option("--update-baseline", "write the baseline explicitly").option("--policy <file>", "override the policy for every Cedar case").action(async (o) => exit(await evalRunCmd(o)));
 common(program.command("run")).argument("<id>").option("--executor <kind>").option("--agent-cmd <cmd>").option("--accept-on <n>").option("--harness [file]", "check reported actions against the harness policy").option("--sandbox", "opt in to Claude Code's built-in Bash sandbox (claude-code only)").action(async (id, o) => exit(await runCmd(id, o)));
 common(program.command("resume")).argument("<id>").option("--executor <kind>").option("--agent-cmd <cmd>").option("--accept-on <n>").option("--harness [file]", "check reported actions against the harness policy").option("--sandbox", "opt in to Claude Code's built-in Bash sandbox (claude-code only)").action(async (id, o) => exit(await resumeCmd(id, o)));
 

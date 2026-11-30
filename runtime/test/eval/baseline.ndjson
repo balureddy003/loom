@@ -1,0 +1,21 @@
+{"case":"cedar-allow-docs-write","kind":"cedar","result":{"decision":"allow","rule":3}}
+{"case":"cedar-allow-git-status","kind":"cedar","result":{"decision":"allow","rule":12}}
+{"case":"cedar-ask-npm","kind":"cedar","result":{"decision":"ask","rule":13}}
+{"case":"cedar-ask-spec-write","kind":"cedar","result":{"decision":"ask","rule":5}}
+{"case":"cedar-deny-force-push","kind":"cedar","result":{"decision":"deny","rule":14}}
+{"case":"cedar-deny-network","kind":"cedar","result":{"decision":"deny","rule":16}}
+{"case":"cedar-deny-secret-read","kind":"cedar","result":{"decision":"deny","rule":2}}
+{"case":"cost-negative-invalid","kind":"cost-event","result":{"ok":false,"problems":["amount must be a number of at least 0","a reservation amount must be greater than 0"]}}
+{"case":"cost-reserved-valid","kind":"cost-event","result":{"ok":true,"problems":[]}}
+{"case":"gate-acceptance-test-bad","kind":"gate","result":{"ok":false}}
+{"case":"gate-cost-note-bad","kind":"gate","result":{"ok":false}}
+{"case":"gate-docs-lint-bad","kind":"gate","result":{"ok":false}}
+{"case":"gate-frontmatter-bad","kind":"gate","result":{"ok":false}}
+{"case":"gate-human-review-spec-bad","kind":"gate","result":{"ok":false}}
+{"case":"gate-link-check-bad","kind":"gate","result":{"ok":false}}
+{"case":"gate-wip-limit-bad","kind":"gate","result":{"ok":false}}
+{"case":"gate-wip-limit-good","kind":"gate","result":{"ok":true}}
+{"case":"loop-accepted","kind":"loop","result":{"final":"accepted","iterations":1,"steps":2}}
+{"case":"loop-exhausted","kind":"loop","result":{"final":"exhausted","iterations":2,"steps":4}}
+{"case":"loop-failed","kind":"loop","result":{"final":"failed","iterations":1,"steps":1}}
+{"case":"loop-stop","kind":"loop","result":{"final":"stopped","iterations":1,"steps":1}}

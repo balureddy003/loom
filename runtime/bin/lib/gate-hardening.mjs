@@ -226,7 +226,7 @@ async function runCheck(spec, target, env = {}) {
 
 async function runFixture(spec, dir, env = {}) {
   if (!existsSync(dir)) return { ok: false, evidence: `missing fixture ${dir}` };
-  if (spec.kind === "tree") return runCheck(spec, dir, env);
+  if (spec.kind === "check" || spec.kind === "tree") return runCheck(spec, dir, env);
   if (spec.kind === "json") {
     let input;
     try { input = JSON.parse(readFileSync(join(dir, "input.json"), "utf8")); }
@@ -239,6 +239,14 @@ async function runFixture(spec, dir, env = {}) {
 
 function runEnvironment(gate, fixture) {
   return { LOOM_GATE_ID: gate.id, LOOM_GATE_FIXTURE: fixture };
+}
+
+/** Evaluate one seeded fixture with the local verifier. Used by the deterministic eval; it does not launch a checkout. */
+export async function evaluateGateFixture({ gateId, fixture, checks = GATE_CHECKS } = {}) {
+  const spec = checks[gateId];
+  if (!spec) fail(`no verifier for gate ${String(gateId)}`);
+  if (spec.kind === "command") fail(`gate ${gateId} is a command gate; use the clean-checkout proof, not a fixture verdict`);
+  return runFixture(spec, resolve(fixture), { LOOM_GATE_ID: gateId, LOOM_GATE_FIXTURE: "eval" });
 }
 
 async function createCheckout(root, ref) {

@@ -18,6 +18,7 @@ export class CostEventError extends Error {
 }
 export function costEventPath(root: string, factoryId: string): string;
 export function readCostEvents(root: string, factoryId: string): CostEventRecord[];
+export function validateCostEvent(event: object): { ok: boolean; problems: string[] };
 export function heldCostUnits(root: string, factoryId: string, orderId: string): number;
 export function settledCostUnits(root: string, factoryId: string, orderId: string): number;
 export function appendCostEvent(root: string, factoryId: string, event: CostEventRecord): CostEventRecord;
