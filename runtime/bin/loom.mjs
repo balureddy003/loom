@@ -11,6 +11,7 @@ import { Command, CommanderError } from "commander";
 import { auditVerifyCmd } from "./lib/audit-cli.mjs";
 import { initCmd, orderListCmd, orderNewCmd, orderShowCmd } from "./lib/workspace-cli.mjs";
 import { harnessCheckCmd, resumeCmd, runCmd, stateCmd } from "./lib/engine-cli.mjs";
+import { gateLintCmd, gateProveCmd } from "./lib/gate-hardening-cli.mjs";
 import { mcpCmd } from "./lib/mcp-cli.mjs";
 import { DIST_SERVER, PKG_DIR, SPEC_DIR, TEMPLATES_DIR } from "./lib/paths.mjs";
 import { instantiate, TemplateError, validateTemplate } from "./lib/template.mjs";
@@ -25,6 +26,8 @@ const USAGE = `Usage: loom validate <path>
        loom order list [--json]
        loom order show <id> [--json]
        loom audit verify [path]
+       loom gates prove [--ref <ref>] [--held-out <dir>] [--keep] [--root <dir>] [--factory <id>]
+       loom gates lint-diff --base <ref> [--diff-file <file>] [--json]
        loom help
 
 Validate every Loom schema and its embedded examples, then every factory, order
@@ -50,6 +53,8 @@ Examples:
   loom mcp [--root <dir>] [--factory <id>]   serve orders and cost to an MCP client over stdio (read-only)
   loom state ord_000001 ready           move an order (WIP and cost rules apply)
   loom audit verify factories/loom-core  check every audit hash chain under a factory
+  loom gates prove                     prove every gate rejects its seeded defect in a clean checkout
+  loom gates lint-diff --base origin/main   reject removed assertions, new skips and snapshot updates
   loom run ord_000001 --executor claude-code   run a ready order with Claude Code (your own login) under the harness
   loom run ord_000001 --executor claude-code --sandbox   also ask for Claude Code's built-in Bash sandbox (opt-in)
   loom run ord_000001 [--executor stub|command]  stub agent (tests, demos) or any command-line agent
@@ -127,6 +132,9 @@ common(ord.command("list")).option("--json").action((o) => exit(orderListCmd(o))
 common(ord.command("show")).argument("<id>").option("--json").action((id, o) => exit(orderShowCmd(id, o)));
 common(program.command("state")).argument("<id>").argument("<to>").option("--override-reason <text>").option("--by <name>", "who accepts (recorded in the receipt; self-declared)").action((id, to, o) => exit(stateCmd(id, to, o)));
 program.command("audit").command("verify").argument("[path]").action((path) => exit(auditVerifyCmd(path)));
+const gates = program.command("gates");
+common(gates.command("prove")).option("--ref <ref>", "clean checkout ref", "HEAD").option("--held-out <dir>", "case directory outside the repo").option("--keep", "keep the clean checkout and print its path").action(async (o) => exit(await gateProveCmd(o)));
+common(gates.command("lint-diff")).option("--base <ref>", "git diff base").option("--diff-file <file>", "read a saved diff instead of git").option("--json").action((o) => exit(gateLintCmd(o)));
 common(program.command("run")).argument("<id>").option("--executor <kind>").option("--agent-cmd <cmd>").option("--accept-on <n>").option("--harness [file]", "check reported actions against the harness policy").option("--sandbox", "opt in to Claude Code's built-in Bash sandbox (claude-code only)").action(async (id, o) => exit(await runCmd(id, o)));
 common(program.command("resume")).argument("<id>").option("--executor <kind>").option("--agent-cmd <cmd>").option("--accept-on <n>").option("--harness [file]", "check reported actions against the harness policy").option("--sandbox", "opt in to Claude Code's built-in Bash sandbox (claude-code only)").action(async (id, o) => exit(await resumeCmd(id, o)));
 

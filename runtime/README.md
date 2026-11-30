@@ -41,6 +41,24 @@ npm run loom -- help
 
 `loom run` fingerprints a protected list before the run and diffs it after. If any entry changed, the run fails with the files named and the order stops. The defaults are `.git/hooks`, `.git/config`, `.claude/`, `.mcp.json`, `.vscode/tasks.json`, the common shell startup files, the interpreter names at the project root (`node`, `python`, `bash`, ...) and `.venv/bin` / `venv/bin`. Set `LOOM_PROTECTED_PATHS` to a comma- or newline-separated list to replace the defaults; an empty value means check nothing. The engine also refuses an order or ledger file that does not match its JSON Schema before it uses it.
 
+The list also contains the Loom gate definitions (`factories/loom-core/policy/gates.yaml`), the gate fixtures, the gate verifier and the gate test. Those are runtime-owned even if a future policy accidentally allows a write to `runtime/`.
+
+### Prove a gate can fail (order ord_000025)
+
+A gate that cannot fail is not a gate. `loom gates prove` reads every id in `factories/<factory>/policy/gates.yaml`, creates a clean detached worktree at `--ref` (default `HEAD`), and runs each gate against a committed seeded defect. It also runs the clean checkout first for command and in-code checks. A gate that passes its defect, a missing verifier, or a failing clean baseline makes the command exit 1.
+
+```
+npm run loom -- gates prove --ref HEAD
+npm run loom -- gates prove --held-out /path/to/ci-only-cases
+npm run loom -- gates prove --keep                 # print the clean checkout path, do not delete it
+```
+
+The fixture-backed gates are `acceptance-test`, `cost-note`, `human-review-spec` and `human-review-policy`; they are **simulated** where the production mechanism is a person, a PR body or GitHub branch protection. `wip-limit` runs the real ledger checker in the clean checkout. Their fixtures prove the local rule the runtime can check; GitHub review and branch protection remain authoritative. `docs-lint` is checked against a fixture tree because the repository already has non-blocking docs-lint debt. The output labels fixture-backed gates instead of implying that a local JSON file can approve a PR.
+
+`--held-out <dir>` takes the same layout as `runtime/test/fixtures/gates/` (`<gate>/bad`, and `good` for fixture-backed gates) from outside the repository. A CI job can point it at a checkout or artifact the acting agent cannot read. A public repository cannot hide a committed case from an agent that can read the repository, so a local run says `held-out: none configured` rather than pretending it ran one.
+
+`loom gates lint-diff --base <ref>` rejects a diff that removes a test assertion, adds a `skip`/`only` marker, updates a snapshot, deletes a test, or edits a protected gate file. It can also read `--diff-file <file>` for a saved diff. Exit codes: **0** no weakening finding, **1** finding, **2** bad usage or git error. The verdict is the command exit code; the runner does not read an agent-reported result.
+
 ### Sandboxing
 
 `loom run ... --executor claude-code --sandbox` opts into Claude Code's built-in Bash sandbox using the harness policy's sandbox block. It refuses native Windows and a policy that cannot be sandboxed. The container profile in [`sandbox/README.md`](sandbox/README.md) runs the whole harness with the workspace mounted and no egress by default. Read [docs/sandboxing.md](../docs/sandboxing.md) for what each layer does and does not cover.
