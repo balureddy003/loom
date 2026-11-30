@@ -1,0 +1,2 @@
+orders:
+  - { id: ord_1, state: in-progress }

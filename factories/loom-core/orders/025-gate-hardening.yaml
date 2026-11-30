@@ -1,0 +1,29 @@
+# Conforms to spec/schemas/outcome-order.schema.json. Title, dependencies, loop and actuals are in orders/ledger.yaml.
+# Item 8 of the architecture-map roadmap. Hardens the existing gates; no spec change and no policy-file edit are planned.
+kind: OutcomeOrder
+specVersion: 0.1.0
+id: ord_000025
+factory: loom-core
+catalogItem: implement-runtime-feature
+mode: make-to-order
+outcome: "Every gate in factories/loom-core/policy/gates.yaml has a seeded-defect fixture that the gate rejects in a clean checkout, the gate-proof command fails when any fixture passes, and an agent diff that weakens tests or edits a gate definition, fixture or verifier is rejected by the protected-file and diff checks."
+acceptanceTest:
+  gates:
+    - "loom gates prove reads every gate in factories/loom-core/policy/gates.yaml, creates a clean checkout, runs each gate against its seeded-defect fixture and exits non-zero if any gate passes the defect; a clean baseline must pass for automated gates."
+    - "Each gate has a fixture and a verifier; a missing or always-failing gate is reported, never counted as a pass. Manual and human-review gates are explicitly marked as simulated where the real mechanism is GitHub."
+    - "The gate definitions, gate fixtures, verifier code and gate test are in the protected list, and an agent edit to any of them fails the run with protected-files-changed."
+    - "loom gates lint-diff rejects a diff that removes an assertion, adds a skip/only marker or updates a snapshot, and takes the verdict from the runner exit code."
+    - "Held-out cases can be supplied from outside the repository with --held-out; local runs say when none are configured."
+    - "No new dependency; no spec, policy, CI, CODEOWNERS or settings change. If any policy change is needed, stop and draft it for approval instead."
+    - "Runtime tests, typecheck, lint, root tests, schema validation and markdown links pass."
+  buyerSignoff: true
+price: { amount: 18, currency: XXX }
+costCeiling: { amount: 15, currency: XXX }
+sla: { maxCycleHours: 336 }
+warranty: { days: 14, remedy: rework }
+billOfContext:
+  - { pack: product-context, version: 0.1.0 }
+  - { pack: engineering-conventions, version: 0.1.0 }
+  - { pack: definition-of-done, version: 0.1.0 }
+  - { pack: glossary, version: 0.1.0 }
+status: inspecting

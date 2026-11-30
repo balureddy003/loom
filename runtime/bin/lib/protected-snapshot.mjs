@@ -6,7 +6,7 @@ import { lstatSync, readFileSync, readdirSync, readlinkSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 
 /** The small default list. Every entry is a repo-relative file or folder; `.git` paths are relative to the project root. */
-export const DEFAULT_PROTECTED_PATHS = Object.freeze([
+const DEFAULT_PROTECTED_PATHS_BASE = Object.freeze([
   ".git/hooks",
   ".git/config",
   ".claude",
@@ -32,6 +32,22 @@ export const DEFAULT_PROTECTED_PATHS = Object.freeze([
   "bun",
   ".venv/bin",
   "venv/bin",
+]);
+
+/** Gate-owned files: definitions, fixtures, verifier code and the gate test. An agent may not edit these during a run. */
+export const GATE_PROTECTED_PATHS = Object.freeze([
+  "factories/loom-core/policy/gates.yaml",
+  "runtime/bin/lib/gate-hardening.mjs",
+  "runtime/bin/lib/gate-hardening.d.mts",
+  "runtime/bin/lib/gate-hardening-cli.mjs",
+  "runtime/bin/lib/engine/gates.mjs",
+  "runtime/test/fixtures/gates",
+  "runtime/test/gate-hardening.test.ts",
+]);
+
+export const DEFAULT_PROTECTED_PATHS = Object.freeze([
+  ...DEFAULT_PROTECTED_PATHS_BASE,
+  ...GATE_PROTECTED_PATHS,
 ]);
 
 /** A repo-relative path with no absolute prefix, drive letter, empty segment or `..`; null when the entry is unusable. */

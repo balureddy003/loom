@@ -1,0 +1,6 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loom.dev/schemas/zz-seeded-defect.schema.json",
+  "title": "Seeded defect",
+  "type": "not-a-real-type"
+}
