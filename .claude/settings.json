@@ -41,6 +41,8 @@
       "Read(**/secrets/**)",
       "Edit(.claude/settings.json)",
       "Edit(.github/workflows/**)",
+      "Edit(factories/**/trust/**)",
+      "Write(factories/**/trust/**)",
       "Bash(git push:*)"
     ]
   }

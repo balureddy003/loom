@@ -114,7 +114,7 @@ export function protectedPaths(policyFile, repoRoot) {
   const root = realResolve(repoRoot);
   const policyDir = dirname(realResolve(policyFile));
   const factoryDir = dirname(policyDir);
-  return [policyDir, ...["orders", "audit", "loops", "operations.yaml", "factory.yaml"].map((n) => join(factoryDir, n))]
+  return [policyDir, ...["orders", "audit", "loops", "trust", "operations.yaml", "factory.yaml"].map((n) => join(factoryDir, n))]
     .map((p) => relative(root, p).split(sep).join("/"))
     .filter((p) => p && p !== "." && p !== ".." && !p.startsWith("../"));
 }

@@ -1,0 +1,32 @@
+# Conforms to spec/schemas/outcome-order.schema.json. Title, dependencies, loop and actuals are in orders/ledger.yaml.
+# Item 10 step 2 of the architecture-map roadmap, implementing approved RFC-6 and D-016.
+kind: OutcomeOrder
+specVersion: 0.1.0
+id: ord_000028
+factory: loom-core
+catalogItem: implement-runtime-feature
+mode: make-to-order
+outcome: "An accepted order can emit a signed receipt a third party verifies offline: an in-toto Statement v1 with a Loom predicate, a DSSE envelope signed with Ed25519, a repository public-key trust file, signed audit chain-head checkpoints and `loom receipt verify`; legacy unsigned receipts still load and are never called verified."
+acceptanceTest:
+  gates:
+    - "`spec/schemas/receipt.schema.json` and `spec/schemas/receipt-envelope.schema.json` validate with their examples; the Statement requires one subject, a SHA-256 artifact digest and every predicate field in RFC-6."
+    - "`loom receipt keygen` refuses to overwrite, writes a PKCS#8 Ed25519 private key with mode 0600 outside the repository, and prints the public trust entry; the keyid is sha256 of the SPKI DER."
+    - "`loom receipt sign` serializes the Statement with JCS, wraps it in a DSSE envelope, signs the PAE bytes with Ed25519 and writes no partial envelope on failure."
+    - "`loom receipt verify` works offline from the receipt, trust file and local repository; it returns 0 only when the signature, artifact, order, acceptance test, policy, audit head/length and optional checkpoint all match."
+    - "Changing one byte of the artifact digest, one gate result or the cost makes verification fail; the test shows the failing check, not only a generic error."
+    - "`recordAcceptance` keeps the legacy NDJSON line byte-compatible; with a configured key it also writes a signed envelope and a checkpoint, and without a key it writes an unsigned Statement and warns instead of faking a signature."
+    - "Legacy receipts load as `legacy-unsigned`; `loom receipt verify` never calls one verified. A trusted key outside its validity window or revoked before issue is rejected; a later revocation still verifies an earlier receipt."
+    - "`factories/<factory>/trust/` is protected from agent writes by the path guard and Claude settings; a trust file with no keys is valid but cannot verify anything."
+    - "Docs cover key custody, trust rotation, checkpoint export, offline verification and the exact limits: no SLSA, Sigstore, transparency log, HSM, threshold signatures or identity proof."
+    - "Runtime tests, typecheck, lint, root tests, schema examples/validation and markdown links pass; no dependency is added."
+  buyerSignoff: true
+price: { amount: 24, currency: XXX }
+costCeiling: { amount: 12, currency: XXX }
+sla: { maxCycleHours: 336 }
+warranty: { days: 14, remedy: rework }
+billOfContext:
+  - { pack: product-context, version: 0.1.0 }
+  - { pack: engineering-conventions, version: 0.1.0 }
+  - { pack: definition-of-done, version: 0.1.0 }
+  - { pack: glossary, version: 0.1.0 }
+status: accepted

@@ -3,7 +3,7 @@
 # Per-role write scopes (advisory, enforced by subagent tool lists and review):
 #   planner: orders/, docs/weekly/   spec-author: spec/, docs/adr/   builder: runtime/, adapters/, site/, docs/, factories/
 #   inspector: none (read-only)   release-packager: CHANGELOG.md, docs/releases/   context-librarian: factories/loom-core/context/
-# Needs human approval (rules below with effect ask): spec/, policy/, .github/, CODEOWNERS, .claude/settings.json,
+# Needs human approval (rules below with effect ask): spec/, policy/, factories/<factory>/trust/, .github/, CODEOWNERS, .claude/settings.json,
 #   releases and tags, new dependencies or Actions, cost overrun, deletions outside order scope.
 # Secrets: only as GitHub Actions secrets (ANTHROPIC_API_KEY); never in files, logs, issues, PRs or prompts. A secret in a diff stops the line and the key is rotated.
 kind: HarnessPolicy
@@ -18,6 +18,7 @@ rules:
   - { effect: allow, action: fs.write,   match: "factories/loom-core/{context,orders,loops,meetings}/**" }
   - { effect: ask,   action: fs.write,   match: "spec/**",                    reason: "Spec changes need human approval" }
   - { effect: ask,   action: fs.write,   match: "factories/loom-core/policy/**", reason: "Policy changes need human approval" }
+  - { effect: ask,   action: fs.write,   match: "factories/*/trust/**",          reason: "Receipt trust roots need human approval" }
   - { effect: ask,   action: fs.write,   match: ".github/**",                  reason: "CI and automation" }
   - { effect: ask,   action: fs.write,   match: ".claude/settings.json" }
   - { effect: ask,   action: fs.write,   match: "CODEOWNERS" }

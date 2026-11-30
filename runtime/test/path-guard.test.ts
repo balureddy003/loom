@@ -40,7 +40,7 @@ describe("path guard", () => {
   it("derives protected paths from the real policy", () => {
     const r = repo();
     const policy = join(r, "factories/f/policy/harness.yaml");
-    expect(protectedPaths(policy, r)).toEqual(["factories/f/policy", "factories/f/orders", "factories/f/audit", "factories/f/loops", "factories/f/operations.yaml", "factories/f/factory.yaml"]);
+    expect(protectedPaths(policy, r)).toEqual(["factories/f/policy", "factories/f/orders", "factories/f/audit", "factories/f/loops", "factories/f/trust", "factories/f/operations.yaml", "factories/f/factory.yaml"]);
   });
   it("resolves a repository reached through a link to the same real paths", () => {
     const r = repo();

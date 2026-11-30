@@ -80,12 +80,12 @@ Redaction applies to new writes. Existing legacy records are not rewritten or re
 
 ## Limits
 
-- **Tail truncation is not detected.** Removing the last line (or last records) leaves a chain that still verifies. A signed checkpoint that records the expected head, planned as item 10, is required to detect it.
+- **Tail truncation is not detected by the hash chain alone.** Removing the last line (or last records) leaves a chain that still verifies. When a receipt is signed, it names a signed checkpoint for the chain head; verify the receipt with `--audit` and `--checkpoint` to compare the local log with that checkpoint. A receipt for an unsigned acceptance cannot detect tail deletion, and deleting a checkpoint removes that evidence (see [receipts.md](receipts.md)).
 - **A whole-file rewrite can rebuild a valid chain.** An attacker who can write the file can recompute every hash. The chain detects accidental edits and naive middle-line tampering, not a determined writer with the same file access. Signatures and an external head are future work.
 - **Legacy prefixes are weak.** Only the last legacy line is committed by the first new line.
 - **Run snapshots, journal snapshots and exception cards are not linked to the NDJSON chains.** They have a self hash but no `prevHash`.
 - **A crash can leave an open reservation.** The reserved line remains, reduces headroom, and is visible. `loom resume` replays the journal but does not auto-close a hold; a human can settle or release it deliberately.
-- **Signer identity is self-declared.** A receipt records `--by <name>` without authentication or a signature. Nothing here settles payment or proves who accepted.
+- **Signer identity is self-declared in the legacy line.** The signed receipt proves possession of a trusted key and binds `acceptedBy` to those bytes, but it does not prove a human identity. Nothing here settles payment. See [receipts.md](receipts.md).
 - **Most audit lines are not spec events.** The event envelope and most `cost-event` fields in `spec/` describe a future model; `writes.ndjson`, receipts and run snapshots are a local, additive runtime record. `cost-events.ndjson` is the exception: its payload is the spec `CostEvent` shape.
 
 ## Proposed CI secret scan (not added)

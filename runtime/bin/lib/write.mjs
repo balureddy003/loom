@@ -4,7 +4,7 @@
 // new files are claimed by temp file plus hard link and never overwrite; writes stay inside the factory's orders/, context/ and audit/
 // folders (a symbolic link in the way is refused); every write appends one line to audit/writes.ndjson (never a token or header).
 // Imports only fs, path, ajv, yaml and write-file-atomic: no network, no process spawning, no dynamic code.
-import { linkSync, lstatSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { linkSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, unlinkSync, writeFileSync } from "node:fs";
 import writeFileAtomic from "write-file-atomic";
 import { join, relative, resolve } from "node:path";
 import { appendAuditRecord } from "./audit-log.mjs";
@@ -14,6 +14,7 @@ import { parse as parseYaml, parseDocument } from "yaml";
 import { SPEC_DIR } from "./paths.mjs";
 import { renderTemplateFile, TemplateError } from "./template.mjs";
 import { createOrder, editLedger, FACTORY_ID, showOrder, TEMPLATES_DIR, withFactoryLock, WorkspaceError } from "./workspace.mjs";
+import { auditState, buildReceiptStatement, createCheckpoint, dirtyOutside, emitReceipt, ensureReceiptDirs, isGitRepo, loadPrivateKey, ReceiptError, repoRoot } from "./receipt.mjs";
 
 const PACK_SCHEMA = join(SPEC_DIR, "schemas", "context-pack.schema.json");
 const ORDER_ID = /^ord_[0-9a-z]{6,}$/;
@@ -298,12 +299,27 @@ function syncOrderStatus(fdir, file, status) {
  * Write a receipt line to audit/receipts.ndjson for an order that is accepted: who accepted it, when, its cost (estimate) and the evidence
  * the engine had (the latest run record's outcome and gate results). The signer is whatever the caller says; there is no authentication.
  */
-/** Throws unless a receipt could be written for this factory. Called BEFORE an order moves to accepted (a terminal state), so a broken audit folder refuses the acceptance instead of leaving an accepted order with no receipt. */
-export function assertReceiptWritable({ root, factoryId }) {
-  prepareAudit(factoryFolder(root, factoryId), "receipts.ndjson");
+/** Throws unless a receipt could be written for this factory. Called BEFORE an order moves to accepted (a terminal state), so a broken audit folder or key refuses the acceptance instead of leaving an accepted order with no receipt. */
+export function assertReceiptWritable({ root, factoryId, receiptKey }) {
+  const fdir = factoryFolder(root, factoryId);
+  prepareAudit(fdir, "receipts.ndjson");
+  ensureReceiptDirs(fdir, { checkpoints: Boolean(receiptKey) });
+  if (receiptKey) {
+    try {
+      loadPrivateKey(receiptKey, { repoRoot: root });
+      if (!isGitRepo(root)) throw new ReceiptError("a signed receipt needs a git worktree", "git");
+      const top = repoRoot(root);
+      const realFdir = realpathSync(fdir);
+      const allowed = [relative(top, join(realFdir, "orders")), relative(top, join(realFdir, "audit"))];
+      const dirty = dirtyOutside(top, allowed);
+      if (dirty.length) throw new ReceiptError(`working tree has uncommitted code: ${dirty.slice(0, 5).join(", ")}`, "dirty");
+    } catch (e) {
+      throw new WorkspaceError([e.message], "receipt-not-writable");
+    }
+  }
 }
 
-export function recordAcceptance({ root, factoryId, id, by, now }) {
+export function recordAcceptance({ root, factoryId, id, by, now, receiptKey = null, model = null }) {
   const fdir = factoryFolder(root, factoryId);
   const problems = [];
   const idp = orderIdProblem(id);
@@ -312,8 +328,10 @@ export function recordAcceptance({ root, factoryId, id, by, now }) {
   if (problems.length) throw new WorkspaceError(problems);
   const o = showOrder({ root, factoryId, id });
   if (o.state !== "accepted") throw new WorkspaceError([`${id} is ${o.state}, not accepted; no receipt written`], "bad-state");
+  const key = receiptKey ? loadPrivateKey(receiptKey, { repoRoot: root }) : null;
   const audit = prepareAudit(fdir, "receipts.ndjson");
   let run = null;
+  let fullRun = null;
   const runsDir = join(fdir, "audit", "runs");
   if (lstatOrNull(runsDir)?.isDirectory()) {
     const latest = readdirSync(runsDir).filter((f) => f.startsWith(`${id}-`) && f.endsWith(".json")).sort().pop();
@@ -321,12 +339,32 @@ export function recordAcceptance({ root, factoryId, id, by, now }) {
       try {
         const r = JSON.parse(readFileSync(join(runsDir, latest), "utf8"));
         run = { file: `audit/runs/${latest}`, outcome: r.outcome, gates: (r.gates ?? []).map((g) => ({ gate: g.gate, status: g.status })), totalCostUnits: r.totalCostUnits };
+        fullRun = { ...run, runId: latest.replace(/\.json$/, ""), startedAt: r.startedAt, finishedAt: r.finishedAt, iteration: r.iteration, attempt: r.attempt, gates: r.gates ?? [] };
       } catch { run = { file: `audit/runs/${latest}`, outcome: "unreadable" }; }
     }
   }
   const line = { at: stamp(now), orderId: id, title: o.title, outcome: o.outcome, acceptanceGates: o.acceptanceGates, acceptedBy: who, note: "signer is self-declared; there is no authentication", costUnits: o.costUnits, estimated: o.estimated, ceiling: o.costCeiling?.amount ?? null, latestRun: run };
   const receipt = appendAuditRecord(audit.path, line);
-  return { receipt, path: audit.path };
+  const warnings = [];
+  let signed = false;
+  let receiptFile = null;
+  let statementFile = null;
+  let receiptId = null;
+  try {
+    const auditNow = auditState(readFileSync(join(fdir, "audit", "writes.ndjson"), "utf8"));
+    const orderDoc = parseYaml(readFileSync(join(fdir, "orders", o.file), "utf8"));
+    let checkpoint = null;
+    if (key) checkpoint = createCheckpoint({ fdir, head: auditNow.head, length: auditNow.length, at: line.at, keyPem: key.pem });
+    const built = buildReceiptStatement({ repo: root, fdir, file: o.file, orderDoc, orderId: id, costUnits: o.costUnits, ceiling: o.costCeiling?.amount ?? null, currency: o.costCeiling?.currency ?? "XXX", run: fullRun, acceptedBy: who, acceptedAt: line.at, issuedAt: line.at, audit: auditNow, checkpoint: checkpoint?.checkpoint ?? null, model, requireClean: Boolean(key) });
+    const emitted = emitReceipt({ fdir, statement: built.statement, keyPem: key?.pem ?? null, label: `${id}-${built.statement.predicate.run.id}` });
+    signed = emitted.signed;
+    receiptId = built.statement.predicate.receipt.id;
+    if (emitted.signed) receiptFile = emitted.path; else statementFile = emitted.path;
+    warnings.push(...emitted.warnings);
+  } catch (e) {
+    warnings.push(`signed receipt: ${e.message}`);
+  }
+  return { receipt, path: audit.path, warnings, signed, receiptFile, statementFile, receiptId, signedKeyid: key?.keyid ?? null };
 }
 
 // ---------------------------------------------------------------- move state
