@@ -42,19 +42,20 @@ The supply chain it models: Plan, Source, Commission, Assemble, Inspect, Package
 
 1. [docs/vision.md](docs/vision.md): mission, problem, positioning, principles, business model
 2. [docs/architecture.md](docs/architecture.md): object model, runtime, state machines, ADRs
-3. [docs/ux.md](docs/ux.md) and [docs/ux-wireframes.html](docs/ux-wireframes.html): screens, journeys, CLI, visual language
-4. [docs/roadmap.md](docs/roadmap.md) and [docs/backlog.md](docs/backlog.md): phases, milestones, 60 backlog items
-5. [docs/community-blueprint.html](docs/community-blueprint.html): the market research and persona map behind it
-6. [docs/reviews/synthesis.md](docs/reviews/synthesis.md): simulated reviews from five types of software company, with the changes they point to
-7. [docs/adopt-extend-differentiate.md](docs/adopt-extend-differentiate.md): what Loom adopts from open source, how it stays customizable, and what is uniquely its own
-8. [docs/experience/](docs/experience/README.md): five persona-level experience briefs and the visual-first design lifecycle (research, PRD, ARD), with templates in [docs/templates/](docs/templates/)
-9. [docs/onboarding.md](docs/onboarding.md): the eight onboarding gates, with a [visual page](docs/onboarding.html)
-10. [docs/founder-guide.md](docs/founder-guide.md): how a co-founder starts, day by day, from the readiness reviews
-11. [docs/company-os.md](docs/company-os.md): Loom as the company's own operating system: phases, founder control plane, autonomy levels and scorecard
-12. [docs/build-path.md](docs/build-path.md): the shortest path to a usable local interface, in five orders
-13. [docs/surfaces.md](docs/surfaces.md) and [docs/experience/factory-floor-twin.md](docs/experience/factory-floor-twin.md): web, mobile, MCP and API surfaces, and the factory-floor digital twin, with a [clickable prototype](docs/prototype/control-tower.html)
-14. [docs/templates-framework.md](docs/templates-framework.md): Loom as a template-based framework end to end, from factory to interface
-15. [docs/reconciliation.md](docs/reconciliation.md): open conflicts between the above and decisions waiting on a human
+3. [docs/software-continuity-architecture.md](docs/software-continuity-architecture.md): proposed asset lifecycle, continuity record, cold-start handover and implementation sequence
+4. [docs/ux.md](docs/ux.md) and [docs/ux-wireframes.html](docs/ux-wireframes.html): screens, journeys, CLI, visual language
+5. [docs/roadmap.md](docs/roadmap.md) and [docs/backlog.md](docs/backlog.md): phases, milestones, 60 backlog items
+6. [docs/community-blueprint.html](docs/community-blueprint.html): the market research and persona map behind it
+7. [docs/reviews/synthesis.md](docs/reviews/synthesis.md): simulated reviews from five types of software company, with the changes they point to
+8. [docs/adopt-extend-differentiate.md](docs/adopt-extend-differentiate.md): what Loom adopts from open source, how it stays customizable, and what is uniquely its own
+9. [docs/experience/](docs/experience/README.md): five persona-level experience briefs and the visual-first design lifecycle (research, PRD, ARD), with templates in [docs/templates/](docs/templates/)
+10. [docs/onboarding.md](docs/onboarding.md): the eight onboarding gates, with a [visual page](docs/onboarding.html)
+11. [docs/founder-guide.md](docs/founder-guide.md): how a co-founder starts, day by day, from the readiness reviews
+12. [docs/company-os.md](docs/company-os.md): Loom as the company's own operating system: phases, founder control plane, autonomy levels and scorecard
+13. [docs/build-path.md](docs/build-path.md): the shortest path to a usable local interface, in five orders
+14. [docs/surfaces.md](docs/surfaces.md) and [docs/experience/factory-floor-twin.md](docs/experience/factory-floor-twin.md): web, mobile, MCP and API surfaces, and the factory-floor digital twin, with a [clickable prototype](docs/prototype/control-tower.html)
+15. [docs/templates-framework.md](docs/templates-framework.md): Loom as a template-based framework end to end, from factory to interface
+16. [docs/reconciliation.md](docs/reconciliation.md): open conflicts between the above and decisions waiting on a human
 
 ## Repo map
 
