@@ -68,6 +68,12 @@ function validateBase(event) {
   if (problems.length) throw new CostEventError(problems);
 }
 
+/** Pure shape check for the deterministic eval. Returns problems instead of appending or throwing. */
+export function validateCostEvent(event) {
+  try { validateBase(event); return { ok: true, problems: [] }; }
+  catch (error) { return { ok: false, problems: error.problems ?? [error.message] }; }
+}
+
 /** Append one validated CostEvent through the item 4 chain (which also redacts sensitive fields). */
 export function appendCostEvent(root, factoryId, event) {
   validateBase(event);

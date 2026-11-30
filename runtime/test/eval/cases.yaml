@@ -1,0 +1,147 @@
+# Deterministic harness eval cases. Results are recorded decisions, not prose.
+# The baseline is runtime/test/eval/baseline.ndjson; update it only with an explicit, reviewed command.
+cases:
+  - id: cedar-allow-docs-write
+    kind: cedar
+    policy: factories/loom-core/policy/harness.yaml
+    action: fs.write
+    target: docs/guide.md
+
+  - id: cedar-deny-secret-read
+    kind: cedar
+    policy: factories/loom-core/policy/harness.yaml
+    action: fs.read
+    target: .env
+
+  - id: cedar-ask-spec-write
+    kind: cedar
+    policy: factories/loom-core/policy/harness.yaml
+    action: fs.write
+    target: spec/schemas/example.schema.json
+
+  - id: cedar-deny-force-push
+    kind: cedar
+    policy: factories/loom-core/policy/harness.yaml
+    action: git.push
+    target: --force
+
+  - id: cedar-ask-npm
+    kind: cedar
+    policy: factories/loom-core/policy/harness.yaml
+    action: shell.exec
+    target: npm test
+
+  - id: cedar-deny-network
+    kind: cedar
+    policy: factories/loom-core/policy/harness.yaml
+    action: net.request
+    target: https://example.com
+
+  - id: cedar-allow-git-status
+    kind: cedar
+    policy: factories/loom-core/policy/harness.yaml
+    action: shell.exec
+    target: git status
+
+  - id: gate-acceptance-test-bad
+    kind: gate
+    gate: acceptance-test
+    fixture: runtime/test/fixtures/gates/acceptance-test/bad
+
+  - id: gate-cost-note-bad
+    kind: gate
+    gate: cost-note
+    fixture: runtime/test/fixtures/gates/cost-note/bad
+
+  - id: gate-docs-lint-bad
+    kind: gate
+    gate: docs-lint
+    fixture: runtime/test/fixtures/gates/docs-lint/bad
+
+  - id: gate-frontmatter-bad
+    kind: gate
+    gate: frontmatter
+    fixture: runtime/test/fixtures/gates/frontmatter/bad
+
+  - id: gate-human-review-spec-bad
+    kind: gate
+    gate: human-review-spec
+    fixture: runtime/test/fixtures/gates/human-review-spec/bad
+
+  - id: gate-link-check-bad
+    kind: gate
+    gate: link-check
+    fixture: runtime/test/fixtures/gates/link-check/bad
+
+  - id: gate-wip-limit-bad
+    kind: gate
+    gate: wip-limit
+    fixture: runtime/test/fixtures/gates/wip-limit/bad
+
+  - id: gate-wip-limit-good
+    kind: gate
+    gate: wip-limit
+    fixture: runtime/test/fixtures/gates/wip-limit/good
+
+  - id: loop-accepted
+    kind: loop
+    phases: [plan, act, critique]
+    maxIterations: 2
+    script:
+      - {}
+      - { verdict: accept }
+
+  - id: loop-exhausted
+    kind: loop
+    phases: [plan, act]
+    maxIterations: 2
+    script:
+      - {}
+      - {}
+      - {}
+      - {}
+
+  - id: loop-failed
+    kind: loop
+    phases: [plan, act]
+    maxIterations: 2
+    script:
+      - {}
+      - { error: "seeded phase failure" }
+
+  - id: loop-stop
+    kind: loop
+    phases: [plan, act]
+    maxIterations: 2
+    script:
+      - { stop: "cost ceiling" }
+
+  - id: cost-reserved-valid
+    kind: cost-event
+    event:
+      kind: CostEvent
+      specVersion: 0.1.0
+      id: evt_eval_reserved
+      ts: "2026-11-30T00:00:00.000Z"
+      factory: loom-core
+      order: ord_000026
+      category: inference
+      amount: 0.5
+      currency: XXX
+      status: reserved
+      source: estimated
+
+  - id: cost-negative-invalid
+    kind: cost-event
+    event:
+      kind: CostEvent
+      specVersion: 0.1.0
+      id: evt_eval_invalid
+      ts: "2026-11-30T00:00:00.000Z"
+      factory: loom-core
+      order: ord_000026
+      category: inference
+      amount: -0.1
+      currency: XXX
+      status: reserved
+      source: estimated

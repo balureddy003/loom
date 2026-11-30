@@ -31,6 +31,7 @@ ADRs live in docs/adr/ (create the folder with the first ADR). Add a row per dec
 | D-012 | 2026-11-29 | accepted | Pre-spend reservations, stop rules and exception cards; RFC-4 approved for implementation, including additive CostEvent fields and reuse of stopped as needs-human | docs/rfcs/RFC-4-pre-spend-budget.md |
 | D-013 | 2026-11-30 | proposed — awaiting RFC-5 approval | Deferred approvals use Claude Code native defer; a new Approval object binds one exact tool input with expiry, one-shot use and a different local decider. No code or spec change yet | docs/rfcs/RFC-5-deferred-approvals.md |
 | D-014 | 2026-11-30 | accepted | Gate proof lives in runtime-owned fixtures and verifier code; every gate rejects a seeded defect, manual gates are labelled simulated, and gate-owned paths join the protected snapshot. No policy edit | runtime/bin/lib/gate-hardening.mjs |
+| D-015 | 2026-11-30 | accepted | The harness eval is a deterministic YAML/NDJSON baseline runner; no LLM judge or promptfoo dependency, and the policy gate stays a proposal until a human approves it | runtime/bin/lib/eval-runner.mjs |
 
 ## Quality checklist (manual, used by /context-score)
 - [ ] every decision has id, date, status, link

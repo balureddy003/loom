@@ -59,6 +59,23 @@ The fixture-backed gates are `acceptance-test`, `cost-note`, `human-review-spec`
 
 `loom gates lint-diff --base <ref>` rejects a diff that removes a test assertion, adds a `skip`/`only` marker, updates a snapshot, deletes a test, or edits a protected gate file. It can also read `--diff-file <file>` for a saved diff. Exit codes: **0** no weakening finding, **1** finding, **2** bad usage or git error. The verdict is the command exit code; the runner does not read an agent-reported result.
 
+### Regression-test the harness (order ord_000026)
+
+`loom eval run` is a thin deterministic eval over `runtime/test/eval/cases.yaml`. It runs each case twice by default, compares the recorded decision with `runtime/test/eval/baseline.ndjson`, prints one NDJSON row per repeat and a summary, and exits 1 on any mismatch, naming each failing case.
+
+```bash
+npm run loom -- eval run
+npm run loom -- eval run --repeat 3
+npm run loom -- eval run --update-baseline   # explicit; review the baseline diff
+npm run loom -- eval run --policy /tmp/flipped-harness.yaml
+```
+
+The deterministic cases cover Cedar allow, deny and ask decisions; gate verdicts on the seeded fixtures; loop stop, accepted, exhausted and failed states; and CostEvent shape. They assert decisions, not prose. `--policy` overrides the policy for every Cedar case, which is how the test proves that one flipped decision fails the baseline and names `cedar-allow-docs-write`.
+
+Results are NDJSON and credential-shaped keys are redacted. The baseline is a committed file, not a protected one: an agent can edit it, so a human must review baseline changes in the PR. No LLM judge and no promptfoo dependency are used in this order; a fuzzy judge should stay advisory and behind a flag until calibrated.
+
+The proposed `eval` gate for `factories/loom-core/policy/gates.yaml` is drafted in `factories/loom-core/orders/026-plan.md` and is **not applied**; policy changes need human approval.
+
 ### Sandboxing
 
 `loom run ... --executor claude-code --sandbox` opts into Claude Code's built-in Bash sandbox using the harness policy's sandbox block. It refuses native Windows and a policy that cannot be sandboxed. The container profile in [`sandbox/README.md`](sandbox/README.md) runs the whole harness with the workspace mounted and no egress by default. Read [docs/sandboxing.md](../docs/sandboxing.md) for what each layer does and does not cover.
