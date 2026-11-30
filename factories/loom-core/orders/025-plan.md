@@ -134,7 +134,7 @@ Add ord_000025 as `in-progress`, then `in-inspection`; dependency ord_000018; lo
 
 ## Inspection record
 
-Date: 2026-11-30. Inspector: self-inspection against the acceptance gates; no separate human inspector for this order.
+Date: 2026-11-30. Inspector: self-inspection against the acceptance gates; no separate human inspector for this order. Merged in PR #52; accepted 2026-11-30.
 
 - **C1 pass.** `loom gates prove --ref HEAD` returned 0 with 11 gates. Each `PASS` line means the clean baseline or clean fixture passed and the seeded defect made the gate exit non-zero. An always-pass command was separately tested and fails the proof.
 - **C2 pass with a stated limit.** The runner reports `json (simulated)` for `acceptance-test`, `cost-note`, `human-review-spec` and `human-review-policy`; those fixtures test the local rule, not GitHub review or branch protection. `wip-limit` runs its real ledger checker in the clean checkout. `docs-lint` uses a fixture tree because the repository already has non-blocking docs-lint debt; the real `docs-lint` command still fails the current tree, which is why it is non-blocking.
