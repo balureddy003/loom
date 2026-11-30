@@ -32,7 +32,7 @@ ADRs live in docs/adr/ (create the folder with the first ADR). Add a row per dec
 | D-013 | 2026-11-30 | proposed — awaiting RFC-5 approval | Deferred approvals use Claude Code native defer; a new Approval object binds one exact tool input with expiry, one-shot use and a different local decider. No code or spec change yet | docs/rfcs/RFC-5-deferred-approvals.md |
 | D-014 | 2026-11-30 | accepted | Gate proof lives in runtime-owned fixtures and verifier code; every gate rejects a seeded defect, manual gates are labelled simulated, and gate-owned paths join the protected snapshot. No policy edit | runtime/bin/lib/gate-hardening.mjs |
 | D-015 | 2026-11-30 | accepted | The harness eval is a deterministic YAML/NDJSON baseline runner; no LLM judge or promptfoo dependency, and the policy gate stays a proposal until a human approves it | runtime/bin/lib/eval-runner.mjs |
-| D-016 | 2026-11-30 | proposed — awaiting RFC-6 approval | A signed receipt is an in-toto Statement v1 with a Loom predicate, a DSSE envelope signed by Ed25519, a repo public-key trust file, audit chain-head checkpoints and offline verification; legacy unsigned receipts stay valid. No spec change or implementation yet | docs/rfcs/RFC-6-signed-receipts.md |
+| D-016 | 2026-11-30 | accepted | A signed receipt is an in-toto Statement v1 with a Loom predicate, a DSSE envelope signed by Ed25519, a repo public-key trust file, audit chain-head checkpoints and offline verification; legacy unsigned receipts stay valid. No spec change or implementation yet | docs/rfcs/RFC-6-signed-receipts.md |
 
 ## Quality checklist (manual, used by /context-score)
 - [ ] every decision has id, date, status, link
