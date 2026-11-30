@@ -1,0 +1,8 @@
+# Conforms to the public-key trust file described in docs/receipts.md and RFC-6.
+# This file may contain PUBLIC keys only. Never put a private key, passphrase or token here.
+# An empty keys list is valid and verifies nothing: the maintainer adds the public key after
+# `loom receipt keygen` runs outside the repository and the private key is put in custody.
+kind: x-ReceiptTrust
+specVersion: 0.1.0
+factory: loom-core
+keys: []

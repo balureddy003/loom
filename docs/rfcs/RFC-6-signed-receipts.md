@@ -1,11 +1,11 @@
 # RFC-6: Signed receipts a third party can verify
 
-- **Status:** Draft for maintainer approval. No implementation.
+- **Status:** Accepted and implemented by ord_000028. The production trust file is an empty scaffold; no production key exists.
 - **Date:** 2026-11-30
-- **Order:** ord_000027 (RFC, item 10 step 1). A separate implementation order follows only after approval.
-- **Approval:** pending. This is not approval of the design and not approval to edit `spec/`.
+- **Order:** ord_000027 (RFC, item 10 step 1); implementation in ord_000028 (item 10 step 2).
+- **Approval:** maintainer approved all six step-2 decisions on 2026-11-30 (see `orders/027-plan.md`).
 - **Depends on:** item 4 (hash-chained audit log, PR #43); the existing acceptance receipt in `runtime/bin/lib/write.mjs`; RFC-5 for the draft-schema convention.
-- **Spec edit:** proposed new `Receipt` Statement and DSSE envelope schemas. **No `spec/` edit has been made.**
+- **Spec edit:** `spec/schemas/receipt.schema.json` and `spec/schemas/receipt-envelope.schema.json` are implemented, with examples and validation.
 
 ## 1. Problem
 

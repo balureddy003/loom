@@ -23,14 +23,19 @@ function whoAmI() {
 export function stateCmd(id, to, o, out = process.stdout, err = process.stderr) {
   return guard(() => {
     const target = resolveTarget(o);
-    if (to === "accepted") assertReceiptWritable(target); // accepted is final: refuse now if the receipt could not be written
+    const receiptKey = o.receiptKey ?? process.env.LOOM_RECEIPT_KEY ?? null;
+    if (to === "accepted") assertReceiptWritable({ ...target, receiptKey }); // accepted is final: refuse now if the receipt could not be written
     const r = setOrderState({ ...target, id, to, via: "cli", override: o.overrideReason ? { reason: o.overrideReason } : undefined });
     out.write(`${r.id}: ${r.from} -> ${r.state}${r.overridden ? " (override recorded)" : ""}\n`);
     for (const w of r.warnings) out.write(`warning: ${w}\n`);
     if (to === "accepted") {
       let receipt;
       try {
-        ({ receipt } = recordAcceptance({ ...target, id, by: o.by ?? whoAmI() }));
+        const recorded = recordAcceptance({ ...target, id, by: o.by ?? whoAmI(), receiptKey, model: o.model ?? process.env.LOOM_MODEL ?? null });
+        receipt = recorded.receipt;
+        for (const w of recorded.warnings) out.write(`warning: ${w}\n`);
+        if (recorded.signed) out.write(`signed receipt: ${recorded.receiptFile} (key ${recorded.signedKeyid})\n`);
+        else if (recorded.statementFile) out.write(`unsigned statement: ${recorded.statementFile}\n`);
       } catch (e) {
         // The check above makes this rare, but accepted cannot be undone: say plainly what state things are in.
         err.write(`loom: ${id} is now accepted but its receipt could NOT be written (${e.message}). Fix the audit folder and write the receipt by hand; do not rely on this order's audit trail until then.\n`);

@@ -14,6 +14,7 @@ import { harnessCheckCmd, resumeCmd, runCmd, stateCmd } from "./lib/engine-cli.m
 import { gateLintCmd, gateProveCmd } from "./lib/gate-hardening-cli.mjs";
 import { evalRunCmd } from "./lib/eval-cli.mjs";
 import { mcpCmd } from "./lib/mcp-cli.mjs";
+import { receiptKeygenCmd, receiptListCmd, receiptShowCmd, receiptSignCmd, receiptVerifyCmd } from "./lib/receipt-cli.mjs";
 import { DIST_SERVER, PKG_DIR, SPEC_DIR, TEMPLATES_DIR } from "./lib/paths.mjs";
 import { instantiate, TemplateError, validateTemplate } from "./lib/template.mjs";
 
@@ -54,6 +55,9 @@ Examples:
   loom harness check <action> <target> [--policy <file>]   exit 0 allow, 1 deny, 3 ask (Cedar)
   loom mcp [--root <dir>] [--factory <id>]   serve orders and cost to an MCP client over stdio (read-only)
   loom state ord_000001 ready           move an order (WIP and cost rules apply)
+  loom receipt keygen --out ~/.loom/keys/receipt.pem
+  loom receipt sign <statement> --key <key> --out <envelope>
+  loom receipt verify <envelope> --trust factories/loom-core/trust/receipt-keys.yaml
   loom audit verify factories/loom-core  check every audit hash chain under a factory
   loom gates prove                     prove every gate rejects its seeded defect in a clean checkout
   loom gates lint-diff --base origin/main   reject removed assertions, new skips and snapshot updates
@@ -135,7 +139,13 @@ const ord = program.command("order");
 common(ord.command("new")).option("--title <t>").option("--outcome <o>").option("--gate <g>", "acceptance gate (repeatable)", collect, []).option("--ceiling <n>").option("--price <n>").option("--currency <c>").option("--depends-on <id>", "repeatable", collect, []).option("--catalog-item <i>").option("--loop <l>").option("--sla <hours>", "maximum cycle time in hours").option("--warranty <days>", "warranty length in days").option("--remedy <r>", "rework, refund or credit (default rework when --warranty is set)").option("--context <pack[@version]>", "context pack the order may use (repeatable; version defaults to the pack's own)", collect, []).action((o) => exit(orderNewCmd(o)));
 common(ord.command("list")).option("--json").action((o) => exit(orderListCmd(o)));
 common(ord.command("show")).argument("<id>").option("--json").action((id, o) => exit(orderShowCmd(id, o)));
-common(program.command("state")).argument("<id>").argument("<to>").option("--override-reason <text>").option("--by <name>", "who accepts (recorded in the receipt; self-declared)").action((id, to, o) => exit(stateCmd(id, to, o)));
+common(program.command("state")).argument("<id>").argument("<to>").option("--override-reason <text>").option("--by <name>", "who accepts (recorded in the receipt; self-declared)").option("--receipt-key <file>", "Ed25519 private key outside the repo; signs the receipt").option("--model <name>", "model recorded in the receipt tooling block").action((id, to, o) => exit(stateCmd(id, to, o)));
+const receipt = program.command("receipt");
+receipt.command("keygen").requiredOption("--out <file>").option("--repo <dir>", "repository root the key must stay outside of", process.cwd()).option("--owner <name>", "trust-entry owner", "maintainer").option("--json").action((o) => exit(receiptKeygenCmd(o)));
+receipt.command("sign").argument("<statement>").requiredOption("--key <file>").requiredOption("--out <file>").option("--json").action((statement, o) => exit(receiptSignCmd(statement, o)));
+receipt.command("verify").argument("<receipt>").requiredOption("--trust <file>").option("--repo <dir>", "repository root", process.cwd()).option("--audit <file>").option("--checkpoint <file>").option("--json").action((r, o) => exit(receiptVerifyCmd(r, o)));
+receipt.command("list").argument("[path]").option("--root <dir>", "workspace root when no path is given", "./.loom").option("--json").action((path, o) => exit(receiptListCmd(path, o)));
+receipt.command("show").argument("<path>").option("--json").action((path, o) => exit(receiptShowCmd(path, o)));
 program.command("audit").command("verify").argument("[path]").action((path) => exit(auditVerifyCmd(path)));
 const gates = program.command("gates");
 common(gates.command("prove")).option("--ref <ref>", "clean checkout ref", "HEAD").option("--held-out <dir>", "case directory outside the repo").option("--keep", "keep the clean checkout and print its path").action(async (o) => exit(await gateProveCmd(o)));
