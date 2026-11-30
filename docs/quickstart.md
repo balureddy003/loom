@@ -89,11 +89,11 @@ What happens: Loom runs plan, act, critique and improve phases, each as a separa
 - The plan and critique phases are read-only. Only act and improve can write files.
 - The agent cannot write its own policy, the order ledger, the audit trail or anything under `.git`.
 - Secrets (`.env*`) cannot be read, writes to `package.json`, `.github/` and `.claude/` need a human, and the network is off.
-- With the real executor, each phase is capped to what is left under the order's cost ceiling (a phase can still overshoot by about one turn; the stub does not cap).
+- Before each agent phase the engine reserves a per-phase estimate (2 units by default, override with `LOOM_ESTIMATE_UNITS_PER_PHASE`) against the order's ceiling. If the reservation would exceed it, the agent is not called and the run stops with `stopped-budget-reservation`. The Claude Code adapter also caps a phase to what is left, but a single response can still overshoot its estimate; the actual is settled and the order stops `over-ceiling` rather than pretending the ceiling held.
 
 Right after every act and improve phase the engine runs your check (`npm test`) itself, because the critic has no shell and cannot run tests. A failing check skips the critique and goes back to the next improve phase with its output. The critique sees the passing result and judges the code by reading it. The order is accepted only when the check passes and the critique accepts.
 
-Exit codes of `loom run`: `0` accepted (the check passed, or the critique accepted with no automated check), `1` failed, `3` stopped by design (needs a human, cost ceiling reached, or nothing actually checked the work).
+Exit codes of `loom run`: `0` accepted (the check passed, or the critique accepted with no automated check), `1` failed, `3` stopped by design (needs a human, cost ceiling reached, iteration limit, wall clock, no progress, or nothing actually checked the work). A designed stop writes an `x-ExceptionCard` next to the order with the rule, failing gate, attempt, cost, budget left and a suggested next action.
 
 If the run stops because the agent wanted something the harness would not allow, it says what and why. Do it yourself or change `policy/harness.yaml`, then `loom state <id> ready` and run again.
 

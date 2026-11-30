@@ -111,11 +111,13 @@ function claimNewFile(dir, name, text) {
 const rel = (root, p) => relative(resolve(root), p).split("\\").join("/");
 const stamp = (now) => (now ? now() : new Date()).toISOString();
 
-function finish({ root, audit, now, action, via = "local-api", ids, before, after, override, overrideIgnored, changes }) {
+function finish({ root, audit, now, action, via = "local-api", ids, before, after, override, overrideIgnored, changes, needsHuman, exceptionCard }) {
   const paths = [...changes, { path: audit.path, change: audit.existed ? "modified" : "created" }];
   const entry = { at: stamp(now), action, via, ids, paths: paths.map((p) => rel(root, p.path)), before: before ?? null, after: after ?? null };
   if (override) entry.override = override;
   if (overrideIgnored) entry.overrideIgnored = overrideIgnored;
+  if (needsHuman === true) entry.needsHuman = true;
+  if (typeof exceptionCard === "string") entry.exceptionCard = exceptionCard;
   appendAuditRecord(audit.path, entry);
   return paths;
 }
@@ -335,7 +337,7 @@ export function recordAcceptance({ root, factoryId, id, by, now }) {
  * the reason lands in the audit log and the ledger entry's history. draft to ready is a plain move.
  * Returns { id, from, state, overridden, warnings, paths }.
  */
-export function setOrderState({ root, factoryId, id, to, override, now, via }) {
+export function setOrderState({ root, factoryId, id, to, override, now, via, needsHuman, exceptionCard }) {
   const fdir = factoryFolder(root, factoryId);
   const problems = [];
   const idp = orderIdProblem(id);
@@ -395,6 +397,6 @@ export function setOrderState({ root, factoryId, id, to, override, now, via }) {
     }
     return { from, warnings, overrideLog, ignored, orderFile: orderFileChanged ? entry.file : null };
   });
-  const paths = finish({ root, audit, now, via, action: "set-state", ids: { orderId: id }, before: { state: out.from }, after: { state: to }, override: out.overrideLog ?? undefined, overrideIgnored: out.ignored ?? undefined, changes: [{ path: join(fdir, "orders", "ledger.yaml"), change: "modified" }, ...(out.orderFile ? [{ path: join(fdir, "orders", out.orderFile), change: "modified" }] : [])] });
+  const paths = finish({ root, audit, now, via, action: "set-state", ids: { orderId: id }, before: { state: out.from }, after: { state: to }, needsHuman: needsHuman === true ? true : undefined, exceptionCard: typeof exceptionCard === "string" ? exceptionCard : undefined, override: out.overrideLog ?? undefined, overrideIgnored: out.ignored ?? undefined, changes: [{ path: join(fdir, "orders", "ledger.yaml"), change: "modified" }, ...(out.orderFile ? [{ path: join(fdir, "orders", out.orderFile), change: "modified" }] : [])] });
   return { id, from: out.from, state: to, overridden: out.overrideLog !== null, overrideIgnored: out.ignored !== null, warnings: out.warnings, paths };
 }
