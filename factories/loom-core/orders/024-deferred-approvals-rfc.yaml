@@ -1,0 +1,28 @@
+# Conforms to spec/schemas/outcome-order.schema.json. Title, dependencies, loop and actuals are in orders/ledger.yaml.
+# Item 7 of the architecture-map roadmap, RFC-only. Item 0 confirmed a native Claude Code defer decision, so the custom pause-and-queue scope is dropped. New Approval spec object: draft only, no spec/ or runtime change before approval.
+kind: OutcomeOrder
+specVersion: 0.1.0
+id: ord_000024
+factory: loom-core
+catalogItem: write-adr
+mode: make-to-order
+outcome: "The maintainer can approve or reject a concrete RFC for headless approvals over Claude Code's native defer, with a draft Approval JSON Schema and explicit decisions on input binding, expiry, separation of duties, session persistence and resume. No runtime behaviour or spec schema changes before that approval."
+acceptanceTest:
+  gates:
+    - "docs/rfcs/RFC-5-deferred-approvals.md states the problem, goals, options with trade-offs, a recommended design, compatibility, threat analysis and the exact approval questions"
+    - "docs/rfcs/approval.schema.draft.json is a JSON Schema 2020-12 draft for the Approval object with id, order, tool, action, target, exact-input hash, requested time, expiry, decision and decider; it is explicitly outside spec/"
+    - "The RFC maps every item 7 acceptance condition to a planned test, including clean stop on ask, exactly one resumed call, changed input not covered and expired approval refused"
+    - "The RFC records that item 0 found a native defer decision and that the output shape and session resume still need a live probe before implementation"
+    - "The diff touches only the RFC, the draft schema, this order, its plan, the ledger and the decisions index; nothing under spec/, factories/loom-core/policy/, .github/, CODEOWNERS or .claude/settings.json changes"
+    - "npm test, npm run validate, the markdown-link check and git diff --check pass; implementation stays blocked until the maintainer approves RFC-5"
+  buyerSignoff: true
+price: { amount: 3, currency: XXX }
+costCeiling: { amount: 3, currency: XXX }
+sla: { maxCycleHours: 48 }
+warranty: { days: 14, remedy: rework }
+billOfContext:
+  - { pack: product-context, version: 0.1.0 }
+  - { pack: engineering-conventions, version: 0.1.0 }
+  - { pack: definition-of-done, version: 0.1.0 }
+  - { pack: glossary, version: 0.1.0 }
+status: inspecting

@@ -1,0 +1,213 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loom.dev/schemas/draft/approval.schema.json",
+  "title": "Approval (draft)",
+  "description": "DRAFT for maintainer approval; not loaded by spec/. One human decision bound to one exact tool call. The hash of the canonical tool input is the binding: a changed input needs a new approval.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "specVersion",
+    "id",
+    "order",
+    "factory",
+    "runId",
+    "sessionId",
+    "tool",
+    "action",
+    "target",
+    "inputHash",
+    "requestedAt",
+    "expiresAt",
+    "requestedBy",
+    "decision",
+    "decider",
+    "hash"
+  ],
+  "properties": {
+    "kind": {
+      "const": "Approval"
+    },
+    "specVersion": {
+      "type": "string",
+      "minLength": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^apr_[A-Za-z0-9_-]{8,64}$",
+      "description": "Unique approval id, e.g. apr_<uuid>. Never reused."
+    },
+    "order": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "factory": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "runId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "sessionId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Claude Code session to resume. Recorded by the adapter."
+    },
+    "phase": {
+      "type": "string",
+      "enum": [
+        "plan",
+        "act",
+        "critique",
+        "improve",
+        "gates"
+      ]
+    },
+    "iteration": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "tool": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "description": "Claude Code tool name, e.g. Write or Bash."
+    },
+    "action": {
+      "type": "string",
+      "enum": [
+        "fs.read",
+        "fs.write",
+        "shell.exec",
+        "net.request",
+        "tool.call",
+        "git.push",
+        "secret.use",
+        "spend"
+      ],
+      "description": "Normalized harness action."
+    },
+    "target": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2048,
+      "description": "Normalized harness target. Display and additional binding; not a path capability."
+    },
+    "inputHash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$",
+      "description": "SHA-256 of canonical JSON of the exact tool_input. 64 lowercase hex characters."
+    },
+    "inputPreview": {
+      "type": "string",
+      "maxLength": 4096,
+      "description": "Optional redacted, bounded rendering of the input for the human. Never a raw secret; never a substitute for inputHash."
+    },
+    "requestedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "expiresAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Must be later than requestedAt; the writer enforces this because JSON Schema cannot compare timestamps."
+    },
+    "requestedBy": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "The run principal, not the agent model. Used for the separation-of-duties check."
+    },
+    "decision": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "approved",
+        "denied"
+      ]
+    },
+    "decider": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "decidedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "reason": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$",
+      "description": "SHA-256 of this object without hash. Tamper-evident, not a signature."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "decision": {
+            "const": "pending"
+          }
+        },
+        "required": [
+          "decision"
+        ]
+      },
+      "then": {
+        "properties": {
+          "decider": {
+            "type": "null"
+          }
+        },
+        "not": {
+          "required": [
+            "decidedAt"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "decision": {
+            "enum": [
+              "approved",
+              "denied"
+            ]
+          }
+        },
+        "required": [
+          "decision"
+        ]
+      },
+      "then": {
+        "properties": {
+          "decider": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "decidedAt"
+        ]
+      }
+    }
+  ]
+}
