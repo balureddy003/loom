@@ -42,7 +42,8 @@ The supply chain it models: Plan, Source, Commission, Assemble, Inspect, Package
 
 1. [docs/vision.md](docs/vision.md): mission, problem, positioning, principles, business model
 2. [docs/architecture.md](docs/architecture.md): object model, runtime, state machines, ADRs
-3. [docs/ux.md](docs/ux.md) and [docs/ux-wireframes.html](docs/ux-wireframes.html): screens, journeys, CLI, visual language
+15. [docs/software-continuity-architecture.md](docs/software-continuity-architecture.md): proposed asset lifecycle, continuity record, cold-start handover and implementation sequence
+4. [docs/ux.md](docs/ux.md) and [docs/ux-wireframes.html](docs/ux-wireframes.html): screens, journeys, CLI, visual language
 4. [docs/roadmap.md](docs/roadmap.md) and [docs/backlog.md](docs/backlog.md): phases, milestones, 60 backlog items
 5. [docs/community-blueprint.html](docs/community-blueprint.html): the market research and persona map behind it
 6. [docs/reviews/synthesis.md](docs/reviews/synthesis.md): simulated reviews from five types of software company, with the changes they point to
