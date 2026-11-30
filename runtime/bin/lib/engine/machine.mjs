@@ -48,10 +48,11 @@ export function loopMachine({ phases, maxIterations, runPhase }) {
   });
 }
 
-export async function runLoop(opts) {
+export async function runLoop({ onSnapshot, ...opts }) {
   const actor = createActor(loopMachine(opts));
+  if (onSnapshot) actor.subscribe(() => onSnapshot(actor.getPersistedSnapshot()));
   actor.start();
   await toPromise(actor);
   const snap = actor.getSnapshot();
-  return { final: String(snap.value), ...snap.context };
+  return { final: String(snap.value), ...snap.context, snapshot: actor.getPersistedSnapshot() };
 }

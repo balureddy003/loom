@@ -4,6 +4,8 @@ import { join, resolve } from "node:path";
 import { createHooks } from "hookable";
 import { parse as parseYaml } from "yaml";
 import { showOrder, WorkspaceError } from "../workspace.mjs";
+import { digestValue } from "../audit-log.mjs";
+import { fileJournalStore, sealSnapshot } from "../journal.mjs";
 import { DEFAULT_PROTECTED_PATHS, diffProtected, protectedPathList, protectedRootFor, snapshotProtected } from "../protected-snapshot.mjs";
 import { runLoop } from "./machine.mjs";
 import { DEFAULT_PLUGINS } from "./plugins.mjs";
@@ -56,18 +58,46 @@ function readPacks(root, factoryId, names = []) {
   return { read, missing };
 }
 
+/** Run a ready order from the start. */
+export async function runOrder(input) {
+  return runOrderInternal(input, null);
+}
+
+/** Resume an in-progress order from its journal. A final snapshot or no snapshot is refused; a pending intent is surfaced by the engine. */
+export async function resumeOrder(input) {
+  if (typeof input.executor !== "function") throw new WorkspaceError(["resumeOrder needs an executor"]);
+  const order = checkedOrder(input);
+  if (order.state !== "in-progress") {
+    throw new WorkspaceError([`${input.id} is ${order.state}; only an in-progress order with a journal can resume. Start a fresh run with: loom run ${input.id}`], "bad-state");
+  }
+  const journal = input.journal ?? fileJournalStore({ root: input.root, factoryId: input.factoryId, orderId: input.id });
+  const saved = journal.readSnapshot();
+  if (!saved) throw new WorkspaceError([`${input.id} has no journal snapshot; start a fresh run with: loom run ${input.id}`], "no-journal");
+  if (saved.order !== input.id || saved.factory !== input.factoryId) {
+    throw new WorkspaceError([`the journal snapshot belongs to ${saved.order} in ${saved.factory}, not ${input.id} in ${input.factoryId}`], "bad-journal");
+  }
+  const value = String(saved.state?.value ?? "");
+  if (["accepted", "exhausted", "stopped", "failed"].includes(value)) {
+    throw new WorkspaceError([`${input.id} already reached the final machine state "${value}"; inspect the order instead of resuming`], "finished");
+  }
+  return runOrderInternal({ ...input, journal }, { saved });
+}
+
 /**
  * executor({ phase, iteration, order, packs }) -> { summary, costUnits?, costSource?, verdict? }
  * gateRunner({ gate, order }) -> { status: "pass"|"fail"|"manual", evidence }
  * plugins: array of (hooks, ctx) => void; default is cost + state + needs-human + exception card + run record. Pass your own list to add or replace.
+ * journal: JournalStore; default is the local file journal. Pass a store in tests or a durable backend.
  */
-export async function runOrder({ root, factoryId, id, executor, gateRunner, plugins = DEFAULT_PLUGINS, now = () => new Date(), protectedPaths = DEFAULT_PROTECTED_PATHS, protectedRoot }) {
+async function runOrderInternal({ root, factoryId, id, executor, gateRunner, plugins = DEFAULT_PLUGINS, now = () => new Date(), protectedPaths = DEFAULT_PROTECTED_PATHS, protectedRoot, journal: providedJournal }, resume = null) {
   if (typeof executor !== "function") throw new WorkspaceError(["runOrder needs an executor"]);
   const order = checkedOrder({ root, factoryId, id });
-  assertRunnable(order);
+  if (!resume) assertRunnable(order);
+  const journal = providedJournal ?? fileJournalStore({ root, factoryId, orderId: id });
+  const saved = resume?.saved ?? null;
   const watchRoot = protectedRoot ?? protectedRootFor(root);
   const watchPaths = protectedPathList(protectedPaths);
-  const protectedBefore = snapshotProtected(watchRoot, watchPaths);
+  const protectedBefore = Array.isArray(saved?.protectedBefore) ? new Map(saved.protectedBefore) : snapshotProtected(watchRoot, watchPaths);
   const loop = loadLoop(root, factoryId, order.loop);
   const hooks = createHooks();
   for (const p of plugins) p(hooks, { root, factoryId, id, now });
@@ -87,20 +117,50 @@ export async function runOrder({ root, factoryId, id, executor, gateRunner, plug
     phases.splice(at >= 0 ? at : phases.length, 0, { name: "gates", actor: "engine" });
   }
 
-  const run = { orderId: id, factoryId, loop: loop.id, executor: executor.label ?? "custom", startedAt: now().toISOString(), estimated: true, gateNames, protectedFiles: { root: watchRoot, checked: watchPaths.length, changed: [] } };
-  await hooks.callHook("run:before", run);
+  const startedAt = saved?.startedAt ?? now().toISOString();
+  const runId = saved?.runId ?? `${id}-${startedAt}`;
+  const run = { orderId: id, factoryId, loop: loop.id, executor: saved?.executor ?? executor.label ?? "custom", startedAt, estimated: true, gateNames, protectedFiles: { root: watchRoot, checked: watchPaths.length, changed: [] } };
+  if (!resume) await hooks.callHook("run:before", run); // a resumed order is already in-progress; moving it there again is refused by the transition table
   const hasCritique = phases.some((p) => p.name === "critique");
   let gatesFailed = false; // the latest gates phase failed
   let lastFailureSignature = null; // no-progress compares one gates failure with the next
   const maxWallMinutes = Number(loop.budget?.maxWallMinutes ?? 0);
   const wallExceeded = () => Number.isFinite(maxWallMinutes) && maxWallMinutes > 0 && now().getTime() - new Date(run.startedAt).getTime() > maxWallMinutes * 60000;
   const normalizeEvidence = (v) => String(v ?? "").replace(/\s+/g, " ").trim();
+  const failureSignature = (gates) => gates.filter((g) => g.status === "fail").map((g) => `${g.gate}:${normalizeEvidence(g.evidence)}`).sort().join("\n");
+  const historyOf = (steps) => steps.map((x) => ({ iteration: x.iteration, phase: x.phase, summary: x.summary, detail: x.detail, verdict: x.verdict, gates: x.gates }));
   const result = await runLoop({
     phases,
     maxIterations: loop.budget?.maxIterations ?? 3,
+    onSnapshot: (state) => journal.writeSnapshot(sealSnapshot({ kind: "x-LoopSnapshot", specVersion: "0.1.0", order: id, factory: factoryId, runId, loop: loop.id, executor: run.executor, startedAt, protectedBefore: [...protectedBefore.entries()], updatedAt: now().toISOString(), state })),
     runPhase: async ({ phase, iteration, steps }) => {
       const packs = readPacks(root, factoryId, phase.contextPacks);
-      const event = { phase, iteration, packs, stop: null, skipAgent: phase.name === "critique" && gatesFailed };
+      const history = historyOf(steps);
+      // The digest deliberately excludes history: audit redaction rewrites raw detail, so a history-dependent key would not match after a crash and would flag every step after the first redacted one.
+      const inputDigest = digestValue({ order: id, iteration, step: phase.name, phase, packs });
+      const idempotencyKey = digestValue({ order: id, iteration, step: phase.name, inputDigest });
+      const position = { order: id, iteration, step: phase.name };
+      const restoreGates = (step) => {
+        if (step?.phase !== "gates") return;
+        gatesFailed = (step.gates ?? []).some((g) => g.status === "fail");
+        lastFailureSignature = gatesFailed ? failureSignature(step.gates) : null;
+      };
+      if (resume) {
+        const done = journal.resultFor(idempotencyKey);
+        if (done?.resultStep) {
+          restoreGates(done.resultStep);
+          return { verdict: done.verdict, stop: done.stop ?? null, step: done.resultStep };
+        }
+        const pending = journal.pendingFor(position);
+        const seen = journal.recordFor(position);
+        if (pending || seen) {
+          // The unsafe crash window: intent written, agent may have run, result missing. Never guess and re-run.
+          const why = pending ? "an earlier agent call has no recorded result" : "the journal has a result for this step with a different input digest";
+          const detail = pending ? `The journal intent ${pending.idempotencyKey} at ${pending.at} has no result. The agent may have run and its output was lost. Inspect the order, then move it to ready to start a new run if a retry is safe.` : `The recorded input differs from the current input (${seen.idempotencyKey} vs ${idempotencyKey}). Inspect the change before retrying.`;
+          return { stop: "resume-unsafe", step: { iteration, phase: phase.name, actor: phase.actor, summary: `skipped: ${why}`, detail, costUnits: 0, verdict: undefined, gates: undefined, packs, policy: [] } };
+        }
+      }
+      const event = { phase, iteration, packs, stop: null, skipAgent: phase.name === "critique" && gatesFailed, run };
       if (wallExceeded()) event.stop = "wall-clock"; // check BEFORE phase:before so the cost plugin cannot reserve a call we will not make
       await hooks.callHook("phase:before", event);
       let gates;
@@ -114,7 +174,7 @@ export async function runOrder({ root, factoryId, id, executor, gateRunner, plug
         const failed = gates.filter((g) => g.status === "fail");
         gatesFailed = failed.length > 0;
         if (failed.length) {
-          const signature = failed.map((g) => `${g.gate}:${normalizeEvidence(g.evidence)}`).sort().join("\n");
+          const signature = failureSignature(gates);
           if (lastFailureSignature !== null && signature === lastFailureSignature) event.stop = "no-progress";
           else lastFailureSignature = signature;
         }
@@ -122,7 +182,9 @@ export async function runOrder({ root, factoryId, id, executor, gateRunner, plug
       } else if (phase.name === "critique" && gatesFailed) {
         event.result = { summary: "skipped: the automated checks failed, fix them first", costUnits: 0, verdict: "reject" };
       } else {
-        event.result = await executor({ phase, iteration, order: checkedOrder({ root, factoryId, id }), packs, history: steps.map((x) => ({ iteration: x.iteration, phase: x.phase, summary: x.summary, detail: x.detail, verdict: x.verdict, gates: x.gates })) });
+        // Intent immediately before the invocation, after phase:before (a budget refusal never leaves a false intent).
+        journal.append({ kind: "x-StepIntent", order: id, factory: factoryId, runId, iteration, step: phase.name, inputDigest, idempotencyKey, at: now().toISOString() });
+        event.result = await executor({ phase, iteration, order: checkedOrder({ root, factoryId, id }), packs, history });
       }
       event.policy = [...(event.result.blocked ?? [])];
       await hooks.callHook("phase:after", event);
@@ -132,11 +194,10 @@ export async function runOrder({ root, factoryId, id, executor, gateRunner, plug
       if (!event.stop && wallExceeded()) event.stop = "wall-clock"; // a long call can also cross the limit
       // Who decides: the critique (when the loop has one; only if the latest gates did not fail), else the gates themselves.
       const decides = hasCritique ? phase.name === "critique" : phase.name === "gates";
-      return {
-        verdict: decides && !(phase.name === "critique" && gatesFailed) ? event.result.verdict : undefined,
-        stop: event.stop,
-        step: { iteration, phase: phase.name, actor: phase.actor, summary: event.result.summary, detail: String(event.result.detail ?? event.result.summary ?? "").slice(0, 4000), costUnits: Number(event.result.costUnits ?? 0), verdict: event.result.verdict, gates, packs, policy: event.policy },
-      };
+      const verdict = decides && !(phase.name === "critique" && gatesFailed) ? event.result.verdict : undefined;
+      const step = { iteration, phase: phase.name, actor: phase.actor, summary: event.result.summary, detail: String(event.result.detail ?? event.result.summary ?? "").slice(0, 4000), costUnits: Number(event.result.costUnits ?? 0), verdict: event.result.verdict, gates, packs, policy: event.policy };
+      journal.append({ kind: "x-StepResult", order: id, factory: factoryId, runId, iteration, step: phase.name, inputDigest, idempotencyKey, at: now().toISOString(), result: event.result, stop: event.stop, verdict, resultStep: step });
+      return { verdict, stop: event.stop, step };
     },
   });
   const failedGates = [...result.steps].reverse().find((x) => x.gates)?.gates?.filter((g) => g.status === "fail") ?? [];

@@ -32,6 +32,7 @@ export function createCostPlugin({ estimateUnits } = {}) {
 
     hooks.hook("run:before", (r) => { run = r; });
     hooks.hook("phase:before", (event) => {
+      if (!run && event.run) run = event.run; // a resumed run skips run:before (the order is already in-progress)
       if (event.stop || event.skipAgent || event.phase.name === "gates") return;
       const order = showOrder({ root, factoryId, id });
       const ceiling = typeof order.costCeiling?.amount === "number" ? order.costCeiling.amount : null;
@@ -96,6 +97,7 @@ const NEXT_ACTION = {
   "iteration-limit": "Review the remaining failures and improve the executor or the gate before rerunning.",
   "needs-human": "Decide the blocked action or change the harness policy, then move the order to ready.",
   "policy-deny": "Change the harness policy or do the blocked action yourself, then move the order to ready.",
+  "resume-unsafe": "A previous agent call has no recorded result. Inspect the workspace and the journal, then decide whether a full rerun is safe; do not resume blindly.",
   stop: "Read the run record, fix the cause, then move the order to ready.",
 };
 

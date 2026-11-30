@@ -27,7 +27,7 @@ economics:
   ceilingRule: "An order's own costCeiling overrides the catalog ceiling and the default. A loop budget (maxCostUsd) caps one loop run; an order may use several runs. Stop-the-line fires on the order ceiling."
   tracking:
     now: "Runtime reserves an estimate before each agent phase, writes reserved/settled CostEvent records to audit/cost-events.ndjson, and updates ledger actuals once; PRs still carry a cost note and mark estimates"
-    later: "Provider-invoice ingestion and resume after an open hold (item 6)"
+    later: "Provider-invoice ingestion; automatic reconciliation of an open hold left by a crash remains manual"
   stopTheLine:
     - { trigger: "order actual cost exceeds 1.0x ceiling", action: "pause; post cost note; maintainer decides continue, re-scope or cancel" }
     - { trigger: "two consecutive rejected inspections on one order", action: "stop; escalate to design-review" }
