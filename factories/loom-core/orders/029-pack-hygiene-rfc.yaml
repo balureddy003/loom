@@ -1,0 +1,29 @@
+# Conforms to spec/schemas/outcome-order.schema.json. Title, dependencies, loop and actuals are in orders/ledger.yaml.
+# Item 11 step 1 of the architecture-map roadmap: RFC and draft schemas only. No spec/ edit and no runtime code until the maintainer approves RFC-7.
+kind: OutcomeOrder
+specVersion: 0.1.0
+id: ord_000029
+factory: loom-core
+catalogItem: write-adr
+mode: make-to-order
+outcome: "The maintainer can approve or reject a concrete RFC for Context Pack hygiene: owner and provenance fields, review and expiry dates, a short deterministic pack index, a stale-pack check, a diff lint, a structurally bounded contradiction check, and an ablation report over the item 9 golden set, with draft schemas and explicit decisions on migration, enforcement and PR-only writes. No spec/ edit or runtime code before that approval."
+acceptanceTest:
+  gates:
+    - "docs/rfcs/RFC-7-context-pack-hygiene.md states the problem, goals, non-goals, options with trade-offs, the recommended design, compatibility and migration, threat analysis and the exact approval questions"
+    - "docs/rfcs/context-pack.schema.draft.json is a JSON Schema 2020-12 draft extending the existing ContextPack with optional reviewBy, expiresAt and provenance (source order, run id and evidence); it stays outside spec/ and does not change existing required fields"
+    - "docs/rfcs/context-index.schema.draft.json defines a short deterministic ContextIndex that lists pack ids, paths, versions and summaries, with pack bodies kept by reference"
+    - "The RFC maps every item 11 step 2 acceptance condition to a planned test, including a stale pack failing, an inert pack line being reported, and a pack change arriving only as a diff in a PR"
+    - "The RFC bounds the contradiction check to deterministic structural conflicts and says plainly that semantic contradiction detection and automatic pack rewriting are out of scope"
+    - "The diff touches only the RFC, the two draft schemas, this order, its plan, the ledger and a proposed decisions-index row; nothing under spec/, factories/loom-core/policy/, .github/, CODEOWNERS or .claude/settings.json changes; the only context edit is the one proposed decisions-index row"
+    - "npm test, npm run validate, the markdown-link check and git diff --check pass; implementation stays blocked until the maintainer approves RFC-7, the spec change and the policy change for PR-only pack writes"
+  buyerSignoff: true
+price: { amount: 3, currency: XXX }
+costCeiling: { amount: 3, currency: XXX }
+sla: { maxCycleHours: 48 }
+warranty: { days: 14, remedy: rework }
+billOfContext:
+  - { pack: product-context, version: 0.1.0 }
+  - { pack: engineering-conventions, version: 0.1.0 }
+  - { pack: definition-of-done, version: 0.1.0 }
+  - { pack: glossary, version: 0.1.0 }
+status: accepted

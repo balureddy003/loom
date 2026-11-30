@@ -33,6 +33,7 @@ ADRs live in docs/adr/ (create the folder with the first ADR). Add a row per dec
 | D-014 | 2026-11-30 | accepted | Gate proof lives in runtime-owned fixtures and verifier code; every gate rejects a seeded defect, manual gates are labelled simulated, and gate-owned paths join the protected snapshot. No policy edit | runtime/bin/lib/gate-hardening.mjs |
 | D-015 | 2026-11-30 | accepted | The harness eval is a deterministic YAML/NDJSON baseline runner; no LLM judge or promptfoo dependency, and the policy gate stays a proposal until a human approves it | runtime/bin/lib/eval-runner.mjs |
 | D-016 | 2026-11-30 | accepted | A signed receipt is an in-toto Statement v1 with a Loom predicate, a DSSE envelope signed by Ed25519, a repo public-key trust file, audit chain-head checkpoints and offline verification; legacy unsigned receipts stay valid. Implemented by ord_000028; the production trust file is an empty scaffold and no production key exists yet. | docs/rfcs/RFC-6-signed-receipts.md |
+| D-017 | 2026-11-30 | proposed — awaiting RFC-7 approval | Context Packs gain optional reviewBy, expiresAt and provenance, a short ContextIndex, a stale-pack check, a structural contradiction check, a pack diff lint and an advisory line-ablation report; semantic contradiction detection and automatic rewriting stay out. No spec or policy change yet | docs/rfcs/RFC-7-context-pack-hygiene.md |
 
 ## Quality checklist (manual, used by /context-score)
 - [ ] every decision has id, date, status, link
