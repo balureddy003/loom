@@ -88,7 +88,7 @@ Inspected 2026-11-30 by the implementing agent (self-inspection). RFC-7 is a pro
 | C4 acceptance map | pass | Section 8 maps stale failure, derived fallback, inert/effect ablation, `UNMEASURED`, PR-only changes, index determinism, existing-pack compatibility, no dependency and full checks to planned tests. |
 | C5 bounded contradiction check | pass | Section 5.3 limits it to duplicate ids, version mismatches and incompatible source sensitivity; semantic conflicts are `not-checked`; no automatic deletion, rewriting or model call. |
 | C6 diff and checks | pass | Diff is RFC, two draft schemas, order, plan, ledger and one proposed decisions-index row. `npm test` 3/3; schema examples 11 schemas, 26 valid, 24 invalid; instances 42 checked, 5 skipped, 0 failures; relative links 0 broken; `git diff --check` clean. |
-| C7 approval | pending | Questions 1–3 and 5–7 need maintainer approval before step 2; question 6 may become its own policy order. |
+| C7 approval | pending | Questions 1–5 and 7 need maintainer approval before step 2; question 6 may become its own policy order and is needed before the release gate is claimed. |
 
 ### What is not verified
 
