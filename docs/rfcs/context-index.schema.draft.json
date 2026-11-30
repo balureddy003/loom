@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loom.dev/schemas/draft/context-index.schema.json",
+  "title": "Loom Context Index (draft)",
+  "description": "DRAFT for maintainer approval; not loaded by spec/. A short deterministic list of Context Packs. Bodies stay in their Markdown files and are read by reference.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "specVersion",
+    "factory",
+    "packs"
+  ],
+  "properties": {
+    "kind": {
+      "const": "ContextIndex"
+    },
+    "specVersion": {
+      "type": "string"
+    },
+    "factory": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{1,62}$"
+    },
+    "packs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "path",
+          "version",
+          "summary"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{1,62}$"
+          },
+          "path": {
+            "type": "string",
+            "pattern": "^context/[a-z][a-z0-9-]{1,62}\\.md$"
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d+\\.\\d+$"
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "reviewBy": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "kind": "ContextIndex",
+      "specVersion": "0.1.0",
+      "factory": "loom-core",
+      "packs": [
+        {
+          "id": "product-context",
+          "path": "context/product-context.md",
+          "version": "0.1.0",
+          "summary": "What Loom is, who it serves and which docs are canonical."
+        },
+        {
+          "id": "engineering-conventions",
+          "path": "context/engineering-conventions.md",
+          "version": "0.1.0",
+          "summary": "Coding, schema and review rules."
+        }
+      ]
+    }
+  ]
+}
