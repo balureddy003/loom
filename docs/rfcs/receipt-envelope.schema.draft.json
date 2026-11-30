@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loom.dev/schemas/draft/receipt-envelope.schema.json",
+  "title": "Loom signed receipt DSSE envelope (draft)",
+  "description": "DRAFT for maintainer approval; not loaded by spec/. The DSSE envelope container for a Loom receipt. JSON Schema validates the container, not the signature or trust.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "payloadType",
+    "payload",
+    "signatures"
+  ],
+  "properties": {
+    "payloadType": {
+      "const": "application/vnd.in-toto+json"
+    },
+    "payload": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9+/_-]+={0,2}$",
+      "description": "Base64 or base64url of the exact JCS Statement bytes. Verify before parsing."
+    },
+    "signatures": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "keyid",
+          "sig"
+        ],
+        "properties": {
+          "keyid": {
+            "type": "string",
+            "pattern": "^sha256:[a-f0-9]{64}$"
+          },
+          "sig": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9+/_-]+={0,2}$"
+          }
+        }
+      }
+    }
+  }
+}

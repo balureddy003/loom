@@ -1,0 +1,29 @@
+# Conforms to spec/schemas/outcome-order.schema.json. Title, dependencies, loop and actuals are in orders/ledger.yaml.
+# Item 10 step 1 of the architecture-map roadmap: RFC and draft schemas only. No spec/ edit, no runtime code, no signed receipt emitted until the maintainer approves RFC-6.
+kind: OutcomeOrder
+specVersion: 0.1.0
+id: ord_000027
+factory: loom-core
+catalogItem: write-adr
+mode: make-to-order
+outcome: "The maintainer can approve or reject a concrete RFC for a third-party-verifiable receipt: an in-toto Statement v1 with a Loom receipt predicate, a DSSE envelope signed with Ed25519, a repo trust file, audit chain-head checkpoints and offline verification, with draft schemas and explicit decisions on field names, digest procedures, key trust and compatibility. No spec/ edit or receipt implementation before that approval."
+acceptanceTest:
+  gates:
+    - "docs/rfcs/RFC-6-signed-receipts.md states the problem, goals, non-goals, options with trade-offs, the recommended design, compatibility, threat analysis and the exact approval questions"
+    - "docs/rfcs/receipt.schema.draft.json is a JSON Schema 2020-12 draft for an in-toto Statement v1 whose predicateType is a versioned Loom receipt type; it names subject digests, order and acceptance-test digests, gate output digests, an estimated cost and ceiling, model/tool/harness versions, a policy-set digest, run id and times, and the accepting human"
+    - "docs/rfcs/receipt-envelope.schema.draft.json is a JSON Schema 2020-12 draft for the DSSE envelope; both drafts are explicitly outside spec/ and are not loaded by spec/validate.mjs"
+    - "The RFC maps every item 10 step 2 acceptance condition to a planned test, including offline verification and byte-level changes to the artifact, a gate result and the cost"
+    - "The RFC claims the in-toto Statement layer and DSSE envelope shape only; it makes no SLSA-level claim, no in-toto attestation conformance claim beyond the Statement layer, and no Sigstore/keyless claim"
+    - "The diff touches only the RFC, the two draft schemas, this order, its plan, the ledger and the decisions index; nothing under spec/, factories/loom-core/policy/, .github/, CODEOWNERS or .claude/settings.json changes"
+    - "npm test, npm run validate, the markdown-link check and git diff --check pass; implementation stays blocked until the maintainer approves RFC-6 and the spec change"
+  buyerSignoff: true
+price: { amount: 3, currency: XXX }
+costCeiling: { amount: 3, currency: XXX }
+sla: { maxCycleHours: 48 }
+warranty: { days: 14, remedy: rework }
+billOfContext:
+  - { pack: product-context, version: 0.1.0 }
+  - { pack: engineering-conventions, version: 0.1.0 }
+  - { pack: definition-of-done, version: 0.1.0 }
+  - { pack: glossary, version: 0.1.0 }
+status: inspecting
