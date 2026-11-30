@@ -44,7 +44,7 @@ The proof runner is the authority. It never reads a gate's self-reported result,
 | docs-lint | in-repo H1/empty-heading/TODO checker | two H1 headings |
 | acceptance-test | fixture input: gate list and evidence | missing evidence |
 | cost-note | fixture input: PR cost section | missing cost section |
-| wip-limit | ledger + operations WIP checker | over-limit ledger |
+| wip-limit | ledger + operations WIP checker in the clean checkout | over-limit ledger |
 | human-review-spec | fixture input: review record | unapproved review |
 | human-review-policy | fixture input: review record | unapproved review |
 
@@ -137,7 +137,7 @@ Add ord_000025 as `in-progress`, then `in-inspection`; dependency ord_000018; lo
 Date: 2026-11-30. Inspector: self-inspection against the acceptance gates; no separate human inspector for this order.
 
 - **C1 pass.** `loom gates prove --ref HEAD` returned 0 with 11 gates. Each `PASS` line means the clean baseline or clean fixture passed and the seeded defect made the gate exit non-zero. An always-pass command was separately tested and fails the proof.
-- **C2 pass with a stated limit.** The runner reports `json (simulated)` for `acceptance-test`, `cost-note`, `wip-limit`, `human-review-spec` and `human-review-policy`. Those fixtures test the local rule, not GitHub review or branch protection. `docs-lint` uses a fixture tree because the repository already has non-blocking docs-lint debt; the real `docs-lint` command still fails the current tree, which is why it is non-blocking.
+- **C2 pass with a stated limit.** The runner reports `json (simulated)` for `acceptance-test`, `cost-note`, `human-review-spec` and `human-review-policy`; those fixtures test the local rule, not GitHub review or branch protection. `wip-limit` runs its real ledger checker in the clean checkout. `docs-lint` uses a fixture tree because the repository already has non-blocking docs-lint debt; the real `docs-lint` command still fails the current tree, which is why it is non-blocking.
 - **C3 pass.** `GATE_PROTECTED_PATHS` contains the policy file, the verifier, the CLI, the engine gate runner, the fixture tree and the gate test. A real `runOrder` test edits `runtime/bin/lib/gate-hardening.mjs` during `act` and gets `protected-files-changed` with that path named.
 - **C4 pass.** `loom gates lint-diff --diff-file` returned 1 for a removed `expect` and an added `it.skip`; the unit test also covers snapshot updates (`vitest -u`), deleted tests and protected gate edits. The verdict is the exit code.
 - **C5 pass with a stated limit.** `--held-out <dir>` runs cases outside the repo and the tests cover it. The repo cannot hide a committed case from an agent that can read the repo; a local run prints `held-out: none configured`. Real held-out cases must come from CI or another access-controlled location.

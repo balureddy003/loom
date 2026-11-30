@@ -53,7 +53,7 @@ npm run loom -- gates prove --held-out /path/to/ci-only-cases
 npm run loom -- gates prove --keep                 # print the clean checkout path, do not delete it
 ```
 
-The fixture-backed gates are `acceptance-test`, `cost-note`, `wip-limit`, `human-review-spec` and `human-review-policy`; they are **simulated** where the production mechanism is a person, a PR body or GitHub branch protection. Their fixtures prove the local rule the runtime can check; GitHub review and branch protection remain authoritative. `docs-lint` is checked against a fixture tree because the repository already has non-blocking docs-lint debt. The output labels fixture-backed gates instead of implying that a local JSON file can approve a PR.
+The fixture-backed gates are `acceptance-test`, `cost-note`, `human-review-spec` and `human-review-policy`; they are **simulated** where the production mechanism is a person, a PR body or GitHub branch protection. `wip-limit` runs the real ledger checker in the clean checkout. Their fixtures prove the local rule the runtime can check; GitHub review and branch protection remain authoritative. `docs-lint` is checked against a fixture tree because the repository already has non-blocking docs-lint debt. The output labels fixture-backed gates instead of implying that a local JSON file can approve a PR.
 
 `--held-out <dir>` takes the same layout as `runtime/test/fixtures/gates/` (`<gate>/bad`, and `good` for fixture-backed gates) from outside the repository. A CI job can point it at a checkout or artifact the acting agent cannot read. A public repository cannot hide a committed case from an agent that can read the repository, so a local run says `held-out: none configured` rather than pretending it ran one.
 

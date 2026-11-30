@@ -137,7 +137,7 @@ export const GATE_CHECKS = {
   "docs-lint": { kind: "tree", check: checkDocsLint },
   "acceptance-test": { kind: "json", check: checkAcceptance },
   "cost-note": { kind: "json", check: checkCostNote },
-  "wip-limit": { kind: "tree", check: checkWipLimit },
+  "wip-limit": { kind: "check", check: checkWipLimit },
   "human-review-spec": { kind: "json", check: checkReview },
   "human-review-policy": { kind: "json", check: checkReview },
 };
@@ -258,23 +258,22 @@ async function removeCheckout(root, state) {
 /** Prove every gate rejects a seeded defect in a clean checkout. */
 export async function proveGates({ root = process.cwd(), factoryId = "loom-core", ref = "HEAD", heldOut = null, keep = false, fixtureRoot = null, checks = GATE_CHECKS } = {}) {
   const project = resolve(root);
-  const gates = loadGateDefinitions({ root: project, factoryId });
-  const fixtures = fixtureRoot ? resolve(fixtureRoot) : join(project, FIXTURE_ROOT);
   const results = [];
   const failures = [];
-  const missing = gates.filter((gate) => !checks[gate.id]);
-  for (const gate of missing) failures.push(`${gate.id}: no verifier or fixture`);
-  const runnable = gates.filter((gate) => checks[gate.id]);
-  const needCheckout = runnable.some((gate) => ["command", "check"].includes(checks[gate.id].kind));
   let state = null;
   try {
-    if (needCheckout) state = await createCheckout(project, ref);
+    state = await createCheckout(project, ref);
+    // Definitions and fixtures come from the clean checkout, not the acting tree.
+    const gates = loadGateDefinitions({ root: state.checkout, factoryId });
+    const fixtures = fixtureRoot ? resolve(fixtureRoot) : join(state.checkout, FIXTURE_ROOT);
+    const missing = gates.filter((gate) => !checks[gate.id]);
+    for (const gate of missing) failures.push(`${gate.id}: no verifier or fixture`);
+    const runnable = gates.filter((gate) => checks[gate.id]);
     for (const gate of runnable) {
       const spec = checks[gate.id];
       const fixture = join(fixtures, gate.id);
       const result = { id: gate.id, kind: spec.kind, baseline: "not-run", bad: "not-run", heldOut: "none" };
       if (spec.kind === "command" || spec.kind === "check") {
-        if (!state) throw new Error(`gate ${gate.id} needs a clean checkout`);
         await resetCheckout(state.checkout, ref);
         linkModules(project, state.checkout);
         const baseline = await runCheck(spec, state.checkout, runEnvironment(gate, "baseline"));
