@@ -23,7 +23,7 @@ Out of scope: Sigstore/keyless, transparency logs, HSM/KMS, threshold signatures
 - Commit/tree digest: `sha256(utf8(JCS(manifest)))`, where the manifest is `git ls-tree -r -z --full-tree <tree>` entries `{mode,type,object,path}` sorted by UTF-8 path bytes.
 - Diff digest: `sha256(exact bytes)` of `git diff --binary --full-index --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ <base>..<head>`.
 - One subject. The subject name is `<repository>@<commit>` or `<repository>@<base>..<head>`. Repository credentials are stripped; a local repository uses a `file://` URL.
-- A signed receipt refuses uncommitted code: it binds a commit, not uncommitted edits. Acceptance necessarily changes the order file and audit records, so those two folders are allowed; every other modified or untracked path refuses signing. A keyless unsigned Statement binds the same commit but does not require a clean tree, because it makes no signature claim.
+- A signed receipt refuses uncommitted code: it binds a commit, not uncommitted edits. Acceptance necessarily changes the order file and audit records, so those two folders are allowed; every other modified or untracked path refuses signing. A keyless unsigned Statement binds the same commit but does not require a clean tree, because it makes no signature claim. When the workspace has no git HEAD (for example `loom init --no-git`), acceptance still succeeds and warns that the Statement could not be written.
 
 ### Statement and predicate
 

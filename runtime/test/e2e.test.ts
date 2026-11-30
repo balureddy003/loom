@@ -15,7 +15,7 @@ describe("MVP path end to end (fake claude, real everything else)", () => {
     const fake = join(dir, "claude");
     writeFileSync(fake, `#!/bin/sh\nif echo "$@" | grep -q "independent inspector"; then printf '%s' '{"result":"1. ok\\nVERDICT: ACCEPT","total_cost_usd":0.0935035}'; else printf '%s' '{"result":"done","total_cost_usd":0.1234567}'; fi\n`);
     chmodSync(fake, 0o755);
-    const env = { LOOM_CLAUDE_BIN: fake };
+    const env = { LOOM_CLAUDE_BIN: fake, GIT_AUTHOR_NAME: "Loom Test", GIT_AUTHOR_EMAIL: "loom-test@example.invalid", GIT_COMMITTER_NAME: "Loom Test", GIT_COMMITTER_EMAIL: "loom-test@example.invalid" };
 
     expect(run(env, "init", ".", "--id", "e2e", "--owner", "@founder", "--test-command", "node -e process.exit(0)").status).toBe(0);
     expect(existsSync(join(root, "factories/e2e/policy/harness.yaml"))).toBe(true);

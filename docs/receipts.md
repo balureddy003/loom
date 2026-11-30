@@ -28,7 +28,7 @@ Old `receipts.ndjson` lines keep their existing fields. Nothing rewrites them. `
 3. builds the Statement from the order, the latest run and the checked-out repository;
 4. signs the DSSE envelope and writes it under `audit/receipts/`.
 
-Without a key it writes an unsigned Statement and prints `warning: signed receipt: no key configured ...`. It never invents a signature. If signing fails after the order was accepted, the command says so and leaves the legacy line in place; fix the cause and run `loom receipt sign` on a Statement, or issue a new acceptance receipt by hand.
+Without a key it writes an unsigned Statement when the workspace has a git HEAD, and prints `warning: signed receipt: no key configured ...`. If the workspace has no git HEAD (for example `loom init --no-git`), acceptance still succeeds but warns that the Statement could not be written. It never invents a signature. If signing fails after the order was accepted, the command says so and leaves the legacy line in place; fix the cause and run `loom receipt sign` on a Statement, or issue a new acceptance receipt by hand.
 
 The signed artifact is the `HEAD` commit. Acceptance changes the order status and audit files, so the writer allows uncommitted changes only under `factories/<factory>/orders/` and `factories/<factory>/audit/`. Uncommitted code, docs or policy files refuse signing. The trust file must be committed before acceptance.
 
