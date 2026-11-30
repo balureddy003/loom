@@ -32,8 +32,25 @@
     "amount": { "type": "number", "minimum": 0 },
     "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
     "source": { "type": "string", "enum": ["metered", "estimated", "imported"], "default": "metered" },
+    "status": { "type": "string", "enum": ["reserved", "settled", "released"], "default": "settled", "description": "Lifecycle of the amount. Absent means settled for old events. Only settled amounts are spend; reserved amounts are held against the ceiling." },
+    "reservationId": { "type": "string", "minLength": 1, "description": "The id of the reserved event this settlement or release closes. Required for settled and released, forbidden for reserved." },
+    "phase": { "type": "string", "enum": ["plan", "act", "critique", "improve", "gates"], "description": "Loop phase that incurred or reserved the cost." },
     "outcomeAttribution": { "type": "string", "enum": ["productive", "rework", "waste"], "description": "Set at inspection; rework and waste feed first-pass yield and cost of poor quality." }
   },
+  "allOf": [
+    {
+      "if": { "properties": { "status": { "const": "reserved" } }, "required": ["status"] },
+      "then": { "properties": { "amount": { "exclusiveMinimum": 0 } }, "not": { "required": ["reservationId"] } }
+    },
+    {
+      "if": { "properties": { "status": { "const": "settled" } }, "required": ["status"] },
+      "then": { "required": ["reservationId"] }
+    },
+    {
+      "if": { "properties": { "status": { "const": "released" } }, "required": ["status"] },
+      "then": { "required": ["reservationId"], "properties": { "amount": { "const": 0 } } }
+    }
+  ],
   "examples": [
     {
       "kind": "CostEvent",

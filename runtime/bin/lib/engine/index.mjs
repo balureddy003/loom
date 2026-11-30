@@ -59,7 +59,7 @@ function readPacks(root, factoryId, names = []) {
 /**
  * executor({ phase, iteration, order, packs }) -> { summary, costUnits?, costSource?, verdict? }
  * gateRunner({ gate, order }) -> { status: "pass"|"fail"|"manual", evidence }
- * plugins: array of (hooks, ctx) => void; default is state + cost + run record. Pass your own list to add or replace.
+ * plugins: array of (hooks, ctx) => void; default is cost + state + needs-human + exception card + run record. Pass your own list to add or replace.
  */
 export async function runOrder({ root, factoryId, id, executor, gateRunner, plugins = DEFAULT_PLUGINS, now = () => new Date(), protectedPaths = DEFAULT_PROTECTED_PATHS, protectedRoot }) {
   if (typeof executor !== "function") throw new WorkspaceError(["runOrder needs an executor"]);
@@ -91,19 +91,33 @@ export async function runOrder({ root, factoryId, id, executor, gateRunner, plug
   await hooks.callHook("run:before", run);
   const hasCritique = phases.some((p) => p.name === "critique");
   let gatesFailed = false; // the latest gates phase failed
+  let lastFailureSignature = null; // no-progress compares one gates failure with the next
+  const maxWallMinutes = Number(loop.budget?.maxWallMinutes ?? 0);
+  const wallExceeded = () => Number.isFinite(maxWallMinutes) && maxWallMinutes > 0 && now().getTime() - new Date(run.startedAt).getTime() > maxWallMinutes * 60000;
+  const normalizeEvidence = (v) => String(v ?? "").replace(/\s+/g, " ").trim();
   const result = await runLoop({
     phases,
     maxIterations: loop.budget?.maxIterations ?? 3,
     runPhase: async ({ phase, iteration, steps }) => {
       const packs = readPacks(root, factoryId, phase.contextPacks);
-      const event = { phase, iteration, packs, stop: null };
+      const event = { phase, iteration, packs, stop: null, skipAgent: phase.name === "critique" && gatesFailed };
+      if (wallExceeded()) event.stop = "wall-clock"; // check BEFORE phase:before so the cost plugin cannot reserve a call we will not make
       await hooks.callHook("phase:before", event);
       let gates;
-      if (phase.name === "gates") {
+      if (event.stop) {
+        // A plugin (cost reservation, wall clock, policy) can stop the line before the agent is invoked. The phase is still recorded,
+        // at zero cost, so the run/exception card shows what was refused and where.
+        event.result = { summary: `skipped before the agent call: ${event.stop}`, detail: event.stop === "budget-reservation" ? "The next reservation would exceed the order ceiling; no agent was called." : `Stopped: ${event.stop}`, costUnits: 0 };
+      } else if (phase.name === "gates") {
         gates = [];
         for (const gate of gateNames) gates.push({ gate, ...(gateRunner ? await gateRunner({ gate, order }) : { status: "manual", evidence: "no gate runner configured; check by hand" }) });
         const failed = gates.filter((g) => g.status === "fail");
         gatesFailed = failed.length > 0;
+        if (failed.length) {
+          const signature = failed.map((g) => `${g.gate}:${normalizeEvidence(g.evidence)}`).sort().join("\n");
+          if (lastFailureSignature !== null && signature === lastFailureSignature) event.stop = "no-progress";
+          else lastFailureSignature = signature;
+        }
         event.result = { summary: failed.length ? `failed: ${failed.map((g) => g.gate).join(", ")}` : `passed: ${gates.map((g) => `${g.gate} (${g.status})`).join(", ")}`, detail: failed.map((g) => `Gate "${g.gate}" FAILED:\n${g.evidence}`).join("\n\n") || (gates.map((g) => `Gate "${g.gate}": ${g.status}. ${String(g.evidence ?? "").slice(0, 300)}`).join("\n")), costUnits: 0, verdict: failed.length ? "reject" : "accept" };
       } else if (phase.name === "critique" && gatesFailed) {
         event.result = { summary: "skipped: the automated checks failed, fix them first", costUnits: 0, verdict: "reject" };
@@ -112,7 +126,10 @@ export async function runOrder({ root, factoryId, id, executor, gateRunner, plug
       }
       event.policy = [...(event.result.blocked ?? [])];
       await hooks.callHook("phase:after", event);
+      // A plugin appended after needsHumanPlugin can still report an ask; the engine owns the rule so order of plugins cannot lose it.
+      if (!event.stop && (event.policy ?? []).some((p) => p.decision === "ask")) event.stop = "needs-human";
       if (event.result.failed && !event.stop) event.stop = "phase-failed"; // after the hooks, so the cost of a failed phase is recorded first
+      if (!event.stop && wallExceeded()) event.stop = "wall-clock"; // a long call can also cross the limit
       // Who decides: the critique (when the loop has one; only if the latest gates did not fail), else the gates themselves.
       const decides = hasCritique ? phase.name === "critique" : phase.name === "gates";
       return {
@@ -128,7 +145,9 @@ export async function runOrder({ root, factoryId, id, executor, gateRunner, plug
   // "gates-passed" only when at least one gate really ran and passed; gates with no command are "manual" and prove nothing.
   // With no passing gate and no critique phase nothing checked the work at all: "accepted-unverified".
   const accepted = lastGates.some((g) => g.status === "pass") ? "gates-passed" : hasCritique ? "critique-accepted" : "accepted-unverified";
-  run.outcome = result.final === "stopped" ? (result.stop === "phase-failed" ? "phase-failed" : result.stop === "over-ceiling" ? "stopped-over-ceiling" : `stopped-${result.stop}`) : ({ accepted, exhausted: "max-iterations", failed: "error" }[result.final] ?? result.final);
+  run.outcome = result.final === "stopped" ? (result.stop === "phase-failed" ? "phase-failed" : result.stop === "over-ceiling" ? "stopped-over-ceiling" : `stopped-${result.stop}`) : ({ accepted, exhausted: "stopped-iteration-limit", failed: "error" }[result.final] ?? result.final);
+  // phase-failed stays an error (exit 1), not a designed needs-human stop; everything else that stopped does.
+  run.needsHumanState = (result.final === "stopped" && result.stop !== "phase-failed") || result.final === "exhausted";
   run.needsHuman = result.steps.flatMap((st) => (st.policy ?? []).filter((p) => p.decision === "ask"));
   run.blocked = result.steps.flatMap((st) => (st.policy ?? []).filter((p) => p.decision === "deny"));
   run.steps = result.steps;

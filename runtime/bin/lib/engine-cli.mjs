@@ -57,11 +57,22 @@ function describe(f, order, out) {
     say(`OK  ${f.orderId}: the agent's critique accepted it after ${f.steps.length} steps, ${unit}. State: in-inspection.`);
     say(`    NO automated gate passed${f.manualGates?.length ? ` (${f.manualGates.join(", ")} have no command, so they are manual)` : ""}; add a command in policy/gates.yaml. These acceptance checks were NOT verified by the engine:`);
     for (const g of order?.acceptanceGates ?? []) say(`      - ${g}`);
-  } else if (f.outcome === "max-iterations") {
-    say(`FAIL ${f.orderId}: did not converge after ${Math.max(...f.steps.map((s) => s.iteration))} iterations, ${unit}. State: stopped.`);
+  } else if (f.outcome === "max-iterations" || f.outcome === "stopped-iteration-limit") {
+    say(`STOP ${f.orderId}: iteration limit reached after ${f.steps?.length ? Math.max(...f.steps.map((s) => s.iteration)) : 1} iterations, ${unit}. State: stopped.`);
     if (f.failedGates?.length) say(`     Still failing: ${f.failedGates.join(", ")}`);
     if (lastCritique) say(`     Last critique: ${lastCritique.summary.slice(0, 300)}`);
-    say(`     Fix the cause, then: loom state ${f.orderId} ready   and run again.`);
+    say(`     Review the failures, fix the cause, then: loom state ${f.orderId} ready   and run again.`);
+  } else if (f.outcome === "stopped-budget-reservation") {
+    const b = f.budget ?? {};
+    say(`STOP ${f.orderId}: the next agent call was refused before it ran. Estimate ${b.estimate ?? "?"} units, ceiling ${b.ceiling ?? "?"}, spent ${b.spent ?? "?"}, held ${b.held ?? "?"}, budget left ${b.left ?? "?"}. State: stopped, ${unit} recorded.`);
+    say(`     Raise the ceiling or reduce the estimate, then: loom state ${f.orderId} ready   and run again.`);
+  } else if (f.outcome === "stopped-no-progress") {
+    say(`STOP ${f.orderId}: the same failing assertion appeared twice, so the loop stopped before another agent call. State: stopped, ${unit} recorded.`);
+    if (f.failedGates?.length) say(`     Still failing: ${f.failedGates.join(", ")}`);
+    say(`     Fix the assertion or the code it checks, then: loom state ${f.orderId} ready   and run again.`);
+  } else if (f.outcome === "stopped-wall-clock") {
+    say(`STOP ${f.orderId}: the wall-clock limit was reached. State: stopped, ${unit} recorded.`);
+    say(`     Re-scope the order or raise budget.maxWallMinutes, then: loom state ${f.orderId} ready   and run again.`);
   } else if (f.outcome.startsWith("stopped-needs-human")) {
     say(`STOP ${f.orderId}: a human has to decide. The agent was blocked on ${f.needsHuman.length} action(s):`);
     for (const p of f.needsHuman) say(`     - ${line(0, p)}`);
@@ -81,6 +92,7 @@ function describe(f, order, out) {
     if (/missing script|no test specified|ENOENT|not found/i.test(String(g.evidence))) say(`     Hint: the gate's command does not work in this project. Edit its command in .loom/factories/<id>/policy/gates.yaml (for example "pytest -q"), or set it at init with: loom init --test-command "<command>"`);
   }
   say(`     Run record: ${f.recordPath}`);
+  if (f.exceptionCard) say(`     Exception card: factories/${f.factoryId}/${f.exceptionCard}`);
 }
 
 export async function runCmd(id, o, out = process.stdout, err = process.stderr) {

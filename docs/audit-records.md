@@ -4,15 +4,17 @@ This page describes the audit records Loom writes today and what `loom audit ver
 
 ## What is written
 
-Each factory keeps audit records under `factories/<id>/audit/`:
+Each factory keeps audit records under `factories/<id>/audit/`, plus designed-stop cards next to the orders:
 
 | File | Shape | Integrity field |
 |---|---|---|
 | `writes.ndjson` | one JSON object per line, one line per state-changing write | `prevHash` + `hash` per line |
 | `receipts.ndjson` | one JSON object per line when a buyer accepts an order | `prevHash` + `hash` per line |
+| `cost-events.ndjson` | one `CostEvent` per line: a hold, a settlement or a release | `prevHash` + `hash` per line |
 | `runs/<order>-<time>.json` | one JSON snapshot per run | a self `hash` (not a cross-file chain) |
+| `orders/<order>.exception-<time>-<suffix>.yaml` | one redacted `x-ExceptionCard` for a designed stop | a self `hash` |
 
-These are runtime-owned audit records. They are **not** `CostEvent` objects and do not implement the event envelope or the `cost-event` schema. No `spec/` change is needed for the fields below; the fields are additive, and an older line without them still parses.
+Most of these are runtime-owned audit records. They are **not** `CostEvent` objects and do not implement the event envelope or the `cost-event` schema. `cost-events.ndjson` is the exception: each line is a `CostEvent` payload from the spec plus the chain fields, so a reader can strip `prevHash` and `hash` and validate it against `spec/schemas/cost-event.schema.json`. No `spec/` change was needed for the other files; their fields are additive, and an older line without them still parses.
 
 ## The chain
 
@@ -30,6 +32,12 @@ The first chained line in a new file has `"prevHash": null`. Every later line se
 ### Legacy lines
 
 Files written before this change contain lines without `hash` or `prevHash`. They still load. `loom audit verify` reports them as legacy warnings and exits 0 if the rest of the file is sound. The first new line commits to the **last** legacy line by hashing it; earlier lines in a wholly legacy prefix are not individually committed. Once a chained line exists, an unchained line after it is an error.
+
+### Cost events and exception cards
+
+A `CostEvent` line moves through `status: reserved` (the estimate is held before an agent call), then `settled` (the actual, with the reservation id) or `released` (no spend). Only a settled amount is spend; a reserved amount reduces headroom until it is closed. The writer refuses a duplicate settlement or a settlement with no matching reservation, and it does not rewrite old lines without `status` (they count as settled). The chain covers cost events exactly as it covers writes and receipts, so `loom audit verify` checks them too.
+
+A designed stop (budget reservation, over ceiling, no progress, wall clock, iteration limit, needs-human or policy deny) writes an `x-ExceptionCard` YAML file next to the order. It carries the rule, failing gate, attempt, cost, budget left, the run record path, a digest of the failed evidence and a self `hash`; raw gate output and secrets are not copied into it. The card is not an Outcome Order and is not walked by `loom audit verify` today; a reader can still verify its self `hash` and the run record it names.
 
 ### Append safety
 
@@ -54,7 +62,7 @@ Run records are checked as self-hashed snapshots, not as a chain. A run snapshot
 
 ## Redaction
 
-Redaction happens **in process, before hashing and before writing**, for `writes.ndjson`, `receipts.ndjson` and run snapshots. The stored record therefore commits to the redacted bytes; raw tool arguments, tool output and matched secret strings are not in the file.
+Redaction happens **in process, before hashing and before writing**, for `writes.ndjson`, `receipts.ndjson`, `cost-events.ndjson`, run snapshots and exception cards. The stored record therefore commits to the redacted bytes; raw tool arguments, tool output and matched secret strings are not in the file.
 
 - Fields whose normalized name is `token`, `secret`, `password`, `passwd`, `credential`, `authorization`, `apiKey`, `privateKey`, `accessKey`, `clientSecret`, `signingKey`, or exactly `key` are replaced with `{ redacted: true, kind: "secret", sha256, ref }`.
 - Raw content fields such as `args`, `arguments`, `input`, `output`, `stdout`, `stderr`, `content` and `detail` are replaced with `{ redacted: true, kind: "tool-argument-or-output", sha256, ref }`, even when the value is a string. `ref` is `sha256:` plus the first 12 hex characters, for correlation without the value.
@@ -67,9 +75,10 @@ Redaction applies to new writes. Existing legacy records are not rewritten or re
 - **Tail truncation is not detected.** Removing the last line (or last records) leaves a chain that still verifies. A signed checkpoint that records the expected head, planned as item 10, is required to detect it.
 - **A whole-file rewrite can rebuild a valid chain.** An attacker who can write the file can recompute every hash. The chain detects accidental edits and naive middle-line tampering, not a determined writer with the same file access. Signatures and an external head are future work.
 - **Legacy prefixes are weak.** Only the last legacy line is committed by the first new line.
-- **Run snapshots are not linked to the NDJSON chains.** They have a self hash but no `prevHash`.
+- **Run snapshots and exception cards are not linked to the NDJSON chains.** They have a self hash but no `prevHash`.
+- **A crash can leave an open reservation.** The reserved line remains, reduces headroom, and is visible; item 6 owns automatic resume. A human can settle or release it deliberately.
 - **Signer identity is self-declared.** A receipt records `--by <name>` without authentication or a signature. Nothing here settles payment or proves who accepted.
-- **Audit lines are not spec events.** The event envelope and `cost-event` shape in `spec/` describe a future model; these files are a local, additive runtime record.
+- **Most audit lines are not spec events.** The event envelope and most `cost-event` fields in `spec/` describe a future model; `writes.ndjson`, receipts and run snapshots are a local, additive runtime record. `cost-events.ndjson` is the exception: its payload is the spec `CostEvent` shape.
 
 ## Proposed CI secret scan (not added)
 

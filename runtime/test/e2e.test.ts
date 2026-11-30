@@ -47,7 +47,7 @@ describe("MVP path end to end (fake claude, real everything else)", () => {
     expect(readFileSync(join(root, "factories/e2e/orders/000001-add-login.yaml"), "utf8")).toMatch(/status: accepted-by-buyer/);
     expect(run(env, "validate", root).status).toBe(0);
   });
-  it("a failing gate is reported as a failure: exit 1, the order is stopped, and the output says what failed", () => {
+  it("a failing gate that fails the same way twice stops by design: exit 3, the order is stopped, and the output says what failed", () => {
     const dir = mkdtempSync(join(tmpdir(), "e2e-"));
     const root = join(dir, ".loom");
     const run = (...a: string[]) => spawnSync(process.execPath, [bin, ...a], { encoding: "utf8", cwd: dir });
@@ -56,8 +56,8 @@ describe("MVP path end to end (fake claude, real everything else)", () => {
     run("order", "new", "--title", "T", "--outcome", "O", "--gate", "g", "--ceiling", "50", "--price", "60");
     run("state", "ord_000001", "ready");
     const r = run("run", "ord_000001", "--executor", "stub", "--accept-on", "1");
-    expect(r.status).toBe(1);
-    expect(r.stdout).toContain("FAIL ord_000001: did not converge");
+    expect(r.status).toBe(3);
+    expect(r.stdout).toContain("STOP ord_000001: the same failing assertion appeared twice");
     expect(r.stdout).toContain("Still failing: tests");
     expect(JSON.parse(run("order", "show", "ord_000001", "--json").stdout).state).toBe("stopped");
     const again = run("run", "ord_000001", "--executor", "stub");

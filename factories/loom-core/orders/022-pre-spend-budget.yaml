@@ -1,0 +1,29 @@
+# Conforms to spec/schemas/outcome-order.schema.json. Title, dependencies, loop and actuals are in orders/ledger.yaml.
+# Item 5 of the architecture-map roadmap. Implements RFC-4, approved 2026-11-29. One order, one PR; the additive CostEvent schema change is part of this order.
+kind: OutcomeOrder
+specVersion: 0.1.0
+id: ord_000022
+factory: loom-core
+catalogItem: implement-runtime-feature
+mode: make-to-order
+outcome: "A run reserves an estimated cost before every agent call, refuses to call the agent when the reservation would exceed the order ceiling, reconciles the hold with actual usage, stops on the iteration, wall-clock and repeated-failure rules, and leaves a redacted exception card next to the order. Reservation and reconciliation are both CostEvents; existing cost and exit behaviour is preserved except the approved iteration-limit exit change."
+acceptanceTest:
+  gates:
+    - "CostEvent accepts reserved, settled and released events with phase and reservationId; schema tests reject a settled event without reservationId, a released event with a non-zero amount, and a reserved event with a reservationId"
+    - "An executor is not called when the next reservation would exceed the ceiling; the run stops with stopped-budget-reservation, writes an exception card, and changes no ledger actual"
+    - "A normal phase writes one reserved and one settled CostEvent with a matching reservationId, updates the ledger actuals once, and only the settled amount counts as spent"
+    - "A gate that fails with the same assertion twice stops the run before another agent call and writes a no-progress card; wall-clock and iteration-limit stops are recorded outcomes with cards and exit 3"
+    - "Exception cards sit next to the order, contain rule, failing gate, attempt, cost, budget left and suggested next action, carry a self-hash, and contain no seeded secret"
+    - "Existing cost, state, run-record and CLI tests pass, except the approved max-iterations -> stopped-iteration-limit exit 3 change; root tests, runtime tests, typecheck, lint, schema validation and links pass"
+    - "The spec diff is limited to cost-event.schema.json and its fixtures/examples; no policy, .github, CODEOWNERS or .claude/settings.json change"
+  buyerSignoff: true
+price: { amount: 12, currency: XXX }
+costCeiling: { amount: 10, currency: XXX }
+sla: { maxCycleHours: 240 }
+warranty: { days: 14, remedy: rework }
+billOfContext:
+  - { pack: product-context, version: 0.1.0 }
+  - { pack: engineering-conventions, version: 0.1.0 }
+  - { pack: definition-of-done, version: 0.1.0 }
+  - { pack: glossary, version: 0.1.0 }
+status: inspecting

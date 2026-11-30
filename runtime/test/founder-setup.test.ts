@@ -97,16 +97,19 @@ describe("loom order new records SLA, warranty and bill of context", () => {
 });
 
 describe("loom run exit codes", () => {
-  it("an order that is already over its ceiling stops with 3 (by design), the same as one that crosses it mid-run", () => {
+  it("an order whose next reservation exceeds its ceiling stops with 3 before the agent runs", () => {
     const dir = mkdtempSync(join(tmpdir(), "fs-"));
     expect(loom(dir, "init", ".", "--id", "fs", "--no-git").status).toBe(0);
     expect(loom(dir, "order", "new", "--title", "t", "--outcome", "o", "--gate", "g", "--ceiling", "1", "--price", "5").status).toBe(0);
     expect(loom(dir, "state", "ord_000001", "ready").status).toBe(0);
-    expect(loom(dir, "run", "ord_000001", "--executor", "stub", "--accept-on", "99").status).toBe(3); // crosses the ceiling mid-run
+    const first = loom(dir, "run", "ord_000001", "--executor", "stub", "--accept-on", "99");
+    expect(first.status).toBe(3); // the default estimate (2) is already over the 1-unit ceiling
+    expect(first.stdout).toContain("next agent call was refused");
+    expect(first.stdout).toContain("ceiling 1");
     expect(loom(dir, "state", "ord_000001", "ready", "--override-reason", "re-run for the exit code test").status).toBe(0);
     const again = loom(dir, "run", "ord_000001", "--executor", "stub", "--accept-on", "99");
-    expect(again.status).toBe(3); // was 1: over its ceiling before the run starts
-    expect(again.stderr).toContain("ceiling");
+    expect(again.status).toBe(3);
+    expect(again.stdout).toContain("ceiling");
   });
   it("accepting is refused up front when the receipt could not be written (accepted is final, so no accepted order without a receipt)", () => {
     const dir = mkdtempSync(join(tmpdir(), "fs-"));
@@ -206,14 +209,17 @@ describe("loom run exit codes", () => {
     expect(again.stderr).toContain("Create a new order");
     expect(again.stdout).not.toContain("running");
   });
-  it("a run that stops on the ceiling while the check kept failing says so in the headline", () => {
+  it("a run that refuses the next reservation says what it did and what is left", () => {
     const dir = mkdtempSync(join(tmpdir(), "fs-"));
     expect(loom(dir, "init", ".", "--id", "fs", "--no-git").status).toBe(0);
     expect(loom(dir, "order", "new", "--title", "t", "--outcome", "o", "--gate", "g", "--ceiling", "1", "--price", "5").status).toBe(0);
     expect(loom(dir, "state", "ord_000001", "ready").status).toBe(0);
     const r = loom(dir, "run", "ord_000001", "--executor", "stub", "--accept-on", "1");
-    expect(r.stdout).toContain("The automated check kept failing (tests)");
-    expect(r.stdout).toContain('Gate "tests" failed');
+    expect(r.status).toBe(3);
+    expect(r.stdout).toContain("next agent call was refused before it ran");
+    expect(r.stdout).toContain("Estimate 2 units");
+    expect(r.stdout).toContain("budget left 1");
+    expect(r.stdout).toContain("Exception card: factories/fs/orders/");
     expect(loom(dir, "order", "show", "ord_000001").stdout).toContain("ceiling: 1 units");
   });
 });

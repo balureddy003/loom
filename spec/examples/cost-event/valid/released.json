@@ -1,0 +1,19 @@
+{
+  "kind": "CostEvent",
+  "specVersion": "0.1.0",
+  "ts": "2026-11-29T12:00:00Z",
+  "factory": "loom-core",
+  "order": "ord_000022",
+  "station": "build",
+  "loop": "build-feature",
+  "iteration": 1,
+  "agent": "stub",
+  "category": "inference",
+  "currency": "XXX",
+  "source": "estimated",
+  "phase": "act",
+  "id": "01JRELEASE0000000000000000",
+  "amount": 0,
+  "status": "released",
+  "reservationId": "01JRESERVE0000000000000000"
+}
