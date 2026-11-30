@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { assertRunnable, commandExecutor, commandGateRunner, plugins, runOrder, stubExecutor } from "./engine/index.mjs";
+import { assertRunnable, commandExecutor, commandGateRunner, plugins, resumeOrder, runOrder, stubExecutor } from "./engine/index.mjs";
 import { assertSandboxSupported, loadSandboxSettings } from "./claude-sandbox.mjs";
 import { check, HarnessError, loadHarness, protectedPaths } from "./harness.mjs";
 import { parseProtectedPaths } from "./protected-snapshot.mjs";
@@ -73,6 +73,9 @@ function describe(f, order, out) {
   } else if (f.outcome === "stopped-wall-clock") {
     say(`STOP ${f.orderId}: the wall-clock limit was reached. State: stopped, ${unit} recorded.`);
     say(`     Re-scope the order or raise budget.maxWallMinutes, then: loom state ${f.orderId} ready   and run again.`);
+  } else if (f.outcome === "stopped-resume-unsafe") {
+    say(`STOP ${f.orderId}: an earlier agent call has no recorded result, so loom did NOT re-run it. State: stopped, ${unit} recorded.`);
+    say(`     Inspect the journal and the workspace. If a retry is safe: loom state ${f.orderId} ready   then run again; do not resume blindly.`);
   } else if (f.outcome.startsWith("stopped-needs-human")) {
     say(`STOP ${f.orderId}: a human has to decide. The agent was blocked on ${f.needsHuman.length} action(s):`);
     for (const p of f.needsHuman) say(`     - ${line(0, p)}`);
@@ -96,10 +99,23 @@ function describe(f, order, out) {
 }
 
 export async function runCmd(id, o, out = process.stdout, err = process.stderr) {
+  return runTask(id, o, out, err, false);
+}
+
+/** loom resume <id>: replay the journal and continue an in-progress run. The same executor options are required. */
+export async function resumeCmd(id, o, out = process.stdout, err = process.stderr) {
+  return runTask(id, o, out, err, true);
+}
+
+async function runTask(id, o, out, err, resume) {
   let task, target;
   const code = guard(() => {
     const kind = o.executor ?? "stub";
     if (o.sandbox && kind !== "claude-code") throw new UsageError("--sandbox only works with --executor claude-code");
+    target = resolveTarget(o);
+    const order = showOrder({ ...target, id });
+    if (resume && order.state !== "in-progress") throw new UsageError(`${id} is ${order.state}; only an in-progress order with a journal can resume. Start a fresh run with: loom run ${id}`);
+    if (!resume) assertRunnable(order); // fail before the "running" banner, with a state-specific next step
     let executor;
     if (kind === "stub") executor = stubExecutor({ acceptOn: o.acceptOn ? Number(o.acceptOn) : 2 });
     else if (kind === "command") {
@@ -107,8 +123,6 @@ export async function runCmd(id, o, out = process.stdout, err = process.stderr) 
       if (!file) throw new UsageError('--executor command needs --agent-cmd "<program> [args]" (JSON in on stdin, JSON out; see docs/engine-foundation.md)');
       executor = commandExecutor({ file, args: cmdArgs });
     } else if (kind !== "claude-code") throw new UsageError(`executor "${kind}" does not exist; use claude-code (real agent), stub or command`);
-    target = resolveTarget(o);
-    assertRunnable(showOrder({ ...target, id })); // fail before the "running" banner, with a state-specific next step
     let pluginList = plugins.DEFAULT_PLUGINS;
     if (kind === "claude-code") {
       const policy = typeof o.harness === "string" ? o.harness : join(target.root, "factories", target.factoryId, "policy", "harness.yaml");
@@ -130,10 +144,11 @@ export async function runCmd(id, o, out = process.stdout, err = process.stderr) 
       pluginList = [...pluginList, plugins.harnessPlugin(loadHarness(file), process.cwd(), protectedPaths(file, process.cwd()))];
     }
     const progress = (hooks) => hooks.hook("phase:after", (e) => out.write(`  ${e.phase.name.padEnd(8)} iteration ${e.iteration}: ${e.result.summary.slice(0, 90).replace(/\s+/g, " ")}${e.result.costUnits ? `  [${e.result.costUnits} units]` : ""}${(e.policy ?? []).length ? `  [${e.policy.length} blocked]` : ""}\n`));
-    out.write(`${id}: running (${kind}); each phase can take a minute or more\n`);
+    out.write(`${id}: ${resume ? "resuming" : "running"} (${kind}); each phase can take a minute or more\n`);
     const protectedSetting = process.env.LOOM_PROTECTED_PATHS;
     const protectedList = protectedSetting === undefined ? undefined : parseProtectedPaths(protectedSetting);
-    task = runOrder({ ...target, id, executor, plugins: [progress, ...pluginList], gateRunner: commandGateRunner({ ...target, cwd: process.cwd() }), ...(protectedList === undefined ? {} : { protectedPaths: protectedList }) });
+    const runInput = { ...target, id, executor, plugins: [progress, ...pluginList], gateRunner: commandGateRunner({ ...target, cwd: process.cwd() }), ...(protectedList === undefined ? {} : { protectedPaths: protectedList }) };
+    task = resume ? resumeOrder(runInput) : runOrder(runInput);
     return 0;
   }, out, err);
   if (code !== 0 || !task) return code;

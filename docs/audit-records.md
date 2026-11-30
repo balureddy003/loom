@@ -12,6 +12,8 @@ Each factory keeps audit records under `factories/<id>/audit/`, plus designed-st
 | `receipts.ndjson` | one JSON object per line when a buyer accepts an order | `prevHash` + `hash` per line |
 | `cost-events.ndjson` | one `CostEvent` per line: a hold, a settlement or a release | `prevHash` + `hash` per line |
 | `runs/<order>-<time>.json` | one JSON snapshot per run | a self `hash` (not a cross-file chain) |
+| `journal/<order>/steps.jsonl` | one intent or result per loop step, in order | `prevHash` + `hash` per line |
+| `journal/<order>/snapshot.json` | the persisted xstate snapshot plus resume metadata | a self `hash` |
 | `orders/<order>.exception-<time>-<suffix>.yaml` | one redacted `x-ExceptionCard` for a designed stop | a self `hash` |
 
 Most of these are runtime-owned audit records. They are **not** `CostEvent` objects and do not implement the event envelope or the `cost-event` schema. `cost-events.ndjson` is the exception: each line is a `CostEvent` payload from the spec plus the chain fields, so a reader can strip `prevHash` and `hash` and validate it against `spec/schemas/cost-event.schema.json`. No `spec/` change was needed for the other files; their fields are additive, and an older line without them still parses.
@@ -37,7 +39,13 @@ Files written before this change contain lines without `hash` or `prevHash`. The
 
 A `CostEvent` line moves through `status: reserved` (the estimate is held before an agent call), then `settled` (the actual, with the reservation id) or `released` (no spend). Only a settled amount is spend; a reserved amount reduces headroom until it is closed. The writer refuses a duplicate settlement or a settlement with no matching reservation, and it does not rewrite old lines without `status` (they count as settled). The chain covers cost events exactly as it covers writes and receipts, so `loom audit verify` checks them too.
 
-A designed stop (budget reservation, over ceiling, no progress, wall clock, iteration limit, needs-human or policy deny) writes an `x-ExceptionCard` YAML file next to the order. It carries the rule, failing gate, attempt, cost, budget left, the run record path, a digest of the failed evidence and a self `hash`; raw gate output and secrets are not copied into it. The card is not an Outcome Order and is not walked by `loom audit verify` today; a reader can still verify its self `hash` and the run record it names.
+### Journal and resume
+
+`journal/<order>/steps.jsonl` is an append-only step log. An agent phase writes an `x-StepIntent` with the idempotency key **before** the executor is invoked and an `x-StepResult` after it; a gate phase has a result only, because it is not an agent call. The key is a hash of the order id, iteration, step name and an input digest (phase, context packs and iteration; history is excluded because redaction can rewrite raw detail). A step with an intent and no result is the unsafe crash window: the agent may have run and its output was lost. `loom resume` stops with `resume-unsafe`, writes an exception card and leaves the order stopped; it never guesses and re-invokes that step. A result without a later snapshot is safe to replay because the result is the record.
+
+`journal/<order>/snapshot.json` holds `actor.getPersistedSnapshot()` and the run metadata (order, factory, run id, loop, executor, start time, protected-file baseline). It is written atomically on every machine transition so a killed process leaves a resume point. `loom resume` replays the journal from the start, returns recorded results without invoking the executor or charging again, and continues at the first step with no record. History passed to a live step after a replay comes from the redacted journal: `summary`, `verdict` and gate statuses survive, while raw `detail` is a hash marker. The resume input digest therefore excludes history, so redaction cannot make a completed step look different.
+
+A designed stop (budget reservation, over ceiling, no progress, wall clock, iteration limit, needs-human, policy deny or resume-unsafe) writes an `x-ExceptionCard` YAML file next to the order. It carries the rule, failing gate, attempt, cost, budget left, the run record path, a digest of the failed evidence and a self `hash`; raw gate output and secrets are not copied into it. The card is not an Outcome Order and is not walked by `loom audit verify` today; a reader can still verify its self `hash` and the run record it names.
 
 ### Append safety
 
@@ -52,7 +60,7 @@ loom audit verify .loom/factories/acme/audit
 loom audit verify .loom/factories/acme/audit/writes.ndjson
 ```
 
-The command walks `.ndjson` and `.json` files under the target, verifies each one, prints `OK` or the first `file:line: reason`, and exits:
+The command walks `.ndjson`, `.jsonl` and `.json` files under the target, verifies each one, prints `OK` or the first `file:line: reason`, and exits:
 
 - **0**: every chain and snapshot is valid (legacy warnings are allowed),
 - **1**: a broken link or hash mismatch was found, or no audit files exist under the path,
@@ -62,7 +70,7 @@ Run records are checked as self-hashed snapshots, not as a chain. A run snapshot
 
 ## Redaction
 
-Redaction happens **in process, before hashing and before writing**, for `writes.ndjson`, `receipts.ndjson`, `cost-events.ndjson`, run snapshots and exception cards. The stored record therefore commits to the redacted bytes; raw tool arguments, tool output and matched secret strings are not in the file.
+Redaction happens **in process, before hashing and before writing**, for `writes.ndjson`, `receipts.ndjson`, `cost-events.ndjson`, the journal, run snapshots and exception cards. The stored record therefore commits to the redacted bytes; raw tool arguments, tool output and matched secret strings are not in the file.
 
 - Fields whose normalized name is `token`, `secret`, `password`, `passwd`, `credential`, `authorization`, `apiKey`, `privateKey`, `accessKey`, `clientSecret`, `signingKey`, or exactly `key` are replaced with `{ redacted: true, kind: "secret", sha256, ref }`.
 - Raw content fields such as `args`, `arguments`, `input`, `output`, `stdout`, `stderr`, `content` and `detail` are replaced with `{ redacted: true, kind: "tool-argument-or-output", sha256, ref }`, even when the value is a string. `ref` is `sha256:` plus the first 12 hex characters, for correlation without the value.
@@ -75,8 +83,8 @@ Redaction applies to new writes. Existing legacy records are not rewritten or re
 - **Tail truncation is not detected.** Removing the last line (or last records) leaves a chain that still verifies. A signed checkpoint that records the expected head, planned as item 10, is required to detect it.
 - **A whole-file rewrite can rebuild a valid chain.** An attacker who can write the file can recompute every hash. The chain detects accidental edits and naive middle-line tampering, not a determined writer with the same file access. Signatures and an external head are future work.
 - **Legacy prefixes are weak.** Only the last legacy line is committed by the first new line.
-- **Run snapshots and exception cards are not linked to the NDJSON chains.** They have a self hash but no `prevHash`.
-- **A crash can leave an open reservation.** The reserved line remains, reduces headroom, and is visible; item 6 owns automatic resume. A human can settle or release it deliberately.
+- **Run snapshots, journal snapshots and exception cards are not linked to the NDJSON chains.** They have a self hash but no `prevHash`.
+- **A crash can leave an open reservation.** The reserved line remains, reduces headroom, and is visible. `loom resume` replays the journal but does not auto-close a hold; a human can settle or release it deliberately.
 - **Signer identity is self-declared.** A receipt records `--by <name>` without authentication or a signature. Nothing here settles payment or proves who accepted.
 - **Most audit lines are not spec events.** The event envelope and most `cost-event` fields in `spec/` describe a future model; `writes.ndjson`, receipts and run snapshots are a local, additive runtime record. `cost-events.ndjson` is the exception: its payload is the spec `CostEvent` shape.
 
@@ -101,4 +109,4 @@ The maintainer chooses the final scanner, pinned version and configuration; addi
 
 ## Tests
 
-`runtime/test/audit-log.test.ts` covers canonical bytes, chain fields, a middle-line edit, legacy lines, tail truncation, malformed tails, seeded secrets in fields and strings, run-snapshot hashing, shared arrays, and file discovery. `runtime/test/audit-cli.test.ts` covers valid files, a named broken line, legacy warnings, and exit codes 0/1/2.
+`runtime/test/audit-log.test.ts` covers canonical bytes, chain fields, a middle-line edit, legacy lines, tail truncation, malformed tails, seeded secrets in fields and strings, run-snapshot hashing, shared arrays, and file discovery. `runtime/test/audit-cli.test.ts` covers valid files, a named broken line, legacy warnings, and exit codes 0/1/2. `runtime/test/journal.test.ts` covers the journal chain, pending/result lookup and snapshot hashing; `runtime/test/engine-resume.test.ts` covers replay, a killed process and the resume-unsafe stop.

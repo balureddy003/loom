@@ -1,0 +1,29 @@
+# Conforms to spec/schemas/outcome-order.schema.json. Title, dependencies, loop and actuals are in orders/ledger.yaml.
+# Item 6 of the architecture-map roadmap. Builds on ord_000022 (pre-spend budget). Step records stay runtime x- records; no spec change.
+kind: OutcomeOrder
+specVersion: 0.1.0
+id: ord_000023
+factory: loom-core
+catalogItem: implement-runtime-feature
+mode: make-to-order
+outcome: "A loop records an xstate snapshot and a hash-chained journal for each order, writes an intent before every agent invocation and a result after it, and can be resumed after a process kill without repeating a completed step. An intent without a result is surfaced to a human and is never silently re-run; the crash window is documented. The journal sits behind a small store interface so a durable backend can be added later."
+acceptanceTest:
+  gates:
+    - "A loop run writes audit/journal/<order>/snapshot.json and a hash-chained steps.jsonl with one intent and one result around every agent invocation; gate phases are recorded as result-only steps"
+    - "Each intent has an idempotency key over the order id, iteration, step name and input digest; a result refers to the same key"
+    - "After a killed process, loom resume replays completed steps without invoking the agent again, continues at the next step, and leaves the order in a normal terminal state"
+    - "An intent with no result is reported as resume-unsafe, writes an exception card, and is not silently re-run"
+    - "The journal is behind a JournalStore interface with a local file implementation; no new dependency"
+    - "Journal lines verify with the item 4 hash chain and snapshot has a self-hash; old workspaces without a journal still run normally"
+    - "Full runtime, root, typecheck, lint, schema and links checks pass; no policy, CI, CODEOWNERS, settings or spec change"
+  buyerSignoff: true
+price: { amount: 18, currency: XXX }
+costCeiling: { amount: 15, currency: XXX }
+sla: { maxCycleHours: 360 }
+warranty: { days: 14, remedy: rework }
+billOfContext:
+  - { pack: product-context, version: 0.1.0 }
+  - { pack: engineering-conventions, version: 0.1.0 }
+  - { pack: definition-of-done, version: 0.1.0 }
+  - { pack: glossary, version: 0.1.0 }
+status: inspecting

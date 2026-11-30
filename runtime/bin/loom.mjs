@@ -10,7 +10,7 @@ import { resolve } from "node:path";
 import { Command, CommanderError } from "commander";
 import { auditVerifyCmd } from "./lib/audit-cli.mjs";
 import { initCmd, orderListCmd, orderNewCmd, orderShowCmd } from "./lib/workspace-cli.mjs";
-import { harnessCheckCmd, runCmd, stateCmd } from "./lib/engine-cli.mjs";
+import { harnessCheckCmd, resumeCmd, runCmd, stateCmd } from "./lib/engine-cli.mjs";
 import { mcpCmd } from "./lib/mcp-cli.mjs";
 import { DIST_SERVER, PKG_DIR, SPEC_DIR, TEMPLATES_DIR } from "./lib/paths.mjs";
 import { instantiate, TemplateError, validateTemplate } from "./lib/template.mjs";
@@ -53,6 +53,7 @@ Examples:
   loom run ord_000001 --executor claude-code   run a ready order with Claude Code (your own login) under the harness
   loom run ord_000001 --executor claude-code --sandbox   also ask for Claude Code's built-in Bash sandbox (opt-in)
   loom run ord_000001 [--executor stub|command]  stub agent (tests, demos) or any command-line agent
+  loom resume ord_000001 --executor command --agent-cmd "<cmd>"   replay a killed run; needs the same executor
   loom serve [--root <dir>] [--port <n>] [--write]  the factory floor UI for this workspace
   loom template instantiate manual-lite ./my-factory --param id=my-factory
 
@@ -127,6 +128,7 @@ common(ord.command("show")).argument("<id>").option("--json").action((id, o) => 
 common(program.command("state")).argument("<id>").argument("<to>").option("--override-reason <text>").option("--by <name>", "who accepts (recorded in the receipt; self-declared)").action((id, to, o) => exit(stateCmd(id, to, o)));
 program.command("audit").command("verify").argument("[path]").action((path) => exit(auditVerifyCmd(path)));
 common(program.command("run")).argument("<id>").option("--executor <kind>").option("--agent-cmd <cmd>").option("--accept-on <n>").option("--harness [file]", "check reported actions against the harness policy").option("--sandbox", "opt in to Claude Code's built-in Bash sandbox (claude-code only)").action(async (id, o) => exit(await runCmd(id, o)));
+common(program.command("resume")).argument("<id>").option("--executor <kind>").option("--agent-cmd <cmd>").option("--accept-on <n>").option("--harness [file]", "check reported actions against the harness policy").option("--sandbox", "opt in to Claude Code's built-in Bash sandbox (claude-code only)").action(async (id, o) => exit(await resumeCmd(id, o)));
 
 common(program.command("harness").command("check")).argument("<action>").argument("<target>").option("--policy <file>").action((a, t, o) => exit(harnessCheckCmd(a, t, o)));
 program.command("serve").option("--root <dir>").option("--factory <id>").option("--port <n>").option("--write").action((o) => {

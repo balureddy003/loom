@@ -38,6 +38,6 @@ Executor contract (command): the phase request goes to stdin as JSON `{phase, ac
 - Cost is whatever the executor reports. No token counting, no provider data.
 - Loop contract fields `trigger`, `budget.maxCostUsd`, `budget.maxWallMinutes`, `metrics` and per-phase `policy` are read or ignored but not enforced. Harness policy is not enforced.
 - Only the first-phase `contextPacks` list is passed as file names read or missing; pack content is not injected into prompts.
-- One order at a time, one process. No queue, no scheduler, no resume after a crash mid-run (state may remain `in-progress`).
+- One order at a time, one process. No queue or scheduler. `loom resume` replays a killed run from its journal; it does not auto-close an open cost hold left by the crash.
 - No inspector subagent is invoked; `critique` is whatever the executor returns.
 - Not in CI changes; no spec, policy or `.github` changes.

@@ -271,7 +271,7 @@ export function verifyAuditFile(path) {
   let text;
   try { text = readText(path); } catch (e) { return fail(path, 0, `unreadable (${e?.code ?? e?.message ?? e})`); }
   if (text === null) return fail(path, 0, "file disappeared");
-  return path.endsWith(".ndjson") ? verifyAuditText(text, path) : verifyAuditJson(text, path);
+  return path.endsWith(".ndjson") || path.endsWith(".jsonl") ? verifyAuditText(text, path) : verifyAuditJson(text, path);
 }
 
 function isDir(path) {
@@ -285,7 +285,7 @@ function walk(dir, out) {
     try { st = lstatSync(path); } catch { continue; }
     if (st.isSymbolicLink()) continue;
     if (st.isDirectory()) walk(path, out);
-    else if (st.isFile() && (name.endsWith(".ndjson") || name.endsWith(".json"))) out.push(path);
+    else if (st.isFile() && (name.endsWith(".ndjson") || name.endsWith(".jsonl") || name.endsWith(".json"))) out.push(path);
   }
 }
 

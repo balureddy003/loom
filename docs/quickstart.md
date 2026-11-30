@@ -95,6 +95,8 @@ Right after every act and improve phase the engine runs your check (`npm test`) 
 
 Exit codes of `loom run`: `0` accepted (the check passed, or the critique accepted with no automated check), `1` failed, `3` stopped by design (needs a human, cost ceiling reached, iteration limit, wall clock, no progress, or nothing actually checked the work). A designed stop writes an `x-ExceptionCard` next to the order with the rule, failing gate, attempt, cost, budget left and a suggested next action.
 
+`loom run` records every step in `audit/journal/<order>/steps.jsonl` and saves an xstate snapshot beside it. If the process is killed, do **not** start over: `npx loom resume ord_000001 --executor claude-code` replays the steps that already have a result without calling the agent or charging again, and continues at the next step. Pass the same executor options as the original run. If the journal has an **intent with no result**, the agent may have run and its output was lost; `loom resume` stops with `resume-unsafe` and writes a card instead of silently re-running that step. Inspect the journal and workspace, then decide whether a manual retry is safe.
+
 If the run stops because the agent wanted something the harness would not allow, it says what and why. Do it yourself or change `policy/harness.yaml`, then `loom state <id> ready` and run again.
 
 ## 5. Look at it

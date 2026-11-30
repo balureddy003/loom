@@ -333,7 +333,7 @@ Control tower: a read model built by tailing the log into an in-memory (or local
 - **Agent harness**: wraps every agent invocation: builds the context bundle, applies the sandbox, brokers tools and secrets, captures traces. Vendor-neutral by design.
 - **Policy engine**: evaluates `harness-policy` rules for each action, default deny; returns allow / ask / deny with reason. Pure function of (policy, action, context), so it is unit-testable and replayable.
 - **Gate runner**: executes verification gates (commands, CI checks via adapters, LLM-judge with rubric, human sign-off); records pass/fail and first-pass yield.
-- **Cost meter**: normalizes usage from adapters into cost events; reserves an estimate before the next call, refuses a reservation over the ceiling, then settles the hold with the actual. Only settled events are spend; a hold without a terminal event is visible and blocks headroom (item 6 owns resume after a crash).
+- **Cost meter**: normalizes usage from adapters into cost events; reserves an estimate before the next call, refuses a reservation over the ceiling, then settles the hold with the actual. Only settled events are spend; a hold without a terminal event is visible and blocks headroom. `loom resume` replays completed steps from the journal after a crash, but it does not auto-close an open hold; a human settles or releases it.
 - **Context store**: resolves bills of context to pack versions, computes quality and freshness, injects within token budgets, manages write-back proposals as PRs.
 - **Adapter host**: starts adapters as separate processes, brokers capability grants, relays events.
 
