@@ -102,7 +102,7 @@ plan -> act -> critique -> gates -> inspect -> package. One branch `order/ord_00
 
 ## Inspection record
 
-Date: 2026-11-30. Inspector: self-inspection against the acceptance gates; no separate human inspector for this order.
+Date: 2026-11-30. Inspector: self-inspection against the acceptance gates; no separate human inspector for this order. Merged in PR #54; accepted 2026-11-30. The proposed eval gate remains unapplied pending policy approval.
 
 - **C1 pass.** `loom eval run` ran twice against the committed baseline, each time 21 cases x 2 repeats, exit 0. `runtime/test/eval-runner.test.ts` proves the same and checks one NDJSON row per repeat plus a summary.
 - **C2 pass.** Cases cover seven Cedar decisions (allow docs and git status; deny secret read, force push and network; ask spec write and npm), eight gate verdicts on seeded fixtures, four loop finals (stopped, accepted, exhausted, failed) and two CostEvent shapes. Results contain `decision`/`rule`, `ok`, `final`/`iterations`/`steps` or `ok`/`problems`; no prose is asserted.
