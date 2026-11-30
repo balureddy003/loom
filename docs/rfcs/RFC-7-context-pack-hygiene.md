@@ -246,7 +246,7 @@ No workflow is added by this RFC. `policy/gates.yaml` would gain a `context-pack
 6. **PR-only policy.** Approve a separate policy change making `factories/*/context/**` an `ask` and adding a context-packs CI job under `.github/`; both need their own review. **Approved / rejected:**
 7. **Dependencies.** Approve no new dependency; all checks use Node, the existing YAML parser and the item 9 runner. **Approved / rejected:**
 
-Implementation does not start until questions 1–3 and 5–7 are approved. Question 6 may be split into its own policy order.
+Implementation does not start until questions 1–5 and 7 are approved. Question 6 may be split into its own policy order and must be approved before the item 11 release gate is claimed.
 
 ## 10. What this RFC does not claim
 
