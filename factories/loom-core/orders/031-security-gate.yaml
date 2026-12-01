@@ -1,0 +1,32 @@
+# Conforms to spec/schemas/outcome-order.schema.json. Title, dependencies, loop and actuals are in orders/ledger.yaml.
+# Item 1 of the gap-closing queue (gaps 6, 8, 24). Changes to policy/ and .github/ are DRAFTED here and need maintainer approval before merge.
+kind: OutcomeOrder
+specVersion: 0.1.0
+id: ord_000031
+factory: loom-core
+catalogItem: implement-runtime-feature
+mode: make-to-order
+outcome: "The gates in policy/gates.yaml carry real command entries and a security gate runs existing, version-pinned scanners as gate commands: secrets, dependency audit, static analysis and an SBOM. Loom writes no scanner. Each scanner has a seeded-defect fixture it must reject and a clean one it must pass; a missing or wrong-version scanner fails, never passes; a gate with no command reports manual; the run record names each tool and its version."
+acceptanceTest:
+  gates:
+    - "policy/gates.yaml gives each automatable existing gate (schema-validity, examples, factory-yaml, context-packs) a command argv equal to the verifier already in GATE_CHECKS, and adds secrets, dependency-audit, static-analysis and sbom gates, each with command, tool name, pinned version and licence; every command is an argv array run with no shell"
+    - "loom gates prove covers every gate in gates.yaml, including the four new ones, with a bad fixture each that the gate rejects and a clean baseline that it passes (needs the four scanners installed at the pinned versions)"
+    - "a scanner that is not installed, or installed at a different version than pinned, FAILS with evidence naming the tool; it never passes and is never reported as manual"
+    - "a gate with no command still reports manual from the engine gate runner; this is covered by a test"
+    - "the engine gate result in the run record carries the tool name, pinned version and the version actually run"
+    - "no scanner code is written; the scanners are external binaries; licence and current version of each are recorded in the order plan and the PR (checked on 2026-12-01)"
+    - "no scanner is run by the clean-checkout proof against fixtures stored where the baseline scan would flag them (fixtures are excluded from the baseline by scanner config under policy/)"
+    - "the policy/gates.yaml, scanner config and .github/workflows/ci.yml changes are separate from the runtime change, flagged for maintainer approval, and nothing weakens or skips an existing gate or test"
+    - "full runtime tests, typecheck, lint, schema examples and instances, links and git diff --check pass; scanner-dependent tests skip with a printed reason only when the binary is absent and say so"
+  buyerSignoff: true
+price: { amount: 7.5, currency: XXX }
+costCeiling: { amount: 10, currency: XXX }
+sla: { maxCycleHours: 336 }
+warranty: { days: 30, remedy: rework }
+billOfContext:
+  - { pack: product-context, version: 0.1.0 }
+  - { pack: engineering-conventions, version: 0.1.0 }
+  - { pack: definition-of-done, version: 0.1.0 }
+  - { pack: glossary, version: 0.1.0 }
+  - { pack: decisions-index, version: 0.1.0 }
+status: quoted
