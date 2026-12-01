@@ -1,0 +1,20 @@
+// Checks the two RFC-8 draft schemas under strict Ajv: one valid manifest and each defect must fail. Run: node docs/rfcs/evidence/rfc8-drafts-check.mjs
+import { createRequire } from "node:module"; import { readFileSync } from "node:fs";
+const require = createRequire(import.meta.url);
+const Ajv2020 = require("ajv/dist/2020.js").default ?? require("ajv/dist/2020.js"); const addFormats = require("ajv-formats");
+const ajv = new Ajv2020({ strict: true, allErrors: true }); addFormats(ajv);
+const ext = JSON.parse(readFileSync(new URL("../extensions.schema.draft.json", import.meta.url),"utf8")); ajv.addSchema(ext);
+const v = ajv.compile(JSON.parse(readFileSync(new URL("../plugin-manifest.schema.draft.json", import.meta.url),"utf8")));
+const e = ajv.compile(ext);
+const good = { kind:"PluginManifest", specVersion:"0.1.0", id:"aider-exec", version:"0.1.0", specRange:"^0.1", protocol:"loom.exec/v0", command:["aider-loom"], permissions:{ fs:{read:["**"],write:["docs/**"]}, net:[], env:["OPENAI_API_KEY"], spawn:false }, extensions:{ "com.acme.tracker":{project:"P"} } };
+const r = (n,x,w)=>console.log(`${n}: valid=${x} (expected ${w})`);
+r("manifest good", v(good), true);
+r("manifest shell string command", v({...good, command:"aider --x"}), false);
+r("manifest missing permissions", v({...good, permissions:undefined}), false);
+r("manifest unknown capability", v({...good, capabilities:["scm.pr"]}), false);
+r("manifest top-level extra key", v({...good, vendorThing:1}), false);
+r("manifest bad extension key", v({...good, extensions:{Bad_Key:{}}}), false);
+r("manifest bad digest", v({...good, digest:"abc"}), false);
+r("extensions ok", e({ "org.example.x":{a:1} }), true);
+r("extensions non-object value", e({ "org.example.x":5 }), false);
+r("extensions 17 keys", e(Object.fromEntries(Array.from({length:17},(_,i)=>[`org.e.k${i}`,{}]))), false);

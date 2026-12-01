@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loom.dev/schemas/v1/draft/extensions.schema.json",
+  "title": "Extensions (draft, RFC-8)",
+  "description": "DRAFT, not in spec/. An optional `extensions` map that a core object may carry. Keys are reverse-DNS namespaces; values are objects Loom core never interprets. Uses only plain JSON Schema keywords: no custom keyword, no unevaluatedProperties.",
+  "type": "object",
+  "propertyNames": { "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)+$", "maxLength": 128 },
+  "additionalProperties": { "type": "object" },
+  "maxProperties": 16
+}

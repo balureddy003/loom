@@ -1,0 +1,28 @@
+# Conforms to spec/schemas/outcome-order.schema.json. Title, dependencies, loop and actuals are in orders/ledger.yaml.
+# Item 2 of the gap-closing queue (gaps 16, 20): RFC and draft schemas only. No spec/ edit and no runtime code until the maintainer approves RFC-8.
+kind: OutcomeOrder
+specVersion: 0.1.0
+id: ord_000032
+factory: loom-core
+catalogItem: write-adr
+mode: make-to-order
+outcome: "The maintainer can approve or reject a concrete RFC for an extensions map and a plugin permission manifest for subprocess adapters, grounded in a tested answer to how Ajv custom keywords interact with unevaluatedProperties, with draft schemas, an honest rule for what is enforced versus only declared, and explicit approval questions. No spec/ edit or runtime code before that approval."
+acceptanceTest:
+  gates:
+    - "docs/rfcs/RFC-8-extensions-and-plugin-contract.md states the problem, goals, non-goals, options with trade-offs, the recommended design, compatibility and migration, threat analysis, an acceptance map for the implementation and the approval questions"
+    - "The RFC reports a run of Ajv custom keywords against additionalProperties and unevaluatedProperties, with the probe script and its output committed, and states the limits of that test"
+    - "docs/rfcs/extensions.schema.draft.json and docs/rfcs/plugin-manifest.schema.draft.json are JSON Schema 2020-12 drafts outside spec/; a committed check shows a valid manifest passes and each seeded defect fails under strict Ajv"
+    - "The RFC separates enforced, reported and declared permissions and does not claim any non-Claude agent is confined"
+    - "The diff touches only docs/rfcs, this order, its plan and the ledger; nothing under spec/, factories/loom-core/policy/, factories/loom-core/context/, .github/, CODEOWNERS or .claude/settings.json changes"
+    - "npm run validate, the markdown-link check, the runtime suite and git diff --check pass; implementation stays blocked until the maintainer approves RFC-8"
+  buyerSignoff: true
+price: { amount: 3, currency: XXX }
+costCeiling: { amount: 3, currency: XXX }
+sla: { maxCycleHours: 48 }
+warranty: { days: 14, remedy: rework }
+billOfContext:
+  - { pack: product-context, version: 0.1.0 }
+  - { pack: engineering-conventions, version: 0.1.0 }
+  - { pack: definition-of-done, version: 0.1.0 }
+  - { pack: glossary, version: 0.1.0 }
+status: quoted

@@ -1,0 +1,25 @@
+ajv 8.20.0
+1 additionalProperties:false rejects an undeclared x- key
+    -> false
+2 patternProperties ^x- + additionalProperties:false accepts x- keys
+    -> true
+3 declared `extensions` map accepts a vendor key and rejects a bad key
+    -> vendor key accepted=true; bad key accepted=false; top-level extra accepted=false
+3b the same declared `extensions` map under strict:true
+    -> compiles; vendor key accepted=true; bad key accepted=false; top-level extra accepted=false
+4a allOf layer + base additionalProperties:false (layer's property)
+    -> false
+4b allOf layer + base unevaluatedProperties:false (layer's property)
+    -> true
+5a unknown keyword, strict:false (what spec/validate.mjs uses)
+    -> true
+5b unknown keyword, strict:true
+    -> THROWS strict mode: unknown keyword: "x-loomPermission"
+5c same keyword registered with addKeyword (annotation only), strict:true
+    -> true
+6 custom validate keyword that inspects property b: does unevaluatedProperties count b as evaluated?
+    -> b is number, schema declares only a: accepted=false
+7 macro keyword expanding to {properties:{b}}: counted as evaluated?
+    -> accepted=false
+8 per-vendor schema via patternProperties + $ref, unknown vendor stays opaque
+    -> registered ok=true; registered bad=false; unknown vendor ok=true; non-object extension ok=false
