@@ -51,6 +51,7 @@ describe("gate hardening", () => {
       "examples",
       "factory-yaml",
       "frontmatter",
+      "context-packs",
       "link-check",
       "docs-lint",
       "acceptance-test",

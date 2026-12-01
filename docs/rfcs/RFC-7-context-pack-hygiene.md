@@ -1,8 +1,8 @@
 # RFC-7: Context Pack hygiene, ownership and freshness
 
-- **Status:** Draft for maintainer approval. No spec change, no policy change and no runtime code.
+- **Status:** Accepted and implemented by ord_000030 on 2026-11-30. Sections 2 and 5 describe the state before implementation; §11 records what shipped.
 - **Date:** 2026-11-30
-- **Order:** ord_000029 (RFC, item 11 step 1). Implementation follows only after approval.
+- **Order:** ord_000029 (RFC, item 11 step 1); ord_000030 (implementation, item 11 step 2).
 - **Depends on:** item 9 (ord_000026, deterministic golden-set eval runner); item 8 (ord_000025, gate hardening); the existing ContextPack schema.
 - **Spec edit:** proposed optional `reviewBy`, `expiresAt` and `provenance` fields on ContextPack, plus a new ContextIndex schema. **No `spec/` edit has been made.**
 
@@ -238,15 +238,17 @@ No workflow is added by this RFC. `policy/gates.yaml` would gain a `context-pack
 
 ## 9. Approval questions
 
-1. **Spec fields.** Approve optional `reviewBy`, `expiresAt` and `provenance` on ContextPack, with the migration rule in §5.1 and a later `0.2.0` that can make them required. **Approved / rejected:**
-2. **Index.** Approve `factories/<factory>/context/index.yaml` (`ContextIndex`) and the rule that the runtime loads only its metadata, not pack bodies. **Approved / rejected:**
-3. **Stale rule.** Approve a hard failure on `reviewBy`/`expiresAt`/derived fallback, with no automatic deletion and a one-release warning when an index is missing. **Approved / rejected:**
-4. **Contradiction scope.** Approve deterministic structural conflicts only; semantic contradictions are reported `not-checked`, not guessed. **Approved / rejected:**
-5. **Ablation.** Approve an advisory `loom context ablate` report that says `UNMEASURED` when no eval case reads a pack, and a deterministic `context` case kind in step 2. **Approved / rejected:**
-6. **PR-only policy.** Approve a separate policy change making `factories/*/context/**` an `ask` and adding a context-packs CI job under `.github/`; both need their own review. **Approved / rejected:**
-7. **Dependencies.** Approve no new dependency; all checks use Node, the existing YAML parser and the item 9 runner. **Approved / rejected:**
+All seven questions were approved by the maintainer on 2026-11-30. Implementation is ord_000030.
 
-Implementation does not start until questions 1–5 and 7 are approved. Question 6 may be split into its own policy order and must be approved before the item 11 release gate is claimed.
+1. **Spec fields.** Approve optional `reviewBy`, `expiresAt` and `provenance` on ContextPack, with the migration rule in §5.1 and a later `0.2.0` that can make them required. **Approved 2026-11-30.**
+2. **Index.** Approve `factories/<factory>/context/index.yaml` (`ContextIndex`) and the rule that the runtime loads only its metadata, not pack bodies. **Approved 2026-11-30.**
+3. **Stale rule.** Approve a hard failure on `reviewBy`/`expiresAt`/derived fallback, with no automatic deletion and a one-release warning when an index is missing. **Approved 2026-11-30.**
+4. **Contradiction scope.** Approve deterministic structural conflicts only; semantic contradictions are reported `not-checked`, not guessed. **Approved 2026-11-30.**
+5. **Ablation.** Approve an advisory `loom context ablate` report that says `UNMEASURED` when no eval case reads a pack, and a deterministic `context` case kind in step 2. **Approved 2026-11-30.**
+6. **PR-only policy.** Approve a separate policy change making `factories/*/context/**` an `ask` and adding a context-packs CI job under `.github/`; both need their own review. **Approved 2026-11-30.**
+7. **Dependencies.** Approve no new dependency; all checks use Node, the existing YAML parser and the item 9 runner. **Approved 2026-11-30.**
+
+
 
 ## 10. What this RFC does not claim
 
@@ -255,3 +257,17 @@ Implementation does not start until questions 1–5 and 7 are approved. Question
 - It does not prove that an agent used a line, only that a deterministic case changed when the line was removed.
 - It does not inject context into a model or reduce tokens. It keeps bodies by reference.
 - It does not add a model call, a database, a vector index or a hosted service.
+## 11. Implementation record
+
+ord_000030 implemented the approved design on 2026-11-30. This is the as-built record; where §5 and this section differ, this section wins.
+
+- **Spec:** `spec/schemas/context-pack.schema.json` gained optional `reviewBy`, `expiresAt` and `provenance`; `spec/schemas/context-index.schema.json` is new. Examples cover both. Existing packs and examples still validate.
+- **Index:** `factories/loom-core/context/index.yaml` lists the five packs in id order; each pack has `reviewBy`, `expiresAt` and `provenance`. The index carries the same review and expiry dates.
+- **Read-only checks:** `runtime/bin/lib/context.mjs` implements `checkContext`, `lintContext` and `ablateContext`; `loom context check|lint|ablate` are thin printers. No command writes a pack or the index.
+- **Stale rule:** past `reviewBy`, past `expiresAt`, or past `freshness.reviewedAt + maxAgeDays` is a problem. No `reviewBy` and no usable fallback is a problem. There is no automatic deletion.
+- **Structural contradictions:** duplicate or unsorted index entries, index/version mismatch, missing packs, bill/version mismatch and incompatible source sensitivity fail. Prose contradictions are not checked.
+- **Ablation:** the item 9 eval runner gained a deterministic `context` case kind, a context root override and a kind filter. `loom context ablate` reports `effect`, `inert` or `UNMEASURED`; it runs against a temp copy and writes only there.
+- **Preflight:** `order new` warns when the index is absent and rejects a bill entry that is missing from the index or has the wrong version. It does not block on a stale pack.
+- **Policy and CI:** `factories/*/context/**` is `ask`; `gates.yaml` and `harness.yaml` add `context-packs`; `.github/workflows/ci.yml` runs `context check --require-index` and `context lint` against the PR base. `.claude/settings.json` and CODEOWNERS are unchanged.
+- **No new dependency.** The checks use Node, the existing YAML parser and the item 9 runner.
+- **Limits:** a self-declared date is not proof of truth; the schema still allows old packs without dates; semantic contradiction detection remains out of scope; ablation is a required-line proxy, not usage telemetry.

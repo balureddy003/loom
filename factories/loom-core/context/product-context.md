@@ -5,6 +5,13 @@ id: product-context
 version: 0.1.0
 title: "Product context: Loom"
 owner: "@balureddy003"
+reviewBy: "2027-02-28T00:00:00Z"
+expiresAt: "2027-08-31T00:00:00Z"
+provenance:
+  sourceOrder: ord_000030
+  evidence:
+    - docs/vision.md
+    - docs/architecture.md
 sources:
   - { type: file, ref: docs/vision.md, sensitivity: public }
   - { type: file, ref: docs/architecture.md, sensitivity: public }

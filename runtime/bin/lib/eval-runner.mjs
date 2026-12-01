@@ -10,6 +10,7 @@ import { check, loadHarness } from "./harness.mjs";
 import { evaluateGateFixture } from "./gate-hardening.mjs";
 import { validateCostEvent } from "./cost-events.mjs";
 import { runLoop } from "./engine/machine.mjs";
+import { readContextIndex, readPackFile } from "./context-pack.mjs";
 
 const DEFAULT_CASES = join("runtime", "test", "eval", "cases.yaml");
 const DEFAULT_BASELINE = join("runtime", "test", "eval", "baseline.ndjson");
@@ -51,7 +52,7 @@ function loadCases(file) {
     if (!list) fail(`${relative(process.cwd(), path)}: expected a cases list`);
     for (const item of list) {
       if (!item || typeof item.id !== "string" || !item.id.trim()) fail(`${relative(process.cwd(), path)}: every case needs an id`);
-      if (!["cedar", "gate", "loop", "cost-event"].includes(item.kind)) fail(`${item.id}: unknown kind ${String(item.kind)}`);
+      if (!["cedar", "gate", "loop", "cost-event", "context"].includes(item.kind)) fail(`${item.id}: unknown kind ${String(item.kind)}`);
       cases.push(item);
     }
   }
@@ -123,11 +124,31 @@ async function loop(item) {
   return { final: result.final, iterations: result.iteration, steps: result.steps.length };
 }
 
-async function runCase(item, { root, policy, cache }) {
+async function context(item, { contextRoot }) {
+  const requirements = Array.isArray(item.requires) ? item.requires : null;
+  if (!requirements || requirements.length === 0) fail(`${item.id}: context cases need a non-empty requires list`);
+  const index = readContextIndex(contextRoot, { require: true });
+  const byId = new Map(index.entries.map((entry) => [entry.id, entry]));
+  const missing = [];
+  for (const requirement of requirements) {
+    if (!requirement || typeof requirement.pack !== "string" || typeof requirement.text !== "string" || requirement.text === "") {
+      fail(`${item.id}: each requirement needs pack and non-empty text`);
+    }
+    const entry = byId.get(requirement.pack);
+    if (!entry) { missing.push(`${requirement.pack}: not in index`); continue; }
+    let pack;
+    try { pack = readPackFile(entry.file); } catch (error) { missing.push(`${requirement.pack}: ${error.message}`); continue; }
+    if (!pack.body.split(/\r?\n/).includes(requirement.text)) missing.push(`${requirement.pack}: line not found`);
+  }
+  return { ok: missing.length === 0, missing };
+}
+
+async function runCase(item, { root, policy, cache, contextRoot }) {
   if (item.kind === "cedar") return cedar(item, root, policy, cache);
   if (item.kind === "gate") return gate(item, root);
   if (item.kind === "loop") return loop(item);
   if (item.kind === "cost-event") return validateCostEvent(item.event);
+  if (item.kind === "context") return context(item, { contextRoot });
   return fail(`${item.id}: unknown kind ${String(item.kind)}`);
 }
 
@@ -136,15 +157,22 @@ function summary(result) {
 }
 
 /** Run every case and compare with the baseline. Returns NDJSON-ready rows; the CLI owns printing and exit codes. */
-export async function runEval({ root = process.cwd(), casesPath = null, baselinePath = null, repeat = 2, updateBaseline = false, policy = null } = {}) {
+export async function runEval({ root = process.cwd(), casesPath = null, baselinePath = null, repeat = 2, updateBaseline = false, policy = null, contextRoot = null, onlyKinds = null } = {}) {
   const project = resolve(root);
   const casesFile = rooted(project, casesPath, DEFAULT_CASES);
   const baselineFile = rooted(project, baselinePath, DEFAULT_BASELINE);
-  const cases = loadCases(casesFile);
+  let cases = loadCases(casesFile);
+  if (onlyKinds !== null) {
+    if (!Array.isArray(onlyKinds) || onlyKinds.length === 0 || onlyKinds.some((kind) => typeof kind !== "string")) fail("onlyKinds must be a non-empty list of case kinds");
+    cases = cases.filter((item) => onlyKinds.includes(item.kind));
+    if (!cases.length) fail(`no cases of kind ${onlyKinds.join(", ")}`);
+  }
+  if (updateBaseline && onlyKinds !== null) fail("--update-baseline cannot be combined with a kind filter");
   if (!Number.isInteger(repeat) || repeat < 1 || repeat > 10) fail("repeat must be an integer from 1 to 10");
   const policyFile = policy ? rooted(project, policy) : null;
+  const contextDir = rooted(project, contextRoot, join("factories", "loom-core", "context"));
   const cache = new Map();
-  const run = (item) => runCase(item, { root: project, policy: policyFile, cache });
+  const run = (item) => runCase(item, { root: project, policy: policyFile, cache, contextRoot: contextDir });
 
   if (updateBaseline) {
     const entries = [];
@@ -162,6 +190,7 @@ export async function runEval({ root = process.cwd(), casesPath = null, baseline
 
   const baseline = loadBaseline(baselineFile);
   const known = new Set(cases.map((item) => item.id));
+  if (onlyKinds !== null) for (const id of [...baseline.keys()]) if (!known.has(id)) baseline.delete(id);
   const failures = [];
   for (const id of [...baseline.keys()].sort()) if (!known.has(id)) failures.push(`case ${id}: in baseline but not in cases`);
   const lines = [];

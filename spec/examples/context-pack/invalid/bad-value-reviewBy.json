@@ -1,0 +1,14 @@
+{
+  "kind": "ContextPack",
+  "specVersion": "0.1.0",
+  "id": "team-glossary",
+  "version": "0.1.0",
+  "owner": "role:maintainer",
+  "reviewBy": "next Tuesday",
+  "sources": [
+    {
+      "type": "file",
+      "ref": "docs/glossary.md"
+    }
+  ]
+}

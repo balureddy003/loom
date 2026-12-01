@@ -5,6 +5,13 @@ id: engineering-conventions
 version: 0.1.0
 title: "Engineering conventions"
 owner: "@balureddy003"
+reviewBy: "2027-02-28T00:00:00Z"
+expiresAt: "2027-08-31T00:00:00Z"
+provenance:
+  sourceOrder: ord_000030
+  evidence:
+    - docs/architecture.md
+    - spec/schemas/context-pack.schema.json
 sources:
   - { type: file, ref: CLAUDE.md, sensitivity: public }
   - { type: file, ref: factories/loom-core/policy/gates.yaml, sensitivity: public }

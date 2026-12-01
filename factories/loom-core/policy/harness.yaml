@@ -15,7 +15,8 @@ rules:
   - { effect: allow, action: fs.read,    match: "**",                         reason: "Agents may read the repo" }
   - { effect: deny,  action: fs.read,    match: "**/.env*",                   reason: "Secrets" }
   - { effect: allow, action: fs.write,   match: "docs/**",                    reason: "Documentation" }
-  - { effect: allow, action: fs.write,   match: "factories/loom-core/{context,orders,loops,meetings}/**" }
+  - { effect: allow, action: fs.write,   match: "factories/loom-core/{orders,loops,meetings}/**" }
+  - { effect: ask,   action: fs.write,   match: "factories/*/context/**",        reason: "Context Pack changes need human review" }
   - { effect: ask,   action: fs.write,   match: "spec/**",                    reason: "Spec changes need human approval" }
   - { effect: ask,   action: fs.write,   match: "factories/loom-core/policy/**", reason: "Policy changes need human approval" }
   - { effect: ask,   action: fs.write,   match: "factories/*/trust/**",          reason: "Receipt trust roots need human approval" }
@@ -38,5 +39,5 @@ sandbox:
   fsRoots: ["."]
 secrets: [ANTHROPIC_API_KEY]
 budgets: { maxCostUsdPerRun: 15, maxWallMinutes: 120 }
-gates: [schema-validity, examples, factory-yaml, frontmatter, link-check, docs-lint, acceptance-test, cost-note, human-review-spec, human-review-policy, wip-limit]
+gates: [schema-validity, examples, factory-yaml, frontmatter, context-packs, link-check, docs-lint, acceptance-test, cost-note, human-review-spec, human-review-policy, wip-limit]
 observability: { traceLevel: tool-calls, redact: [ANTHROPIC_API_KEY, "**/.env*"] }

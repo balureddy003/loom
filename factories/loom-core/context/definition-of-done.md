@@ -5,6 +5,12 @@ id: definition-of-done
 version: 0.1.0
 title: "Definition of done"
 owner: "@balureddy003"
+reviewBy: "2027-02-28T00:00:00Z"
+expiresAt: "2027-08-31T00:00:00Z"
+provenance:
+  sourceOrder: ord_000030
+  evidence:
+    - factories/loom-core/policy/gates.yaml
 sources:
   - { type: file, ref: factories/loom-core/policy/gates.yaml, sensitivity: public }
 quality: { score: 0.0, evaluatedAt: "2026-11-28T00:00:00Z" }   # 0.0 = not yet scored; run /context-score

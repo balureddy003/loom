@@ -1,0 +1,13 @@
+{
+  "kind": "ContextIndex",
+  "specVersion": "0.1.0",
+  "factory": "demo",
+  "packs": [
+    {
+      "id": "product-context",
+      "path": "context/product-context.md",
+      "version": "0.1.0",
+      "summary": "Product context."
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 export interface EvalCase {
   id: string;
-  kind: "cedar" | "gate" | "loop" | "cost-event";
+  kind: "cedar" | "gate" | "loop" | "cost-event" | "context";
   [key: string]: unknown;
 }
 
@@ -25,4 +25,4 @@ export interface EvalRunResult {
 
 export class EvalError extends Error {}
 export function redact(value: unknown): unknown;
-export function runEval(input?: { root?: string; casesPath?: string | null; baselinePath?: string | null; repeat?: number; updateBaseline?: boolean; policy?: string | null }): Promise<EvalRunResult>;
+export function runEval(input?: { root?: string; casesPath?: string | null; baselinePath?: string | null; repeat?: number; updateBaseline?: boolean; policy?: string | null; contextRoot?: string | null; onlyKinds?: string[] | null }): Promise<EvalRunResult>;

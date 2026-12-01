@@ -25,6 +25,7 @@ describe("Cedar harness over the real loom-core policy", () => {
   it("asks a human for spec, policy, CI, dependencies and order-branch pushes", () => {
     expect(c("fs.write", "spec/schemas/outcome-order.schema.json").decision).toBe("ask");
     expect(c("fs.write", "factories/loom-core/policy/gates.yaml").decision).toBe("ask");
+    expect(c("fs.write", "factories/loom-core/context/product-context.md").decision).toBe("ask");
     expect(c("fs.write", ".github/workflows/ci.yml").decision).toBe("ask");
     expect(c("shell.exec", "npm install left-pad").decision).toBe("ask");
     expect(c("git.push", "order/ord_000001-x").decision).toBe("ask");

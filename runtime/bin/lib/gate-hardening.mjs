@@ -133,6 +133,7 @@ export const GATE_CHECKS = {
   examples: { kind: "command", command: ["node", "spec/validate.mjs", "--examples"] },
   "factory-yaml": { kind: "command", command: ["node", "spec/validate.mjs", "--instances", "factories/loom-core"] },
   frontmatter: { kind: "check", check: checkFrontmatter },
+  "context-packs": { kind: "command", command: ["node", "runtime/bin/loom.mjs", "context", "check", "--root", ".", "--factory", "loom-core", "--require-index"] },
   "link-check": { kind: "check", check: checkLinks },
   "docs-lint": { kind: "tree", check: checkDocsLint },
   "acceptance-test": { kind: "json", check: checkAcceptance },

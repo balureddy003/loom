@@ -7,7 +7,7 @@
 Order ord_000003 ("003a"). A reader of the plain factory files and a **read-only, local-only** HTTP JSON API on top of it. The interface (order ord_000011), a CLI and an MCP server are meant to use this same contract. Nothing else reads the factory files.
 
 ```
-factories/<id>/{factory.yaml, operations.yaml, views/floor.yaml, orders/*.yaml, orders/ledger.yaml, context/*.md}
+factories/<id>/{factory.yaml, operations.yaml, views/floor.yaml, orders/*.yaml, orders/ledger.yaml, context/index.yaml, context/*.md}
    -> src/reader   pure functions of a root path, validates with spec/schemas, never throws on one bad file
    -> src/api      Fastify, 127.0.0.1 only, GET only, /api/v1/*
    -> schemas/api  one JSON Schema (2020-12) per response; OpenAPI 3.1 is generated from them
@@ -76,6 +76,22 @@ Results are NDJSON and credential-shaped keys are redacted. The baseline is a co
 
 The proposed `eval` gate for `factories/loom-core/policy/gates.yaml` is drafted in `factories/loom-core/orders/026-plan.md` and is **not applied**; policy changes need human approval.
 
+### Context Pack hygiene (order ord_000030)
+
+`loom context` reads the index and the packs; it never writes either. The spec and the operating guide are in [docs/context-packs.md](../docs/context-packs.md).
+
+```bash
+npm run loom -- context check --require-index
+npm run loom -- context check --now 2027-03-01T00:00:00Z --json
+npm run loom -- context lint --base origin/main
+npm run loom -- context ablate --pack product-context
+```
+
+- `check` validates `context/index.yaml` and all five packs: sorted unique ids, versions, owner, sources, `expiresAt >= reviewBy`, and a stale pack past `reviewBy` or the derived `freshness.reviewedAt + maxAgeDays`. It also compares every order `billOfContext` with the index and rejects the same source marked `public` and `internal` across packs. Exit 0 pass, 1 problem, 2 bad usage. `--json` is stable; `--now` makes a test deterministic. A missing index is a warning unless `--require-index` is set (CI sets it).
+- `lint` checks only packs changed from `--base` (or a saved `--diff-file`): owner, `reviewBy`, provenance, sources, one H1, unique headings, 400 non-empty body lines (warning over 250) and secret patterns. It never edits the pack.
+- `ablate` removes one body line at a time in a temp copy and runs only the `context` eval cases. It prints `effect`, `inert` or `UNMEASURED`; it is advisory and writes only to the temp directory. The new `context` case kind asserts exact pack lines, not an LLM judgment.
+
+The check is structural only. It does not claim to find contradictions in prose, and `UNMEASURED` is never a pass. `loom order new` warns when the index is absent and refuses a bill entry missing from the index or carrying a different version.
 ### Sandboxing
 
 `loom run ... --executor claude-code --sandbox` opts into Claude Code's built-in Bash sandbox using the harness policy's sandbox block. It refuses native Windows and a policy that cannot be sandboxed. The container profile in [`sandbox/README.md`](sandbox/README.md) runs the whole harness with the workspace mounted and no egress by default. Read [docs/sandboxing.md](../docs/sandboxing.md) for what each layer does and does not cover.
@@ -93,7 +109,7 @@ npm run tower -- --root ./my-project/.loom --factory my-factory   # the control 
 ```
 
 - `loom init [dir] [--id <factory-id>] [--name <text>] [--template <name>]` scaffolds `<dir>/.loom/factories/<id>/` (default dir `.`, id `my-factory`, template `manual-lite`). It refuses any existing `.loom`, even an empty one, and writes nothing in that case.
-- `loom order new --title --outcome --gate (repeat) --ceiling --price [--currency XXX] [--depends-on ord_...] [--catalog-item] [--loop]` writes `orders/<number>-<slug>.yaml` (status `quoted`) and adds a ledger entry (state `draft`, actuals not recorded, estimated). The id is the highest on the ledger or on disk plus one. It never overwrites, validates the order against `spec/schemas/outcome-order.schema.json` before writing, and on invalid input exits 1 with a plain-words message and writes nothing.
+- `loom order new --title --outcome --gate (repeat) --ceiling --price [--currency XXX] [--depends-on ord_...] [--catalog-item] [--loop] [--context <pack>]...` reads `context/index.yaml` first (warns if absent), refuses a bill entry missing from the index or with a different version, then writes `orders/<number>-<slug>.yaml` (status `quoted`) and adds a ledger entry (state `draft`, actuals not recorded, estimated). The id is the highest on the ledger or on disk plus one. It never overwrites, validates the order against `spec/schemas/outcome-order.schema.json` before writing, and on invalid input exits 1 with a plain-words message and writes nothing.
 - `loom order list [--json]` prints id, state and cost against ceiling, for example `ord_000001  draft          not recorded / 5  Add login`. A missing cost is shown as "not recorded"; an order over its ceiling is marked `OVER CEILING`.
 - `loom order show <id> [--json]` prints the outcome, state, dependencies, price, ceiling, bill of context and every acceptance check.
 - `loom audit verify [path]` checks every `audit/**/*.ndjson` and `*.jsonl` chain and run/journal snapshot under a workspace, factory folder, `audit/` folder or one file. It prints the first `file:line: reason` for a broken link and exits 0 (valid or legacy warnings), 1 (broken or no audit files), or 2 (no such path). Tail truncation needs a signed checkpoint and a receipt that names it. See [docs/audit-records.md](../docs/audit-records.md).

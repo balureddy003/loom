@@ -12,6 +12,7 @@ import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import { isMap, isSeq, parse as parseYaml, parseDocument, stringify } from "yaml";
 import { instantiate, TemplateError } from "./template.mjs";
+import { readContextIndex } from "./context-pack.mjs";
 import { SCHEMAS_DIR, SPEC_DIR, TEMPLATES_DIR } from "./paths.mjs";
 
 const ORDER_SCHEMA = join(SPEC_DIR, "schemas", "outcome-order.schema.json");
@@ -320,19 +321,27 @@ export function createOrder(input) {
   const factoryDoc = parseYaml(readFileSync(join(dir, "factory.yaml"), "utf8")) ?? {};
   const specVersion = typeof factoryDoc.specVersion === "string" ? factoryDoc.specVersion : data.specVersion;
   const o = buildOrder(input, specVersion, factoryId);
+  const warnings = [];
+  let contextIndex;
+  try { contextIndex = readContextIndex(join(dir, "context")); }
+  catch (error) { throw new WorkspaceError([`cannot read the context index: ${error.message}`]); }
+  if (!contextIndex.exists) warnings.push("context/index.yaml is absent; the bill of context was checked against the pack files only");
   const billOfContext = o.context.map((c) => {
     const [pack, ver] = c.split("@");
     const file = join(dir, "context", `${pack}.md`);
     if (!lstatOrNull(file)) throw new WorkspaceError([`context pack ${pack} not found (expected context/${pack}.md in the factory)`]);
-    const version = ver ?? /^version:\s*["']?([^"'\s]+)/m.exec(readFileSync(file, "utf8"))?.[1];
+    const entry = contextIndex.entries.find((item) => item.id === pack);
+    if (contextIndex.exists && !entry) throw new WorkspaceError([`context pack ${pack} is not in context/index.yaml; add it before ordering`]);
+    const version = ver ?? entry?.version ?? /^version:\s*["']?([^"'\s]+)/m.exec(readFileSync(file, "utf8"))?.[1];
     if (!version) throw new WorkspaceError([`context pack ${pack} has no version in its front matter; pass ${pack}@<version>`]);
+    if (entry && entry.version !== version) throw new WorkspaceError([`context pack ${pack} is ${entry.version} in the index, not ${version}; update the bill or the index`]);
     return { pack, version };
   });
   const unknown = o.dependsOn.filter((d) => !data.orders.some((e) => e.id === d));
   if (unknown.length) throw new WorkspaceError([`dependsOn names an order that is not on the ledger: ${unknown.join(", ")}`]);
   let created = null;
   try {
-    return editLedger(root, factoryId, (doc, cur, orderDir) => {
+    const made = editLedger(root, factoryId, (doc, cur, orderDir) => {
       let max = 0;
       const see = (s) => {
         const m = /^ord_(\d+)$/.exec(String(s ?? ""));
@@ -402,6 +411,7 @@ export function createOrder(input) {
       testHooks.afterOrderFile?.();
       return { id, file, path };
     });
+    return { ...made, warnings };
   } catch (e) {
     if (created) {
       try {
