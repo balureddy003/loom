@@ -12,7 +12,9 @@
       "Bash(ls:*)",
       "Edit(factories/**)",
       "Edit(docs/**)",
-      "Edit(.claude/commands/**)"
+      "Edit(.claude/commands/**)",
+      "Bash(git push:*)",
+      "Bash(git reset --hard:*)"
     ],
     "ask": [
       "Write",
@@ -31,7 +33,6 @@
       "Bash(git push --force:*)",
       "Bash(git push -f:*)",
       "Bash(git push origin main:*)",
-      "Bash(git reset --hard:*)",
       "Bash(git clean:*)",
       "Bash(curl:*)",
       "Bash(wget:*)",
@@ -42,8 +43,7 @@
       "Edit(.claude/settings.json)",
       "Edit(.github/workflows/**)",
       "Edit(factories/**/trust/**)",
-      "Write(factories/**/trust/**)",
-      "Bash(git push:*)"
+      "Write(factories/**/trust/**)"
     ]
   }
 }
