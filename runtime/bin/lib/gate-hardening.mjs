@@ -3,6 +3,7 @@ import { cpSync, existsSync, lstatSync, mkdtempSync, readFileSync, readdirSync, 
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { parse as parseYaml } from "yaml";
+import { argvOf, runGateCommand, toolProblems } from "./gate-tools.mjs";
 
 const GATE_CONFIG = join("factories", "{factory}", "policy", "gates.yaml");
 const FIXTURE_ROOT = join("runtime", "test", "fixtures", "gates");
@@ -44,6 +45,9 @@ export function loadGateDefinitions({ root, factoryId = "loom-core" }) {
     if (!gate || typeof gate.id !== "string" || !gate.id) fail(`${file}: every gate needs an id`);
     if (ids.has(gate.id)) fail(`${file}: duplicate gate ${gate.id}`);
     ids.add(gate.id);
+    if (gate.command !== undefined && !(Array.isArray(gate.command) && argvOf(gate.command))) fail(`${file}: gate ${gate.id}: command must be an argv array of non-empty strings`);
+    const problems = toolProblems(gate);
+    if (problems.length) fail(`${file}: ${problems.join("; ")}`);
     return gate;
   });
 }
@@ -212,10 +216,10 @@ function copyOverlay(source, checkout) {
 }
 
 async function runCommand(spec, cwd, env = {}) {
-  const [command, ...args] = spec.command;
+  const [command] = spec.command ?? [];
   if (!command) fail("gate has no command");
-  const result = await execa(command, args, { cwd, reject: false, timeout: 600_000, shell: false, env: { ...process.env, ...env } });
-  return { ok: result.exitCode === 0, evidence: result.exitCode === 0 ? "command passed" : `command exited ${result.exitCode}: ${(result.stderr || result.stdout || "").trim().slice(0, 240)}` };
+  const result = await runGateCommand(spec, { cwd, env });
+  return { ok: result.ok, evidence: result.ok ? "command passed" : result.evidence.slice(0, 240), ...(result.tool ? { tool: result.tool } : {}) };
 }
 
 async function runCheck(spec, target, env = {}) {
@@ -275,11 +279,13 @@ export async function proveGates({ root = process.cwd(), factoryId = "loom-core"
     // Definitions and fixtures come from the clean checkout, not the acting tree.
     const gates = loadGateDefinitions({ root: state.checkout, factoryId });
     const fixtures = fixtureRoot ? resolve(fixtureRoot) : join(state.checkout, FIXTURE_ROOT);
-    const missing = gates.filter((gate) => !checks[gate.id]);
+    // A command in gates.yaml (read from the clean checkout) is the source of truth; GATE_CHECKS is the fallback for gates that have none.
+    const specOf = (gate) => (Array.isArray(gate.command) ? { kind: "command", command: gate.command, id: gate.id, ...(gate.tool ? { tool: gate.tool } : {}) } : checks[gate.id]);
+    const missing = gates.filter((gate) => !specOf(gate));
     for (const gate of missing) failures.push(`${gate.id}: no verifier or fixture`);
-    const runnable = gates.filter((gate) => checks[gate.id]);
+    const runnable = gates.filter((gate) => specOf(gate));
     for (const gate of runnable) {
-      const spec = checks[gate.id];
+      const spec = specOf(gate);
       const fixture = join(fixtures, gate.id);
       const result = { id: gate.id, kind: spec.kind, baseline: "not-run", bad: "not-run", heldOut: "none" };
       if (spec.kind === "command" || spec.kind === "check") {
