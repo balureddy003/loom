@@ -23,6 +23,11 @@ gates:
     check: frontmatter present and parses
     ciJob: factories-yaml
     blocking: true
+  - id: context-packs
+    appliesTo: ["factories/**/context/**"]
+    check: the index and packs agree, the bill of context resolves, review dates are current, and changed packs pass the diff lint
+    ciJob: context-packs
+    blocking: true
   - id: link-check
     appliesTo: ["**/*.md"]
     check: relative links resolve

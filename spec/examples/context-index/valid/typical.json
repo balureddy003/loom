@@ -1,0 +1,21 @@
+{
+  "kind": "ContextIndex",
+  "specVersion": "0.1.0",
+  "factory": "loom-core",
+  "packs": [
+    {
+      "id": "engineering-conventions",
+      "path": "context/engineering-conventions.md",
+      "version": "0.1.0",
+      "summary": "Coding, schema and review rules.",
+      "reviewBy": "2027-02-28T00:00:00Z"
+    },
+    {
+      "id": "product-context",
+      "path": "context/product-context.md",
+      "version": "0.1.0",
+      "summary": "What Loom is, who it serves and which docs are canonical.",
+      "reviewBy": "2027-02-28T00:00:00Z"
+    }
+  ]
+}

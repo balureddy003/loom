@@ -5,6 +5,12 @@ id: glossary
 version: 0.1.0
 title: "Glossary"
 owner: "@balureddy003"
+reviewBy: "2027-02-28T00:00:00Z"
+expiresAt: "2027-08-31T00:00:00Z"
+provenance:
+  sourceOrder: ord_000030
+  evidence:
+    - docs/architecture.md
 sources:
   - { type: file, ref: spec/README.md, sensitivity: public }
   - { type: file, ref: docs/vision.md, sensitivity: public }

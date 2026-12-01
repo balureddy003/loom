@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Loom — e2e prototype v2 · templated design system</title>
+<style>
+/* ============================================================
+   1. TOKENS — one source of truth
+   ============================================================ */
+:root {
+  /* semantic (injected by the app theme) */
+  --bg: var(--background); --fg: var(--foreground); --muted: var(--muted);
+  --muted-fg: var(--muted-foreground); --card: var(--card);
+  --border: var(--border); --accent: var(--accent); --accent-fg: var(--accent-foreground);
+  --primary: var(--primary); --primary-fg: var(--primary-foreground);
+  --danger: var(--destructive); --danger-fg: var(--destructive-foreground);
+  --success: var(--success); --warning: var(--warning); --info: var(--info);
+  --radius: var(--radius); --ring: var(--ring);
+  /* type scale */
+  --fs-xs: 10.5px; --fs-sm: 12px; --fs-md: 13px; --fs-lg: 15px; --fs-xl: 18px; --fs-2xl: 24px;
+  /* spacing scale */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px;
+  --mono: var(--font-mono);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-sans); font-size: var(--fs-md); }
+
+/* ============================================================
+   2. PRIMITIVES — buttons, inputs, chips, cards, tables, fields
+   ============================================================ */
+.btn { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: var(--fs-sm); font-weight: 650;
+  padding: 7px 14px; border-radius: calc(var(--radius) - 2px); border: 1px solid transparent; cursor: pointer;
+  background: var(--primary); color: var(--primary-fg); }
+.btn:disabled { opacity: .55; cursor: default; }
+.btn--ghost { background: transparent; color: var(--fg); border-color: var(--border); }
+.btn--accent { background: var(--accent); color: var(--accent-fg); }
+.btn--danger { background: var(--danger); color: var(--danger-fg); }
+.btn--sm { padding: 4px 10px; font-size: var(--fs-xs); }
+.btn:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+
+.input { width: 100%; font: inherit; font-size: var(--fs-sm); color: var(--fg); background: var(--bg);
+  border: 1px solid var(--border); border-radius: calc(var(--radius) - 2px); padding: 7px 10px; }
+.input[readonly] { color: var(--muted-fg); }
+textarea.input { resize: vertical; }
+
+.field { display: flex; flex-direction: column; gap: var(--s1); margin-bottom: var(--s3); }
+.field__label { font-size: var(--fs-sm); font-weight: 650; }
+.field__hint { font-size: var(--fs-xs); color: var(--muted-fg); }
+
+.chip { display: inline-flex; align-items: center; gap: 5px; font-size: var(--fs-xs); font-weight: 650;
+  padding: 2px 9px; border-radius: 999px; white-space: nowrap; background: var(--muted); color: var(--muted-fg); }
+.chip--ok { background: color-mix(in srgb, var(--success) 15%, transparent); color: var(--success); }
+.chip--warn { background: color-mix(in srgb, var(--warning) 17%, transparent); color: var(--warning); }
+.chip--danger { background: color-mix(in srgb, var(--danger) 13%, transparent); color: var(--danger); }
+.chip--info { background: color-mix(in srgb, var(--info) 15%, transparent); color: var(--info); }
+.chip--accent { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); }
+.chip--dot::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+.card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); }
+.card--pad { padding: var(--s4); }
+.card__title { font-size: var(--fs-md); font-weight: 700; margin: 0 0 var(--s2); }
+
+.table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.table th { text-align: left; font-weight: 600; color: var(--muted-fg); padding: 7px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.table td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.table tr:last-child td { border-bottom: none; }
+.mono { font-family: var(--mono); font-size: var(--fs-xs); }
+
+/* meter */
+.meter { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-xs); color: var(--muted-fg); }
+.meter__bar { width: 64px; height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--muted) 65%, transparent); overflow: hidden; }
+.meter__bar i { display: block; height: 100%; width: 73%; background: var(--warning); }
+
+/* ============================================================
+   3. LAYOUT TEMPLATES
+   ============================================================ */
+/* T1: auth template — centered card, used by signup & signin */
+.auth { min-height: 92vh; display: grid; place-items: center; padding: var(--s5); }
+.auth__card { width: 480px; max-width: 100%; text-align: center; padding: var(--s6) var(--s5); }
+.auth__logo { font-weight: 800; font-size: var(--fs-lg); margin-bottom: var(--s4); }
+.auth__logo i { color: var(--accent); font-style: normal; }
+.auth__title { font-size: var(--fs-xl); font-weight: 750; margin: 0 0 var(--s2); }
+.auth__sub { color: var(--muted-fg); font-size: var(--fs-md); line-height: 1.6; margin: 0 0 var(--s4); }
+.auth__row { display: flex; gap: var(--s2); justify-content: center; flex-wrap: wrap; }
+.auth__trust { display: flex; gap: var(--s3); justify-content: center; margin-top: var(--s4); font-size: var(--fs-xs); color: var(--muted-fg); flex-wrap: wrap; }
+
+/* T2: app shell — sidebar + topbar + content; every in-factory screen */
+.shell { display: grid; grid-template-columns: 216px 1fr; min-height: 92vh; }
+.shell__side { border-right: 1px solid var(--border); background: color-mix(in srgb, var(--muted) 18%, transparent);
+  display: flex; flex-direction: column; padding: var(--s3); gap: var(--s1); position: sticky; top: 0; height: 92vh; }
+.side__logo { font-weight: 800; font-size: var(--fs-md); padding: var(--s1) var(--s2) var(--s3); }
+.side__logo i { color: var(--accent); font-style: normal; }
+.side__sec { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .07em; color: var(--muted-fg); padding: var(--s3) var(--s2) var(--s1); }
+.side__item { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; font: inherit; font-size: var(--fs-sm);
+  color: var(--muted-fg); background: transparent; border: none; border-radius: 8px; padding: 6px var(--s2); cursor: pointer; }
+.side__item:hover { color: var(--fg); background: color-mix(in srgb, var(--muted) 30%, transparent); }
+.side__item.on { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); font-weight: 650; }
+.side__item:focus-visible { outline: 2px solid var(--ring); }
+.side__foot { margin-top: auto; border-top: 1px solid var(--border); padding-top: var(--s2); font-size: var(--fs-xs); color: var(--muted-fg); }
+.shell__main { display: flex; flex-direction: column; min-width: 0; }
+.topbar { display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s4); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.topbar .sp { flex: 1; }
+.content { padding: var(--s4); max-width: 1100px; width: 100%; }
+@media (max-width: 900px) { .shell { grid-template-columns: 1fr; } .shell__side { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; } .side__sec, .side__foot { display: none; } }
+
+/* T3: page header — every content page starts with one */
+.pagehead { display: flex; align-items: flex-start; gap: var(--s3); margin-bottom: var(--s4); flex-wrap: wrap; }
+.pagehead__t { font-size: var(--fs-xl); font-weight: 750; margin: 0; }
+.pagehead__s { color: var(--muted-fg); font-size: var(--fs-sm); margin: 3px 0 0; }
+.pagehead__actions { margin-left: auto; display: flex; gap: var(--s2); align-items: center; flex-wrap: wrap; }
+
+/* T4: stat row */
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s3); margin-bottom: var(--s4); }
+@media (max-width: 860px) { .stats { grid-template-columns: 1fr; } }
+.stat__k { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .07em; color: var(--muted-fg); }
+.stat__v { font-size: var(--fs-2xl); font-weight: 750; font-family: var(--mono); margin-top: 3px; }
+.stat__d { font-size: var(--fs-xs); color: var(--muted-fg); margin-top: 2px; }
+
+/* T5: wizard stepper */
+.stepper { display: flex; flex-direction: column; gap: var(--s1); }
+.stepper__step { display: flex; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 8px; font-size: var(--fs-sm); color: var(--muted-fg); border: 1px solid transparent; }
+.stepper__n { width: 20px; height: 20px; border-radius: 50%; background: color-mix(in srgb, var(--muted) 55%, transparent); color: var(--muted-fg); font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.stepper__step.on { border-color: var(--border); background: color-mix(in srgb, var(--accent) 8%, transparent); color: var(--fg); font-weight: 650; }
+.stepper__step.on .stepper__n { background: var(--accent); color: var(--accent-fg); }
+.stepper__step.done .stepper__n { background: color-mix(in srgb, var(--success) 22%, transparent); color: var(--success); }
+.wizgrid { display: grid; grid-template-columns: 220px 1fr; gap: var(--s4); }
+@media (max-width: 860px) { .wizgrid { grid-template-columns: 1fr; } }
+
+/* screens */
+.screen { display: none; }
+.screen.on { display: block; animation: appear .22s ease; }
+@keyframes appear { from { opacity: 0; transform: translateY(3px); } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+
+/* two-column form+preview template */
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4); }
+@media (max-width: 940px) { .split { grid-template-columns: 1fr; } }
+
+/* ============================================================
+   4. DOMAIN COMPONENT — the floor canvas (used once, composed
+      from the same tokens)
+   ============================================================ */
+.floor { position: relative; height: 440px; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius);
+  background:
+    repeating-linear-gradient(0deg, transparent 0 39px, color-mix(in srgb, var(--border) 50%, transparent) 39px 40px),
+    repeating-linear-gradient(90deg, transparent 0 39px, color-mix(in srgb, var(--border) 50%, transparent) 39px 40px),
+    color-mix(in srgb, var(--muted) 12%, transparent);
+  transform: perspective(1100px) rotateX(13deg) scale(1.02); transform-origin: 50% 10%; }
+.floor__conv { position: absolute; left: 24px; right: 24px; top: 278px; height: 26px; border-radius: 13px; border: 1px solid var(--border);
+  background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--muted-fg) 22%, transparent) 0 18px, transparent 18px 34px);
+  animation: belt 1.2s linear infinite; }
+@keyframes belt { to { background-position: -34px 0; } }
+.fst { position: absolute; width: 146px; transform: translateX(-50%); text-align: center; }
+.fst__box { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 8px 9px 7px; box-shadow: 0 13px 0 -6px color-mix(in srgb, var(--muted) 55%, transparent), 0 16px 20px rgba(0,0,0,.32); }
+.fst__nm { font-size: var(--fs-xs); font-weight: 700; letter-spacing: .08em; }
+.fst__sb { font-size: var(--fs-xs); color: var(--muted-fg); margin-top: 2px; }
+.fst__st { font-size: 9.5px; color: var(--muted-fg); margin-top: 3px; font-family: var(--mono); }
+.lamp { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 5px; vertical-align: middle; }
+.lamp--run { background: var(--info); box-shadow: 0 0 10px var(--info); animation: pulse 1.4s ease-in-out infinite; }
+.lamp--ok { background: var(--success); box-shadow: 0 0 10px var(--success); }
+.lamp--warn { background: var(--warning); box-shadow: 0 0 10px var(--warning); animation: blink .9s steps(2) infinite; }
+.lamp--idle { background: var(--muted-fg); opacity: .4; }
+@keyframes pulse { 50% { opacity: .55; } }
+@keyframes blink { 50% { opacity: .25; } }
+.fst--plan { left: 95px; top: 158px; } .fst--build { left: 265px; top: 158px; } .fst--gates { left: 435px; top: 158px; }
+.fst--bench { left: 605px; top: 158px; } .fst--pack { left: 752px; top: 158px; }
+.fst__riser { position: absolute; left: 50%; top: 100%; width: 2px; height: 42px; background: var(--border); }
+.crate { position: absolute; top: 266px; width: 26px; height: 26px; border-radius: 6px; background: var(--card); border: 1.5px solid var(--accent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 55%, transparent); display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 700; }
+.crate--0 { animation: ride 16s linear infinite; animation-delay: -3s; }
+.crate--1 { animation: ride 16s linear infinite; animation-delay: -9s; opacity: .8; border-color: var(--muted-fg); box-shadow: none; }
+.crate--2 { animation: ride 16s linear infinite; animation-delay: -14.5s; opacity: .6; border-color: var(--muted-fg); box-shadow: none; }
+@keyframes ride { 0% { left: 40px; } 10% { left: 95px; } 28% { left: 95px; } 46% { left: 265px; } 56% { left: 265px; } 73% { left: 435px; } 83% { left: 605px; } 93% { left: 605px; } 100% { left: 752px; } }
+.crate .tag { position: absolute; top: -17px; left: 50%; transform: translateX(-50%); font-size: 9px; background: var(--accent); color: var(--accent-fg); padding: 1px 6px; border-radius: 999px; white-space: nowrap; }
+.fbuf { position: absolute; font-size: 9.5px; color: var(--muted-fg); text-align: center; }
+.fbuf .slots { display: flex; gap: 3px; justify-content: center; margin-top: 3px; }
+.fbuf .slots i { width: 9px; height: 9px; border-radius: 3px; border: 1px solid var(--border); }
+.fbuf .slots i.full { background: var(--warning); border-color: var(--warning); animation: pulse 1.4s infinite; }
+.fbuf--1 { left: 150px; top: 314px; } .fbuf--2 { left: 350px; top: 314px; } .fbuf--3 { left: 520px; top: 314px; }
+.fbuf .cap { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); font-weight: 700; }
+.fandon { position: absolute; left: 690px; top: 8px; width: 40px; z-index: 5; }
+.fandon .pole { position: absolute; left: 19px; top: 56px; width: 3px; height: 108px; background: var(--border); }
+.fandon .lamps2 { display: flex; flex-direction: column; gap: 4px; align-items: center; }
+.fandon .lamps2 i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border); opacity: .28; }
+.fandon .g { background: var(--success); }
+.fandon .a { background: var(--warning); opacity: 1; box-shadow: 0 0 13px var(--warning); animation: blink .9s steps(2) infinite; }
+.fandon .r { background: var(--danger); }
+.ffilm { position: absolute; left: 24px; right: 24px; bottom: 24px; }
+.ffilm .track { position: relative; height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--muted) 65%, transparent); }
+.ffilm .mk { position: absolute; top: -7px; width: 3px; height: 20px; border-radius: 2px; }
+.mk--g { background: var(--success); } .mk--w { background: var(--warning); } .mk--r { background: var(--danger); }
+.ffilm .cap { font-size: 9.5px; color: var(--muted-fg); margin-top: 6px; display: flex; justify-content: space-between; }
+.floorgrid { display: grid; grid-template-columns: 1fr 260px; gap: var(--s3); }
+@media (max-width: 940px) { .floorgrid { grid-template-columns: 1fr; } }
+.askcard { border: 1px solid color-mix(in srgb, var(--warning) 45%, transparent); background: color-mix(in srgb, var(--warning) 8%, transparent); border-radius: 8px; padding: 9px 10px; font-size: var(--fs-sm); }
+.askcard__h { font-family: var(--mono); font-size: 9.5px; color: var(--muted-fg); margin: 3px 0 6px; }
+.ruling { display: flex; gap: 6px; flex-wrap: wrap; margin: var(--s2) 0; }
+.ruling__lbl { width: 100%; font-size: var(--fs-xs); color: var(--muted-fg); }
+.toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 9px 14px; font-size: var(--fs-sm); box-shadow: 0 10px 30px rgba(0,0,0,.4); opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 30; }
+.toast.on { opacity: 1; }
+</style>
+</head>
+<body>
+
+<!-- ================= T1 AUTH · SIGNUP ================= -->
+<section class="screen on" id="s-signup">
+  <div class="auth">
+    <div class="card auth__card">
+      <div class="auth__logo"><i>◆</i> Loom</div>
+      <h1 class="auth__title">Open a factory</h1>
+      <p class="auth__sub">Know what every agent-built result cost, and prove it passed your check. Orders with a price, ceiling, acceptance test and warranty — receipts your successor can audit. <strong>Your files stay in your git.</strong></p>
+      <div class="auth__row">
+        <button class="btn btn--accent" data-nav="s-setup">Open a factory →</button>
+        <button class="btn btn--ghost">Continue with GitHub</button>
+      </div>
+      <div class="auth__trust"><span>Local-first · plain files</span><span>Apache-2.0</span><span>Deny-by-default harness</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= T2 SHELL (all in-factory screens) ================= -->
+<div id="s-shell" class="screen">
+  <div class="shell">
+    <aside class="shell__side">
+      <div class="side__logo"><i>◆</i> Loom <span class="chip chip--accent">Acme Studio</span></div>
+      <div class="side__sec">Floor</div>
+      <button class="side__item on" data-nav="s-floor">▦ Monitor</button>
+      <div class="side__sec">Work</div>
+      <button class="side__item" data-nav="s-orders">☰ Orders</button>
+      <button class="side__item" data-nav="s-quote">＋ New order</button>
+      <div class="side__sec">Factory</div>
+      <button class="side__item" data-nav="s-econ">◎ Economics</button>
+      <button class="side__item" data-nav="s-setup">⛭ Setup &amp; policy</button>
+      <button class="side__item" data-nav="s-ds">◈ Design system</button>
+      <div class="side__foot">commissioning · free orders<br>signed in as @you</div>
+    </aside>
+    <div class="shell__main">
+      <div class="topbar">
+        <span class="chip chip--info chip--dot" id="tb-state">ord_000022 · BUILD</span>
+        <span class="meter"><span class="meter__bar"><i></i></span><span>1.2/5 u · est.</span></span>
+        <span class="chip">WIP 1/3</span>
+        <span class="sp"></span>
+        <button class="btn btn--danger btn--sm" id="tb-stop">⏹ Stop the line</button>
+      </div>
+
+      <!-- ---------- FLOOR / MONITOR ---------- -->
+      <section class="content screen on" id="s-floor" data-inshell>
+        <div class="pagehead">
+          <div><h2 class="pagehead__t">Floor</h2><p class="pagehead__s">Work you can watch — the factory as a live, scrubbable place.</p></div>
+          <div class="pagehead__actions"><span class="chip chip--warn chip--dot" id="floor-andon">andon · amber (ask)</span><button class="btn btn--ghost btn--sm">⏱ Scrub to 09:41</button></div>
+        </div>
+        <div class="floorgrid">
+          <div class="floor">
+            <div class="fst fst--plan"><div class="fst__riser"></div><div class="fst__box"><div class="fst__nm"><span class="lamp lamp--ok"></span>PLAN</div><div class="fst__sb">planner</div><div class="fst__st">022 ✓ 09:14</div></div></div>
+            <div class="fst fst--build"><div class="fst__riser"></div><div class="fst__box"><div class="fst__nm"><span class="lamp lamp--run"></span>BUILD</div><div class="fst__sb">agent · claude-code</div><div class="fst__st">act · iter 1 · 1.2 u</div></div></div>
+            <div class="fst fst--gates"><div class="fst__riser"></div><div class="fst__box"><div class="fst__nm"><span class="lamp lamp--idle"></span>GATES</div><div class="fst__sb">engine</div><div class="fst__st">npm test + axe</div></div></div>
+            <div class="fst fst--bench"><div class="fst__riser"></div><div class="fst__box"><div class="fst__nm"><span class="lamp lamp--warn"></span>INSPECT</div><div class="fst__sb">you · the bench</div><div class="fst__st" id="fl-bench">✋ 1 ask waiting</div></div></div>
+            <div class="fst fst--pack"><div class="fst__riser"></div><div class="fst__box"><div class="fst__nm"><span class="lamp lamp--idle"></span>PACKAGE</div><div class="fst__sb">release</div><div class="fst__st">—</div></div></div>
+            <div class="floor__conv"></div>
+            <div class="crate crate--0"><div class="tag">ord_000022</div>022</div>
+            <div class="crate crate--1">021</div>
+            <div class="crate crate--2">020</div>
+            <div class="fbuf fbuf--1"><span class="cap">1/3</span><div class="slots"><i class="full"></i><i></i><i></i></div></div>
+            <div class="fbuf fbuf--2"><span class="cap">1/2</span><div class="slots"><i class="full"></i><i></i></div></div>
+            <div class="fandon"><div class="pole"></div><div class="lamps2"><i class="g"></i><i class="a" id="fl-lamp"></i><i class="r"></i></div></div>
+            <div class="ffilm"><div class="track"><span class="mk mk--g" style="left:14%"></span><span class="mk mk--w" style="left:52%"></span></div>
+              <div class="cap"><span>09:00</span><span>plan ✓ 09:14 · ask 09:41 · <span id="fl-film">waiting at the bench</span></span><span>live</span></div></div>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:var(--s3)">
+            <div class="card card--pad">
+              <div class="card__title">Human gate — the agent asks</div>
+              <div class="askcard">
+                <div class="askcard__h">shell.exec "npm test" · input sha256:8c1d… · expires 14:32<br>a changed input needs a new approval</div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap"><button class="btn btn--sm" id="fl-approve">Approve</button><button class="btn btn--ghost btn--sm">Deny</button><button class="btn btn--ghost btn--sm">Take over</button></div>
+              </div>
+            </div>
+            <div class="card card--pad">
+              <div class="card__title">Machine tape — BUILD</div>
+              <div class="mono" style="background:var(--code-background); color:var(--code-foreground); border:1px solid var(--border); border-radius:8px; padding:8px 10px; line-height:1.7">
+                <div style="color:var(--muted-fg)">012 8c1d PLAN quote accepted</div>
+                <div>013 91f2 ACT read product-context@0.1</div>
+                <div>014 a7b3 ACT write web/pricing.tsx</div>
+                <div style="color:var(--warning)">015 c4d9 ASK shell.exec npm test</div>
+                <div style="color:var(--muted-fg)">016 e5f1 ACT out → sha256:77ac…</div></div>
+              <p class="note" style="margin:6px 0 0">hash-chained · <span class="mono">loom audit verify</span></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- ORDERS ---------- -->
+      <section class="content screen" id="s-orders" data-inshell>
+        <div class="pagehead">
+          <div><h2 class="pagehead__t">Orders</h2><p class="pagehead__s">The ledger — one row per contract, state owned by the engine.</p></div>
+          <div class="pagehead__actions"><button class="btn btn--accent btn--sm" data-nav="s-quote">＋ New order</button></div>
+        </div>
+        <div class="stats">
+          <div class="card card--pad"><div class="stat__k">Cost per accepted outcome</div><div class="stat__v">4.1 u</div><div class="stat__d">last 5 orders · estimates</div></div>
+          <div class="card card--pad"><div class="stat__k">First-pass yield</div><div class="stat__v">78%</div><div class="stat__d">accepted without rework</div></div>
+          <div class="card card--pad"><div class="stat__k">Warranty exposure</div><div class="stat__v">2</div><div class="stat__d">021 · 019, 30-day window</div></div>
+        </div>
+        <div class="card">
+          <table class="table">
+            <thead><tr><th>Order</th><th>Outcome</th><th>State</th><th>Spent / ceiling</th><th>Next action</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">ord_000022</td><td>Pricing page, 3 plans</td><td><span class="chip chip--info chip--dot">in production</span></td><td class="mono">1.2 / 5 · est.</td><td><span class="chip chip--warn">1 ask</span></td></tr>
+              <tr><td class="mono">ord_000021</td><td>Gate hardening</td><td><span class="chip chip--warn chip--dot">in inspection</span></td><td class="mono">8.0 / 15 · est.</td><td>your sign-off</td></tr>
+              <tr><td class="mono">ord_000020</td><td>Audit log chain</td><td><span class="chip chip--warn chip--dot">in inspection</span></td><td class="mono">6.0 / 10 · est.</td><td>cost note</td></tr>
+              <tr><td class="mono">ord_000019</td><td>Sandbox profiles</td><td><span class="chip chip--ok chip--dot">accepted</span></td><td class="mono">3.0 / 8</td><td>warranty +30d</td></tr>
+              <tr><td class="mono">ord_000014</td><td>Write forms UI</td><td><span class="chip">draft</span></td><td class="mono">— / 7</td><td>plan when WIP frees</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ---------- NEW ORDER (QUOTE) ---------- -->
+      <section class="content screen" id="s-quote" data-inshell>
+        <div class="pagehead">
+          <div><h2 class="pagehead__t">New order</h2><p class="pagehead__s">The contract is written before work starts — the form previews the card, never the reverse.</p></div>
+        </div>
+        <div class="split">
+          <div class="card card--pad">
+            <div class="field"><label class="field__label" for="q-outcome">Outcome — one sentence a stranger can verify</label><input class="input" id="q-outcome" value="A pricing page exists at /pricing with three plans and a working toggle"></div>
+            <div class="field"><span class="field__label">Acceptance gates</span>
+              <label class="field"><span style="display:flex; gap:8px"><input type="checkbox" checked> Playwright: 3 plan cards; toggle switches billing</span></label>
+              <label class="field"><span style="display:flex; gap:8px"><input type="checkbox" checked> axe: zero criticals on /pricing</span></label>
+              <label class="field"><span style="display:flex; gap:8px"><input type="checkbox"> copy tone (manual · inspector)</span></label>
+              <span class="field__hint">the form refuses 0 gates and says why</span></div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:var(--s3)">
+              <div class="field"><label class="field__label">Price</label><input class="input" value="6 units"></div>
+              <div class="field"><label class="field__label">Cost ceiling</label><input class="input" value="5 units · seller eats overruns"></div>
+              <div class="field"><label class="field__label">SLA</label><input class="input" value="120 hours"></div>
+              <div class="field"><label class="field__label">Warranty</label><input class="input" value="30 days · rework"></div>
+            </div>
+            <div class="field"><label class="field__label">Bill of context</label><input class="input" value="product-context@0.1 · engineering-conventions@0.1"></div>
+            <div style="display:flex; gap:8px; align-items:center"><button class="btn btn--accent" id="q-ready">Quote &amp; make ready</button><span class="field__hint">work starts after the contract is visible</span></div>
+          </div>
+          <div class="card card--pad" aria-label="Live order card">
+            <div class="mono" style="color:var(--muted-fg)">ord_000022 · live preview</div>
+            <h3 style="font-size:var(--fs-lg); margin:2px 0 10px">Pricing page with three plans</h3>
+            <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:8px">
+              <div class="card card--pad" style="padding:8px 10px"><div class="stat__k">Price</div><div class="mono" style="font-size:var(--fs-md); font-weight:700">6 u</div></div>
+              <div class="card card--pad" style="padding:8px 10px"><div class="stat__k">Ceiling</div><div class="mono" style="font-size:var(--fs-md); font-weight:700">5 u</div></div>
+              <div class="card card--pad" style="padding:8px 10px"><div class="stat__k">SLA</div><div class="mono" style="font-size:var(--fs-md); font-weight:700">120 h</div></div>
+              <div class="card card--pad" style="padding:8px 10px"><div class="stat__k">Warranty</div><div class="mono" style="font-size:var(--fs-md); font-weight:700">30 d</div></div>
+            </div>
+            <div class="ruling" style="margin-top:10px"><span class="ruling__lbl">claim vs ruling — three owners, never merged</span>
+              <span class="chip" id="qr-claim">claim · maker</span><span class="chip">verify · engine</span><span class="chip">accept · you</span></div>
+            <div style="display:flex; gap:8px; margin-top:8px"><button class="btn btn--accent btn--sm" id="q-run" disabled>Run on the floor →</button></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- ECONOMICS ---------- -->
+      <section class="content screen" id="s-econ" data-inshell>
+        <div class="pagehead">
+          <div><h2 class="pagehead__t">Economics</h2><p class="pagehead__s">Tokens become economics: cost per accepted outcome is the unit finance already buys.</p></div>
+          <div class="pagehead__actions"><span class="chip chip--accent">all figures estimates until calibrated</span></div>
+        </div>
+        <div class="stats">
+          <div class="card card--pad"><div class="stat__k">Spend · this week</div><div class="stat__v">18.2 u</div><div class="stat__d">of 100 u capacity (18%)</div></div>
+          <div class="card card--pad"><div class="stat__k">Cost per accepted outcome</div><div class="stat__v">4.1 u</div><div class="stat__d">incl. rework and gate runs</div></div>
+          <div class="card card--pad"><div class="stat__k">Over-ceiling events</div><div class="stat__v">1</div><div class="stat__d">stop-the-line · resolved by human</div></div>
+        </div>
+        <div class="card card--pad">
+          <div class="card__title">Cost events · ord_000022 (live)</div>
+          <table class="table">
+            <thead><tr><th>Phase</th><th>Event</th><th>Units</th><th>Basis</th><th>Hash</th></tr></thead>
+            <tbody>
+              <tr><td>plan</td><td>agent invocation</td><td class="mono">0.4</td><td><span class="chip chip--warn">estimate</span></td><td class="mono">sha256:8c1d…</td></tr>
+              <tr><td>act</td><td>agent invocation</td><td class="mono">0.8</td><td><span class="chip chip--warn">estimate</span></td><td class="mono">sha256:91f2…</td></tr>
+              <tr><td>act</td><td>reservation (next call)</td><td class="mono">0.4</td><td><span class="chip chip--warn">reserved</span></td><td class="mono">sha256:a7b3…</td></tr>
+              <tr><td>gates</td><td>npm test + axe</td><td class="mono">0.0</td><td><span class="chip chip--ok">measured · exit 0</span></td><td class="mono">sha256:c4d9…</td></tr>
+            </tbody>
+          </table>
+          <p class="note">Reservations are checked before each invocation; a breach stops the line by design, never silently continues.</p>
+        </div>
+      </section>
+
+      <!-- ---------- SETUP & POLICY ---------- -->
+      <section class="content screen" id="s-setup" data-inshell>
+        <div class="pagehead">
+          <div><h2 class="pagehead__t">Setup &amp; policy</h2><p class="pagehead__s">Four steps, then commissioning. Everything writes to files you own.</p></div>
+        </div>
+        <div class="wizgrid">
+          <div class="card card--pad"><div class="stepper">
+            <div class="stepper__step done"><span class="stepper__n">✓</span> Name &amp; connect repo</div>
+            <div class="stepper__step done"><span class="stepper__n">✓</span> Connect agent</div>
+            <div class="stepper__step on"><span class="stepper__n">3</span> Guardrails &amp; budget</div>
+            <div class="stepper__step"><span class="stepper__n">4</span> Commissioning check</div>
+          </div></div>
+          <div class="card card--pad">
+            <div class="field"><label class="field__label">Default ceiling per order</label><input class="input" value="10 units · 1 unit ≈ $1 agent spend (calibrate later)"></div>
+            <div class="field"><label class="field__label">Acceptance test (exit gate for every order)</label><input class="input" value="npm test"></div>
+            <div class="field"><label class="field__label">Protected files <span class="field__hint">— fingerprinted before each run, diffed after; a change fails the run and names the file</span></label><input class="input" value=".git/hooks · .claude/ · .mcp.json · shell rc · + yours"></div>
+            <div class="field"><label class="field__label">Agent permissions (from harness.yaml)</label>
+              <div class="table" style="font-size:var(--fs-sm)">
+                <div style="display:flex; justify-content:space-between; padding:5px 0; border-bottom:1px dashed var(--border)"><span>fs.write docs, orders, its own work</span><span class="chip chip--ok">allow</span></div>
+                <div style="display:flex; justify-content:space-between; padding:5px 0; border-bottom:1px dashed var(--border)"><span>fs.write spec/, policy/, .github/</span><span class="chip chip--danger">asks you</span></div>
+                <div style="display:flex; justify-content:space-between; padding:5px 0; border-bottom:1px dashed var(--border)"><span>git push main / force push</span><span class="chip chip--danger">blocked</span></div>
+                <div style="display:flex; justify-content:space-between; padding:5px 0"><span>network</span><span class="chip chip--danger">off by default</span></div>
+              </div></div>
+            <div style="display:flex; gap:8px"><button class="btn btn--ghost btn--sm">← Back</button><button class="btn btn--sm" id="su-next">Continue → commissioning</button></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- DESIGN SYSTEM ---------- -->
+      <section class="content screen" id="s-ds" data-inshell>
+        <div class="pagehead">
+          <div><h2 class="pagehead__t">Design system</h2><p class="pagehead__s">The tokens, primitives and layout templates every screen is composed from — this prototype included.</p></div>
+        </div>
+        <div class="split">
+          <div class="card card--pad">
+            <div class="card__title">Layout templates</div>
+            <div class="table mono" style="line-height:2">
+              <div>T1 · auth — centered card (signup, sign-in)</div>
+              <div>T2 · shell — sidebar + topbar + content (all in-factory pages)</div>
+              <div>T3 · pagehead — every content page starts with one</div>
+              <div>T4 · stats — three-card metric row</div>
+              <div>T5 · stepper — wizard rail (setup)</div>
+              <div>T6 · split — form | live preview (quote)</div>
+            </div>
+            <div class="card__title" style="margin-top:12px">Tokens</div>
+            <div class="mono" style="color:var(--muted-fg); line-height:1.9">type: xs 10.5 · sm 12 · md 13 · lg 15 · xl 18 · 2xl 24<br>space: 4 · 8 · 12 · 16 · 24 · 32<br>state: ok / warn / danger / info / accent chips<br>radius: var(--radius) · focus: var(--ring)</div>
+          </div>
+          <div class="card card--pad">
+            <div class="card__title">Primitives</div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px">
+              <button class="btn btn--sm">Primary</button><button class="btn btn--ghost btn--sm">Ghost</button><button class="btn btn--accent btn--sm">Accent</button><button class="btn btn--danger btn--sm">Danger</button>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px">
+              <span class="chip chip--ok chip--dot">pass</span><span class="chip chip--warn chip--dot">ask</span><span class="chip chip--danger">blocked</span><span class="chip chip--info chip--dot">running</span><span class="chip">idle</span>
+            </div>
+            <div class="field" style="max-width:280px"><label class="field__label" for="ds-in">Input + field</label><input class="input" id="ds-in" value="value"><span class="field__hint">label, input, hint — one field component</span></div>
+            <div class="meter"><span class="meter__bar"><i></i></span><span>ceiling meter</span></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+  const show = (id) => {
+    document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id));
+    document.querySelectorAll("[data-nav]").forEach(b => b.classList.toggle("on", b.dataset.nav === id));
+    window.scrollTo(0, 0);
+  };
+  document.querySelectorAll("[data-nav]").forEach(b => b.addEventListener("click", () => show(b.dataset.nav)));
+  // quote → ready → run
+  document.getElementById("q-ready").addEventListener("click", (e) => {
+    e.target.textContent = "Quoted ✓ · state: ready"; e.target.disabled = true;
+    document.getElementById("q-run").disabled = false;
+    document.getElementById("qr-claim").className = "chip chip--info chip--dot";
+    toast("ord_000022 quoted · ceiling 5 u · WIP 1/3");
+  });
+  document.getElementById("q-run").addEventListener("click", () => show("s-floor"));
+  // approve at the bench
+  document.getElementById("fl-approve").addEventListener("click", (e) => {
+    e.target.textContent = "Approved ✓ recorded"; e.target.disabled = true;
+    document.getElementById("fl-bench").textContent = "✓ approved · machine released";
+    const lamp = document.getElementById("fl-lamp"); lamp.classList.remove("a"); lamp.style.opacity = 1; lamp.style.background = "var(--success)";
+    document.getElementById("floor-andon").textContent = "andon · green (running)";
+    document.getElementById("fl-film").textContent = "approved 09:52 · gates next";
+    document.getElementById("tb-state").textContent = "ord_000022 · GATES next";
+    toast("approval recorded — bound to input sha256:8c1d…, expires 14:32");
+  });
+  // accept flow lives on orders→floor for now; stop-the-line
+  document.getElementById("tb-stop").addEventListener("click", () => toast("stop-the-line: current step finishes, exception card written, order → needs-human (simulated)"));
+  document.getElementById("su-next").addEventListener("click", (e) => { e.target.textContent = "Commissioning checks ✓"; e.target.disabled = true; toast("factory commissioning: first real order needs human sign-off"); });
+  function toast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2600); }
+</script>
+</body>
+</html>

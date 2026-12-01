@@ -1,0 +1,33 @@
+# Conforms to spec/schemas/outcome-order.schema.json. Title, dependencies, loop and actuals are in orders/ledger.yaml.
+# Item 11 step 2: implements approved RFC-7 and D-017. Spec and policy changes are covered by the maintainer's approval of all RFC-7 questions on 2026-11-30.
+kind: OutcomeOrder
+specVersion: 0.1.0
+id: ord_000030
+factory: loom-core
+catalogItem: implement-runtime-feature
+mode: make-to-order
+outcome: "Context Packs are owned, dated and indexed in the approved spec: optional reviewBy, expiresAt and provenance fields; a short deterministic ContextIndex; loom context check, lint and ablate; the five loom-core packs migrated; the index loaded at order preflight; PR-only context writes; a context eval case and a CI gate. A stale pack fails the check, an inert pack line is reported, and a pack change is reviewed as a diff."
+acceptanceTest:
+  gates:
+    - "spec/schemas/context-pack.schema.json accepts optional reviewBy, expiresAt and provenance (sourceOrder, runId, evidence) without changing existing required fields; valid and invalid examples cover the addition"
+    - "spec/schemas/context-index.schema.json defines kind ContextIndex with factory and a sorted packs list of id, path, version and summary; valid and invalid examples cover it"
+    - "loom context check fails a stale pack in a fixture, reports derived freshness and unknown freshness, and exits 0 on the migrated loom-core packs; --json is stable"
+    - "loom context check rejects duplicate pack ids, index/file version mismatch, an incompatible source sensitivity and a bill-of-context pack missing from the index"
+    - "loom context lint --base <ref> checks only changed packs, requires owner, reviewBy and provenance, enforces one H1, unique headings, a 400-line cap and secret patterns; it never writes a pack"
+    - "loom context ablate reports a required line as effect and an uncited line as inert using the item 9 context cases; it reports UNMEASURED when no context case exists and writes only to a temp directory"
+    - "factories/loom-core/context/index.yaml lists the five packs in id order with short summaries; each pack has reviewBy, expiresAt and provenance; order new warns when the index is absent and rejects a bill-of-context entry that is missing or version-mismatched"
+    - "harness.yaml makes factories/*/context/** an ask; gates.yaml and .github/workflows/ci.yml add the context-packs gate; .claude/settings.json and CODEOWNERS are unchanged"
+    - "Tests cover the library and CLI, no command writes a pack, and the eval baseline includes the context cases; full runtime, typecheck, lint, schema examples/instances, links and git diff --check pass"
+    - "RFC-7, D-017, runtime/README.md and docs/context-packs.md record what shipped, the limits and the migration rule; implementation stays within the 10-unit ceiling"
+  buyerSignoff: true
+price: { amount: 7.5, currency: XXX }
+costCeiling: { amount: 10, currency: XXX }
+sla: { maxCycleHours: 336 }
+warranty: { days: 30, remedy: rework }
+billOfContext:
+  - { pack: product-context, version: 0.1.0 }
+  - { pack: engineering-conventions, version: 0.1.0 }
+  - { pack: definition-of-done, version: 0.1.0 }
+  - { pack: glossary, version: 0.1.0 }
+  - { pack: decisions-index, version: 0.1.0 }
+status: accepted

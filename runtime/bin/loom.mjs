@@ -13,6 +13,7 @@ import { initCmd, orderListCmd, orderNewCmd, orderShowCmd } from "./lib/workspac
 import { harnessCheckCmd, resumeCmd, runCmd, stateCmd } from "./lib/engine-cli.mjs";
 import { gateLintCmd, gateProveCmd } from "./lib/gate-hardening-cli.mjs";
 import { evalRunCmd } from "./lib/eval-cli.mjs";
+import { contextAblateCmd, contextCheckCmd, contextLintCmd } from "./lib/context-cli.mjs";
 import { mcpCmd } from "./lib/mcp-cli.mjs";
 import { receiptKeygenCmd, receiptListCmd, receiptShowCmd, receiptSignCmd, receiptVerifyCmd } from "./lib/receipt-cli.mjs";
 import { DIST_SERVER, PKG_DIR, SPEC_DIR, TEMPLATES_DIR } from "./lib/paths.mjs";
@@ -30,6 +31,9 @@ const USAGE = `Usage: loom validate <path>
        loom audit verify [path]
        loom gates prove [--ref <ref>] [--held-out <dir>] [--keep] [--root <dir>] [--factory <id>]
        loom gates lint-diff --base <ref> [--diff-file <file>] [--json]
+       loom context check [--now <date-time>] [--require-index] [--json]
+       loom context lint --base <ref> [--diff-file <file>] [--json]
+       loom context ablate [--pack <id>]... [--cases <file>] [--baseline <file>] [--json]
        loom eval run [--cases <file|dir>] [--baseline <file>] [--repeat <n>] [--update-baseline] [--policy <file>]
        loom help
 
@@ -150,6 +154,10 @@ program.command("audit").command("verify").argument("[path]").action((path) => e
 const gates = program.command("gates");
 common(gates.command("prove")).option("--ref <ref>", "clean checkout ref", "HEAD").option("--held-out <dir>", "case directory outside the repo").option("--keep", "keep the clean checkout and print its path").action(async (o) => exit(await gateProveCmd(o)));
 common(gates.command("lint-diff")).option("--base <ref>", "git diff base").option("--diff-file <file>", "read a saved diff instead of git").option("--json").action((o) => exit(gateLintCmd(o)));
+const context = program.command("context");
+common(context.command("check")).option("--now <date-time>", "check against this time instead of now").option("--require-index", "fail when context/index.yaml is missing").option("--json").action((o) => exit(contextCheckCmd(o)));
+common(context.command("lint")).option("--base <ref>", "git diff base", "origin/main").option("--diff-file <file>", "read a saved diff instead of git").option("--json").action((o) => exit(contextLintCmd(o)));
+common(context.command("ablate")).option("--pack <id>", "pack to ablate (repeatable; default all)", collect, []).option("--cases <path>", "YAML case file").option("--baseline <file>", "NDJSON baseline").option("--json").action(async (o) => exit(await contextAblateCmd(o)));
 const evaluation = program.command("eval");
 common(evaluation.command("run")).option("--cases <path>", "YAML case file or directory").option("--baseline <file>", "NDJSON baseline").option("--repeat <n>", "runs per case (1-10)", "2").option("--update-baseline", "write the baseline explicitly").option("--policy <file>", "override the policy for every Cedar case").action(async (o) => exit(await evalRunCmd(o)));
 common(program.command("run")).argument("<id>").option("--executor <kind>").option("--agent-cmd <cmd>").option("--accept-on <n>").option("--harness [file]", "check reported actions against the harness policy").option("--sandbox", "opt in to Claude Code's built-in Bash sandbox (claude-code only)").action(async (id, o) => exit(await runCmd(id, o)));

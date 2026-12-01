@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
-import { parse as parseYaml } from "yaml";
+import { parse as parseYaml, stringify } from "yaml";
 import { createOrder, initWorkspace, listOrders, showOrder, testHooks, WorkspaceError } from "../bin/lib/workspace.mjs";
 import { readSnapshot } from "../src/reader/index.js";
 import { fixture, hashTree } from "./helpers.js";
@@ -102,6 +102,15 @@ describe("G3: order new", () => {
     for (const e of ledger.orders) expect(existsSync(join(orders, e.file))).toBe(true);
     const order = parseYaml(readFileSync(join(orders, ledger.orders[0].file), "utf8"));
     expect(order).toMatchObject({ kind: "OutcomeOrder", status: "quoted", costCeiling: { amount: 5, currency: "XXX" } });
+  });
+
+  it("warns when the context index is absent and rejects a bill that disagrees with it", () => {
+    const { root, id, orders } = workspace();
+    const withContext = { ...good, context: ["product-context@0.1.0"] };
+    const made = createOrder({ root, factoryId: id, ...withContext });
+    expect(made.warnings?.[0]).toContain("context/index.yaml is absent");
+    writeFileSync(join(orders, "..", "context", "index.yaml"), stringify({ kind: "ContextIndex", specVersion: "0.1.0", factory: id, packs: [{ id: "product-context", path: "context/product-context.md", version: "0.1.0", summary: "Product." }] }));
+    expect(problemsOf(() => createOrder({ root, factoryId: id, ...withContext, context: ["product-context@0.2.0"] }))[0]).toContain("is 0.1.0 in the index, not 0.2.0");
   });
 
   it("allocates above the highest id on the ledger or on disk and never reuses it", () => {

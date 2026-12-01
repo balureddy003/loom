@@ -145,3 +145,21 @@ cases:
       currency: XXX
       status: reserved
       source: estimated
+
+  - id: context-product-primitives
+    kind: context
+    requires:
+      - pack: product-context
+        text: "Five primitives: Context Engineering, Agent Harness, Loop Engineering, Tokens and Economics, Meeting Templates. One unit of work, the Outcome Order, which all five act on."
+
+  - id: context-definition-spec-changes
+    kind: context
+    requires:
+      - pack: definition-of-done
+        text: "3. Spec changes: examples updated, RFC linked, human maintainer approved."
+
+  - id: context-engineering-formats
+    kind: context
+    requires:
+      - pack: engineering-conventions
+        text: "## Files and formats"

@@ -75,6 +75,7 @@ export function orderNewCmd(o, out = process.stdout, err = process.stderr) {
     const target = resolveTarget(o);
     const made = createOrder({ ...target, title: o.title, outcome: o.outcome, gates: o.gate, costCeiling: o.ceiling, price: o.price, currency: o.currency, dependsOn: o.dependsOn.length ? o.dependsOn : undefined, catalogItem: o.catalogItem, loop: o.loop, sla: o.sla, warrantyDays: o.warranty, warrantyRemedy: o.remedy, context: o.context.length ? o.context : undefined });
     out.write(`${made.id}\nwrote orders/${made.file} and added ${made.id} to the ledger (state draft). Next: loom validate ${target.root}\n`);
+    for (const warning of made.warnings ?? []) out.write(`warning: ${warning}\n`);
     return 0;
   }, out, err);
 }

@@ -71,6 +71,25 @@ jobs:
                   if not (f.parent / t).exists(): print(f"BROKEN {f}: {t}"); bad += 1
           sys.exit(1 if bad else 0)
           PY
+  context-packs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Check the index, dates, bills and structural contradictions
+        run: node runtime/bin/loom.mjs context check --root . --factory loom-core --require-index
+      - name: Lint only changed packs
+        run: |
+          base="${{ github.base_ref || 'main' }}"
+          git fetch --no-tags origin "$base"
+          node runtime/bin/loom.mjs context lint --root . --factory loom-core --base FETCH_HEAD
   runtime:
     runs-on: ubuntu-latest
     steps:

@@ -1,0 +1,32 @@
+{
+  "kind": "ContextPack",
+  "specVersion": "0.1.0",
+  "id": "loom-context-hygiene",
+  "version": "1.0.0",
+  "owner": "role:context-librarian",
+  "reviewBy": "2027-02-28T00:00:00Z",
+  "expiresAt": "2027-08-31T00:00:00Z",
+  "provenance": {
+    "sourceOrder": "ord_000030",
+    "evidence": [
+      "docs/rfcs/RFC-7-context-pack-hygiene.md"
+    ]
+  },
+  "sources": [
+    {
+      "type": "file",
+      "ref": "docs/context-packs.md",
+      "sensitivity": "public"
+    }
+  ],
+  "freshness": {
+    "reviewedAt": "2026-11-30T00:00:00Z",
+    "maxAgeDays": 90
+  },
+  "writeBack": {
+    "mode": "propose",
+    "reviewers": [
+      "role:context-librarian"
+    ]
+  }
+}

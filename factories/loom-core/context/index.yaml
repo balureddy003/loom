@@ -1,0 +1,35 @@
+# Short, deterministic Context Pack index. Bodies stay in context/<id>.md and are read by reference.
+kind: ContextIndex
+specVersion: 0.1.0
+factory: loom-core
+packs:
+  - id: decisions-index
+    path: context/decisions-index.md
+    version: 0.1.0
+    summary: "Accepted decisions with dates, status and links; superseded rows point to successors."
+    reviewBy: "2027-02-28T00:00:00Z"
+    expiresAt: "2027-08-31T00:00:00Z"
+  - id: definition-of-done
+    path: context/definition-of-done.md
+    version: 0.1.0
+    summary: "What must be true before an order can be called done."
+    reviewBy: "2027-02-28T00:00:00Z"
+    expiresAt: "2027-08-31T00:00:00Z"
+  - id: engineering-conventions
+    path: context/engineering-conventions.md
+    version: 0.1.0
+    summary: "Coding, schema, review and repository conventions for loom-core."
+    reviewBy: "2027-02-28T00:00:00Z"
+    expiresAt: "2027-08-31T00:00:00Z"
+  - id: glossary
+    path: context/glossary.md
+    version: 0.1.0
+    summary: "The vocabulary used by the spec, runtime and factory."
+    reviewBy: "2027-02-28T00:00:00Z"
+    expiresAt: "2027-08-31T00:00:00Z"
+  - id: product-context
+    path: context/product-context.md
+    version: 0.1.0
+    summary: "What Loom is, who it serves and which docs are canonical."
+    reviewBy: "2027-02-28T00:00:00Z"
+    expiresAt: "2027-08-31T00:00:00Z"
