@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loom.dev/schemas/v1/draft/plugin-manifest.schema.json",
+  "title": "PluginManifest (draft, RFC-8)",
+  "description": "DRAFT, not in spec/. Declares what a subprocess plugin (an agent executor first) is and what it asks for. A declaration is not enforcement: the host decides, per permission, whether it can enforce it (RFC-8 section 5.3).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kind", "specVersion", "id", "version", "specRange", "protocol", "command", "permissions"],
+  "properties": {
+    "kind": { "const": "PluginManifest" },
+    "specVersion": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,62}$" },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "specRange": { "type": "string", "minLength": 1 },
+    "protocol": { "enum": ["loom.exec/v0"], "description": "The one-shot JSON request on stdin and one JSON object on stdout that the command executor already uses. JSON-RPC is a later version, not proposed for build here." },
+    "capabilities": { "type": "array", "items": { "enum": ["agent.run"] }, "uniqueItems": true, "default": ["agent.run"] },
+    "command": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 }, "description": "argv, run with no shell." },
+    "digest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$", "description": "Digest of the plugin file; when present the host refuses a mismatch." },
+    "permissions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fs", "net", "env", "spawn"],
+      "properties": {
+        "fs": { "type": "object", "additionalProperties": false, "required": ["read", "write"], "properties": { "read": { "type": "array", "items": { "type": "string" } }, "write": { "type": "array", "items": { "type": "string" } } } },
+        "net": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9.-]+$" }, "description": "Hostnames. Empty means no network." },
+        "env": { "type": "array", "items": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" }, "description": "Environment variable names passed through; everything else is withheld." },
+        "spawn": { "type": "boolean", "description": "May start further processes." }
+      }
+    },
+    "extensions": { "$ref": "extensions.schema.json" }
+  }
+}
