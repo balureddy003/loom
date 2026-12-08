@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { canaryMetrics, CANARY, EFFORT_DAYS, HERITAGE_SCENARIOS, PRESERVE_THRESHOLD, relChecks, SLI, type Env } from "@/lib/wb/lifecycle-data";
+import { canaryMetrics, CANARY, EFFORT_DAYS, HERITAGE_SCENARIOS, PRESERVE_THRESHOLD, gateBlock, relChecks, SLI, type Env } from "@/lib/wb/lifecycle-data";
 import { useWb } from "@/lib/wb/store";
 import { IMPACT } from "@/lib/wb/data";
 import { Head, LcNote, MockNote, Sect, Wrap } from "./lc-atoms";
@@ -25,19 +25,21 @@ export function Release() {
           {c.id === "notes" && r.notes === "draft" && <Button size="sm" disabled={!appr} onClick={() => act.lc("rel.notes")}>Approve notes</Button>}
           {c.id === "build" && !c.ok && <Button size="sm" variant="outline" disabled={!prep} onClick={() => act.lc("rel.prepare", { step: "build" })}>Build</Button>}
           {c.id === "rollback" && !c.ok && <Button size="sm" variant="outline" disabled={!prep} onClick={() => act.lc("rel.prepare", { step: "rollback" })}>Record plan</Button>}</li>)}</ul></Sect>
-      {r.impact && <Sect title="Change impact"><ul className="list-disc space-y-0.5 pl-5 text-sm"><li>customer-web: verified consumer; its contract tests pass.</li><li>billing-batch: inferred consumer. It may send a limit above 100 and would receive 400. Tell its steward before production.</li>{impact?.risks.slice(0, 1).map((x) => <li key={x}>{x}</li>)}</ul></Sect>}
+      {r.impact && <Sect title="Change impact"><ul className="list-disc space-y-0.5 pl-5 text-sm"><li>customer-web: verified consumer; its contract tests pass.</li><li>billing-batch: inferred consumer. It may send a limit above 100 and would receive 422. Tell its steward before production.</li>{impact?.risks.slice(0, 1).map((x) => <li key={x}>{x}</li>)}</ul></Sect>}
       <Sect title="Environments">
         <ul className="grid gap-3 md:grid-cols-3">{ENVS.map((e) => {
-          const dep = r.deployed.includes(e), apd = r.approved.includes(e);
+          const dep = r.deployed.includes(e), apd = r.approved.includes(e), shut = gateBlock(r, lcc, e);
           return (
             <li key={e} className="space-y-2 rounded-md border p-3 text-sm"><div className="flex items-center gap-2"><b className="capitalize">{e}</b><Badge variant={dep ? "success" : "secondary"}>{dep ? "Running 1.8.0" : "Not deployed"}</Badge></div>
               <p className="text-xs text-muted-foreground">{e === "development" ? "Pipeline deploys when the build exists." : e === "staging" ? "Needs approval and a development deployment." : "Needs approval by an authorised person, staging first, then a canary."}</p>
               <div className="flex flex-wrap gap-1.5">
-                {e !== "development" && !apd && !dep && <Button size="sm" variant="outline" disabled={e === "production" ? !prod : !appr} onClick={() => act.lc("rel.approve", { env: e })}>Approve {e}</Button>}
+                {e !== "development" && !apd && !dep && <Button size="sm" variant="outline" disabled={!!shut || (e === "production" ? !prod : !appr)} onClick={() => act.lc("rel.approve", { env: e })}>Approve {e}</Button>}
                 {apd && !dep && <Badge variant="outline">Approved</Badge>}
-                {!dep && !(e === "production" && live) && <Button size="sm" disabled={!prep || (e !== "development" && !apd)} onClick={() => act.lc("rel.deploy", { env: e })}>{e === "production" ? "Start canary" : "Deploy"}</Button>}
+                {!dep && !(e === "production" && live) && <Button size="sm" disabled={!!shut || !prep || (e !== "development" && !apd)} onClick={() => act.lc("rel.deploy", { env: e })}>{e === "production" ? "Start canary" : "Deploy"}</Button>}
                 {dep && !r.post.includes(e) && <Button size="sm" variant="outline" disabled={!prep} onClick={() => act.lc("rel.post", { env: e })}>Validate after deploy</Button>}{dep && r.post.includes(e) && <Badge variant="success">Validated</Badge>}
                 {e === "production" && dep && <Button size="sm" variant="outline" disabled={!prod} onClick={() => act.lc("rel.rollback")}>Roll back</Button>}</div>
+              {shut && !dep && <p className="text-xs text-warning">Factory gate closed: {shut}</p>}
+              {e === "production" && lcc.gates.production && <label className="flex items-start gap-1.5 text-xs text-muted-foreground"><input type="checkbox" checked={r.gateSim} disabled={!prod} onChange={() => act.lc("rel.gatesim")} />Simulation control: treat the production gate as open</label>}
               {e === "production" && !prod && <p className="text-xs text-warning">Your role cannot authorise production.</p>}</li>);})}</ul></Sect>
       {(r.approved.includes("production") || r.started || r.halted) && <Sect title="Progressive deployment (canary)">
         <div className="space-y-2 rounded-md border p-3 text-sm">
@@ -56,7 +58,7 @@ export function SoftwareOps() {
   const { lc, act, can } = useWb(); const run = can("ops.act").allow, appr = can("ops.approve").allow;
   return (
     <Wrap>
-      <Head eyebrow="Operate · customer-api in production" title="Health, incidents and what to do about them" need="ops.act">Agents investigate and recommend. Medium and high-impact actions wait for a person with approval rights.</Head>
+      <Head eyebrow={`Operate · customer-api ${lc.rel.deployed.includes("production") ? "1.8.0" : "1.7.0"} in production`} title="Health, incidents and what to do about them" need="ops.act">Agents investigate and recommend. Medium and high-impact actions wait for a person with approval rights.</Head>
       <LcNote />
       <Sect title="Service indicators (example)"><ul className="grid gap-px overflow-hidden rounded-md border bg-border sm:grid-cols-3">{SLI.map((s) => <li key={s.n} className="bg-background p-3 text-sm"><b>{s.n}</b><br /><span className="font-mono">{s.v}</span> <span className="text-xs text-muted-foreground">objective {s.slo}</span></li>)}</ul></Sect>
       <Sect title="Incidents">
@@ -71,7 +73,7 @@ export function SoftwareOps() {
                 {a.state === "pending-approval" && <><Badge variant="warning">Needs approval</Badge><Button size="sm" className="h-7" disabled={!appr} onClick={() => act.lc("ops.approve", { id: i.id, act: a.id, ok: true })}>Approve</Button><Button size="sm" variant="outline" className="h-7" disabled={!appr} onClick={() => act.lc("ops.approve", { id: i.id, act: a.id, ok: false })}>Decline</Button></>}
                 {a.state === "done" && <Badge variant="success">Done</Badge>}{a.state === "declined" && <Badge variant="secondary">Declined</Badge>}</li>))}</ul>}
             {i.rca && <p className="text-xs"><b>Root cause:</b> {i.rca}</p>}
-            {i.state === "resolved" && i.fromRelease && <Button size="sm" variant="outline" disabled={!can("req.edit").allow} onClick={() => act.lc("ops.req", { id: i.id })}>Create a requirement from this incident</Button>}
+            {i.state === "resolved" && i.fromRelease && !i.halt && <Button size="sm" variant="outline" disabled={!can("req.edit").allow} onClick={() => act.lc("ops.req", { id: i.id })}>Create a requirement from this incident</Button>}
           </article>))}
       </Sect>
       <MockNote>Telemetry, the incident and its diagnosis are scripted. The approval boundary by impact, the rollback consequence and the feedback into requirements are real.</MockNote>

@@ -83,7 +83,7 @@ Five browser suites run against a production build, outside the repo: earlier wo
 ## 9. Caveats
 
 - `?factory=ready` is a preset that skips setup. It is labelled as a preset.
-- Default role is Factory owner. Switching role applies that role's default layout and view.
+- Default role is Factory owner. Switching role applies that role's default layout and keeps the current view.
 - The right-hand context panel still shows work-item context on factory, knowledge and lifecycle views.
 - Production approval, operations approval and architecture review need other roles (CTO, enterprise architect), by design.
 - Impact on `spec/`: none made. Any real implementation of these records would need human approval to change `spec/`.

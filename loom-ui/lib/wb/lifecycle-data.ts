@@ -14,6 +14,8 @@ export interface Ctx {
   ev: (id: string) => boolean; evAll: boolean; delivered: boolean; planTasks: number;
   docTypes: string[]; docStates: Record<string, string>; devOpen: boolean; fallback: boolean; docsPublished: boolean; runbookPublished: boolean; knowledgeIngested: boolean;
   repoGranted: boolean; approved: AutoRow[];
+  /** Per environment: null when the factory gate is open, otherwise why it is closed. */
+  gates: Record<Env, string | null>;
 }
 export interface Notice { text: string; tone?: "blocked" | "ok" }
 export interface Out { s: Lc; notice?: Notice; haltAgents?: boolean; staleFactory?: string; kev?: string }
@@ -53,7 +55,7 @@ export const TRANSCRIPT = [
 ];
 export const EXTRACTED: Req[] = [
   { id: "R1", type: "business", text: "Reduce support tickets caused by unbounded page sizes.", source: "Stakeholder call, Support (transcript line 1)", accept: ["Slow-query tickets from page size fall over the next quarter (measured after release)"], status: "draft", origin: "conversation", size: 0, tests: [] },
-  { id: "R2", type: "functional", text: "GET /customers rejects a limit outside 1 to 100 with a 400 problem response.", source: "Stakeholder call, Product (line 2)", accept: ["limit=0, -1 and 101 return 400", "limit=100 returns 200"], status: "draft", origin: "conversation", size: 3, adr: "adr-1", tests: ["e-unit", "e-integ"] },
+  { id: "R2", type: "functional", text: "GET /customers rejects a limit outside 1 to 100 with a 422 problem response.", source: "Stakeholder call, Product (line 2)", accept: ["limit=0, -1 and 101 return 422", "limit=100 returns 200"], status: "draft", origin: "conversation", size: 3, adr: "adr-1", tests: ["e-unit", "e-integ"] },
   { id: "R3", type: "nfr", text: "p95 latency of GET /customers stays under 300 ms.", source: "Stakeholder call, Product (line 2)", accept: ["p95 under 300 ms at 1.2k requests per minute"], status: "draft", origin: "conversation", size: 2, tests: ["performance"] },
   { id: "R4", type: "constraint", text: "The customer-web contract must keep passing.", source: "Stakeholder call, Product (line 2); pact file", accept: ["Pact verification passes for all 6 interactions"], status: "draft", origin: "document", size: 1, tests: ["e-contract", "e-regress"] },
   { id: "R5", type: "regulatory", text: "Personal data from customer records must not appear in logs.", source: "Stakeholder call, Compliance (line 3)", accept: ["Log sample contains no email or phone values"], status: "draft", origin: "conversation", size: 3, adr: "adr-2", tests: [] },
@@ -134,8 +136,8 @@ export const ADR_OPTS: Record<string, AdrOpt[]> = {
     { id: "b", name: "Hamburger menu", pros: ["More room on screen"], cons: ["Hides the main areas", "Lower discoverability"], cost: 1, risk: 3, reversible: true, consumer: "Extra tap to reach each area." },
   ],
   "adr-1": [
-    { id: "a", name: "Validate in the handler", pros: ["Closest to the data", "Unit-testable", "One place to change"], cons: ["Each service repeats it"], cost: 2, risk: 2, reversible: true, consumer: "Consumers get a clear 400. billing-batch needs a heads-up." },
-    { id: "b", name: "Validate at the gateway", pros: ["Protects every consumer path", "No code change in the API"], cons: ["Rule lives outside the repository", "Harder to test locally"], cost: 3, risk: 3, reversible: true, consumer: "Same 400, produced before the service sees it." },
+    { id: "a", name: "Validate in the handler", pros: ["Closest to the data", "Unit-testable", "One place to change"], cons: ["Each service repeats it"], cost: 2, risk: 2, reversible: true, consumer: "Consumers get a clear 422. billing-batch needs a heads-up." },
+    { id: "b", name: "Validate at the gateway", pros: ["Protects every consumer path", "No code change in the API"], cons: ["Rule lives outside the repository", "Harder to test locally"], cost: 3, risk: 3, reversible: true, consumer: "Same 422, produced before the service sees it." },
     { id: "c", name: "Clamp silently to 100", pros: ["No consumer breaks"], cons: ["Hides the problem", "Callers get less than they asked for without being told"], cost: 1, risk: 4, reversible: false, consumer: "Silent data truncation for billing-batch." },
   ],
   "adr-2": [
@@ -167,7 +169,8 @@ export const HERITAGE_COMPARE: Omit<HeritageRow, "decision">[] = [
 
 /* ---------- release ---------- */
 export type Env = "development" | "staging" | "production";
-export interface ReleaseState { impact: boolean; notes: "none" | "draft" | "approved"; build: string | null; rollback: boolean; approved: Env[]; deployed: Env[]; rolledBack: boolean; canary: number; started: boolean; fault: boolean; post: Env[]; halted: string | null }
+export interface ReleaseState { impact: boolean; notes: "none" | "draft" | "approved"; build: string | null; rollback: boolean; approved: Env[]; deployed: Env[]; rolledBack: boolean; canary: number; started: boolean; fault: boolean; post: Env[]; halted: string | null; gateSim: boolean }
+export const gateBlock = (r: ReleaseState, c: Ctx, env: Env): string | null => (env === "production" && r.gateSim ? null : c.gates[env]);
 export interface RelCheck { id: string; label: string; ok: boolean; why: string }
 export function relChecks(r: ReleaseState, c: Ctx): RelCheck[] {
   return [
@@ -187,12 +190,16 @@ export function canaryMetrics(pct: number, fault: boolean) { return { errorRate:
 /* ---------- operations ---------- */
 export interface Hyp { id: string; text: string; status: "source-confirmed" | "inferred" | "ruled-out"; evidence: string }
 export interface OpAction { id: string; text: string; impact: "low" | "medium" | "high"; state: "proposed" | "pending-approval" | "done" | "declined" }
-export interface Incident { id: string; title: string; state: "open" | "investigating" | "diagnosed" | "resolved"; sev: "S2" | "S3"; hyps: Hyp[]; actions: OpAction[]; rca?: string; fromRelease: boolean; req?: string }
+export interface Incident { id: string; title: string; state: "open" | "investigating" | "diagnosed" | "resolved"; sev: "S2" | "S3"; hyps: Hyp[]; actions: OpAction[]; rca?: string; fromRelease: boolean; req?: string; halt?: boolean }
 export const HISTORIC_INCIDENT: Incident = { id: "INC-2037", title: "Elevated latency after a database failover", state: "resolved", sev: "S3", hyps: [], actions: [], rca: "Connection pool did not recover after failover. Fixed by raising the pool timeout.", fromRelease: false };
-export const NEW_INCIDENT: Incident = { id: "INC-2041", title: "400 responses rose from 0.4% to 4.8% after 1.8.0", state: "open", sev: "S2", fromRelease: true, hyps: [], actions: [] };
+export const NEW_INCIDENT: Incident = { id: "INC-2041", title: "422 responses rose from 0.4% to 4.8% after 1.8.0", state: "open", sev: "S2", fromRelease: true, hyps: [], actions: [] };
+export const haltIncident = (n: number, pct: number, rate: number, limit: number): Incident => ({
+  id: `INC-${2050 + n}`, title: `Release 1.8.0 canary halted at ${pct}%`, state: "investigating", sev: "S2", fromRelease: true, halt: true, actions: [],
+  hyps: [{ id: "h1", text: "Cause not yet known. Reset the canary on the Release screen once it is understood.", status: "inferred", evidence: `Error rate ${rate.toFixed(1)}% was above the ${limit.toFixed(1)}% threshold. Traffic returned to 1.7.0.` }],
+});
 export const DIAGNOSIS: { hyps: Hyp[]; actions: OpAction[] } = {
   hyps: [
-    { id: "h1", text: "billing-batch sends limit=500 and now receives 400", status: "inferred", evidence: "Gateway logs show limit=500 from the batch user agent (observed). That billing-batch is the caller is inferred from the user agent." },
+    { id: "h1", text: "billing-batch sends limit=500 and now receives 422", status: "inferred", evidence: "Gateway logs show limit=500 from the batch user agent (observed). That billing-batch is the caller is inferred from the user agent." },
     { id: "h2", text: "customer-web sends an invalid limit", status: "ruled-out", evidence: "Contract tests pass and its requests in the logs are all within 1 to 100." },
     { id: "h3", text: "The validation rejects valid values", status: "ruled-out", evidence: "limit=100 and limit=1 return 200 in the production smoke test." },
   ],
@@ -279,7 +286,7 @@ export interface Lc {
 }
 export const initialLc = (): Lc => ({
   estate: { discovered: [], preserved: 0, greenDone: [] }, reqs: [], extracted: false, est: { mode: "supervised", rigor: 2, calibrate: false, heritage: false }, plan: null, adrs: ADRS, ver: {}, herit: null,
-  rel: { impact: false, notes: "none", build: null, rollback: false, approved: [], deployed: [], rolledBack: false, canary: 0, started: false, fault: false, post: [], halted: null },
+  rel: { impact: false, notes: "none", build: null, rollback: false, approved: [], deployed: [], rolledBack: false, canary: 0, started: false, fault: false, post: [], halted: null, gateSim: false },
   incidents: [HISTORIC_INCIDENT], findings: FINDINGS, exps: EXPS, outage: false, alerts: [], route: INITIAL_ROUTE, ct: initialCt(), tpls: [], att: {}, active: "fac-cp", gov: null, rules: RULES, lineage: LINEAGE, rollback: [], a11y: {}, factories: [{ id: "fac-cp", name: "customer-platform factory", profiles: ["Brownfield", "Heritage"], state: "Commissioning", blueprint: "v1 Hybrid", note: "The factory you are in." }, { id: "fac-loy", name: "loyalty-service factory", profiles: ["Greenfield"], state: "Designed", blueprint: "none yet", note: "Planned. Nothing is provisioned." }], log: [], version: "factory-config v1.2", grant: false,
 });
 
@@ -289,7 +296,7 @@ export const NEED: Record<string, Action> = {
   "req.extract": "req.edit", "req.status": "req.edit", "req.approve": "req.approve", "est.set": "plan.create", "est.plan": "plan.create",
   "adr.propose": "arch.edit", "adr.choose": "arch.edit", "adr.submit": "arch.edit", "adr.decide": "arch.review",
   "ver.run": "verify.run", "ver.compare": "verify.run", "ver.decide": "verify.run",
-  "rel.prepare": "release.prepare", "rel.notes": "delivery.approve", "rel.approve.staging": "delivery.approve", "rel.approve.production": "release.prod", "rel.approve.development": "delivery.approve", "rel.deploy": "release.prepare", "rel.canary": "release.prepare", "rel.fault": "release.prepare", "rel.rollback": "release.prod", "rel.post": "release.prepare", "rel.reset": "release.prepare",
+  "rel.prepare": "release.prepare", "rel.notes": "delivery.approve", "rel.approve.staging": "delivery.approve", "rel.approve.production": "release.prod", "rel.approve.development": "delivery.approve", "rel.deploy": "release.prepare", "rel.canary": "release.prepare", "rel.fault": "release.prepare", "rel.rollback": "release.prod", "rel.post": "release.prepare", "rel.reset": "release.prepare", "rel.gatesim": "release.prod",
   "ops.investigate": "ops.act", "ops.act": "ops.act", "ops.approve": "ops.approve", "ops.req": "req.edit",
   "evo.promote": "req.edit", "evo.dismiss": "req.edit",
   "fops.outage": "factory.commission", "fops.ack": "factory.commission",

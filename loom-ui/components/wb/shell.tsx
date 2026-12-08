@@ -78,16 +78,16 @@ function TopBar() {
   const { prefs, dom, rt, act, ws } = useWb();
   const attention = rt.pending ? "Approval needed" : dom.evidence.some((e) => e.state === "needs-review") ? "Review needed" : dom.delivery === "ready" ? "Ready to approve" : rt.status === "blocked" ? "Blocked" : null;
   return (
-    <header className="flex h-12 shrink-0 items-center gap-2 border-b px-3">
+    <header className="flex h-12 shrink-0 items-center gap-1 border-b px-2 sm:gap-2 sm:px-3">
       <Button size="icon" variant="ghost" className="md:hidden" aria-label="Open navigation" onClick={() => act.drawer("nav", true)}><Menu className="h-4 w-4" /></Button>
       <Link href="/portfolio" className="flex items-center gap-1.5 font-semibold tracking-tight" title="Back to the earlier prototype"><Triangle className="h-3.5 w-3.5 fill-foreground" aria-hidden />Loom</Link>
       <span className="hidden text-muted-foreground sm:inline">/</span>
       <span className="hidden min-w-0 truncate text-sm sm:inline">customer-platform <span className="text-muted-foreground">·</span> Validate limit on GET /customers</span>
       <Badge variant="dashed" className="ml-1 hidden lg:inline-flex">Example data · scripted</Badge>
-      <span className="ml-auto flex items-center gap-2">
+      <span className="ml-auto flex min-w-0 items-center gap-1 sm:gap-2">
         {attention && <button onClick={() => act.setView(rt.pending ? "execution" : dom.delivery === "ready" ? "delivery" : "verify")} className="flex items-center gap-1 rounded border border-warning/50 bg-warning/10 px-2 py-1 text-xs font-medium text-warning"><span aria-hidden>▲</span>{attention}</button>}
         <label className="sr-only" htmlFor="role">Role</label>
-        <select id="role" value={prefs.role} onChange={(e) => act.setRole(e.target.value as RoleId)} className="h-8 max-w-[9.5rem] rounded-md border bg-background px-1.5 text-xs">
+        <select id="role" value={prefs.role} onChange={(e) => act.setRole(e.target.value as RoleId)} className="h-8 w-24 min-w-0 max-w-[9.5rem] rounded-md sm:w-auto border bg-background px-1.5 text-xs">
           {(Object.keys(ROLES) as RoleId[]).map((r) => <option key={r} value={r}>{ROLES[r].label}</option>)}</select>
         <Button size="icon" variant="ghost" aria-label={prefs.theme === "dark" ? "Switch to light theme" : "Switch to dark theme"} onClick={() => act.setTheme(prefs.theme === "dark" ? "light" : "dark")}>{prefs.theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}</Button>
         <Button size="icon" variant="ghost" className="xl:hidden" aria-label="Open context panel" onClick={() => act.drawer("ctx", true)}><PanelRight className="h-4 w-4" /></Button>

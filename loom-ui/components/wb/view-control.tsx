@@ -175,12 +175,12 @@ export function ControlPlane() {
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5" data-testid="cp-kpis">
         {kpis.map((k, i) => { const I = kIcons[i]; const a = ACC[kAcc[i]]; return (
-          <button key={k.label} onClick={() => go(k.view)} className={cn("flex min-w-0 items-center gap-3 rounded-xl border bg-gradient-to-br p-3 text-left transition hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline focus-visible:outline-2", a.box)}>
+          <button key={k.label} onClick={() => go(k.view)} className={cn("flex min-w-0 flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3 rounded-xl border bg-gradient-to-br p-3 text-left transition hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline focus-visible:outline-2", a.box)}>
             <span className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-lg", a.icon)}><I className="h-5 w-5" aria-hidden /></span>
-            <span className="min-w-0 flex-1">
+            <span className="w-full min-w-0 flex-1">
               <span className="flex items-center justify-between gap-1"><span className="text-2xl font-semibold tabular-nums leading-tight">{k.value}</span><span className={cn("h-2 w-2 shrink-0 rounded-full", DOT[k.tone])} aria-hidden /></span>
-              <span className="block truncate text-xs font-medium">{k.label}</span>
-              <span className="block truncate text-[11px] text-muted-foreground">{k.sub}</span>
+              <span className="block text-xs font-medium">{k.label}</span>
+              <span className="block text-[11px] text-muted-foreground">{k.sub}</span>
             </span>
           </button>); })}
       </div>

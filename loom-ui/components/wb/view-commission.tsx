@@ -67,7 +67,7 @@ export function FactoryCommission() {
               <div className="flex flex-wrap items-center gap-2"><Button disabled={!acc.allow || !envsOk.length || (!!fac.acceptance && !stale && fac.acceptance.envs.join() === envsOk.join())} onClick={() => act.acceptFactory()}>Accept for {envsOk.join(", ") || "…"}</Button>{!acc.allow && <span className="text-xs text-warning">{acc.reason}</span>}</div></div>
           </div>)}
       </section>
-      <MockNote>The check engine and gates are real rules over your provisioning and knowledge state. Agent scores, scenario metrics and failures are scripted. Production cannot open here: it needs a release workflow, rollback and incident handling that do not exist yet.</MockNote>
+      <MockNote>The check engine and gates are real rules over your provisioning and knowledge state. Agent scores, scenario metrics and failures are scripted. The production gate cannot open here: release and incident handling are simulated, so commissioning does not evaluate them.</MockNote>
     </div>
   );
 }

@@ -27,9 +27,9 @@ const PHASES: { n: string; name: string; here: "built" | "partly" | "not"; note:
   { n: "1", name: "Factory foundation", here: "built", note: "Discovery, assessment, blueprint (this slice)" },
   { n: "2", name: "Setup and commissioning", here: "built", note: "Provisioning with 4 levels, 7 commissioning stages, gates (this slice)" },
   { n: "3", name: "Software intelligence and knowledge", here: "partly", note: "Knowledge sources, documents, passport, continuity, retrieval (this slice). No live map engine." },
-  { n: "4", name: "Core AI SDLC", here: "partly", note: "Plan, execute, verify, deliver exist as a scripted journey. Requirements, estimation and architecture workspaces do not." },
-  { n: "5", name: "Delivery and operations", here: "not", note: "Release, deployment, incidents, maintenance: not built" },
-  { n: "6", name: "Factory evolution and economics", here: "not", note: "Not built beyond per-work-item cost" },
+  { n: "4", name: "Core AI SDLC", here: "partly", note: "Requirements, estimation, architecture, plan, execute, verify and deliver screens, scripted." },
+  { n: "5", name: "Delivery and operations", here: "partly", note: "Release, canary, rollback and incident screens. Deployments and telemetry are simulated." },
+  { n: "6", name: "Factory evolution and economics", here: "partly", note: "Evolution findings, factory experiments and cost views over example data." },
   { n: "7", name: "Ecosystem and extensions", here: "partly", note: "Registry and manifests exist; no real loading" },
 ];
 

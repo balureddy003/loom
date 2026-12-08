@@ -55,7 +55,7 @@ export function FactorySetup() {
     <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 md:px-8">
       <header className="flex flex-wrap items-start gap-3"><div className="flex-1"><Eyebrow>Factory setup · development environment</Eyebrow><h2 className="mt-1 text-xl font-semibold">{validated} of 12 items validated</h2>
         <p className="mt-1 text-sm text-muted-foreground"><b>Configured</b> means we wrote it down. <b>Provisioned</b> means it exists. <b>Connected</b> means Loom can reach it. <b>Validated</b> means a check proved it works. Only validated counts.</p></div>
-        <div className="flex flex-col items-end gap-1"><Button disabled={!ok.allow || !!fac.busy || validated === 12} loading={!!fac.busy} onClick={() => act.provision("all")}>Provision all</Button></div></header>
+        <div className="flex flex-col items-end gap-1">{validated === 12 && !fac.busy ? <Button onClick={() => act.setView("f-commission")}>Continue to commissioning</Button> : <Button disabled={!ok.allow || !!fac.busy} loading={!!fac.busy} onClick={() => act.provision("all")}>Provision all</Button>}</div></header>
       {!ok.allow && <Denied reason={ok.reason} />}
       {changed && <p role="status" className="rounded-md border border-warning/50 bg-warning/10 p-3 text-sm text-warning">Configuration changed since the factory was accepted. Commissioning is stale (gates: {gates.filter((g) => g.status === "stale").map((g) => g.env).join(", ") || "none"}). Re-commission to reopen them.</p>}
       {!fac.blueprints.length && <Denied reason="No blueprint yet. Provisioning follows a chosen blueprint." />}
