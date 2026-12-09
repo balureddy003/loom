@@ -21,7 +21,7 @@ export interface FactoryState {
   results: Record<string, CheckResult>; stageRun: Record<number, boolean>; running: number | null; acceptance: Acceptance | null; preset: boolean;
 }
 export interface WorkspaceState {
-  scope: "factory" | "work" | "knowledge"; view: ViewId; node: string | null; impact: string | null; rightTab: string; navDrawer: boolean; ctxDrawer: boolean;
+  scope: "factory" | "work" | "knowledge"; view: ViewId; node: string | null; impact: string | null; rightTab: string; navDrawer: boolean; ctxDrawer: boolean; ctxDock: boolean;
   evidenceId: string | null; talkTo: string; attachments: { name: string; kind: "file" | "screenshot" }[]; input: string;
 }
 export interface PrefsState { role: RoleId; individual: LayoutDef; leftW: number; rightW: number; theme: "dark" | "light"; notice: string | null; navMore: boolean }
@@ -101,7 +101,7 @@ export interface Wb {
     validateKnowledge(): void; setRev(r: Rev): void; buildContext(agent: string): void; runColdStart(): void; resolveConflict(): void; comment(id: string, text: string): void; recordUpdate(): void;
     lc(op: string, payload?: Record<string, unknown>): void; switchFactory(id: string): void;
     runStage(n: number): void; runAllStages(): void; recommission(): void; acceptFactory(): void;
-    setWidths(l?: number, r?: number): void; setTheme(t: "dark" | "light"): void; toggleNavMore(): void; understand(repo: string): void; createPlan(): void;
+    setWidths(l?: number, r?: number): void; setTheme(t: "dark" | "light"): void; toggleNavMore(): void; toggleDock(): void; understand(repo: string): void; createPlan(): void;
   };
 }
 const Ctx = createContext<Wb | null>(null);
@@ -109,7 +109,7 @@ export const useWb = () => { const c = useContext(Ctx); if (!c) throw new Error(
 
 export function WbProvider({ children }: { children: React.ReactNode }) {
   const [prefs, setPrefs] = useState<PrefsState>({ role: "owner", individual: EMPTY_LAYOUT, leftW: 232, rightW: 340, theme: "dark", notice: null, navMore: false });
-  const [ws, setWs] = useState<WorkspaceState>({ scope: "factory", view: "c-plane", node: null, impact: null, rightTab: "context", navDrawer: false, ctxDrawer: false, evidenceId: null, talkTo: "loom", attachments: [], input: "" });
+  const [ws, setWs] = useState<WorkspaceState>({ scope: "factory", view: "c-plane", node: null, impact: null, rightTab: "context", navDrawer: false, ctxDrawer: false, ctxDock: false, evidenceId: null, talkTo: "loom", attachments: [], input: "" });
   const [dom, setDom] = useState<DomainState>(initialDomain);
   const [rt, setRt] = useState<RuntimeState>(initialRuntime);
   const [fac, setFac] = useState<FactoryState>(initialFactory);
@@ -711,7 +711,7 @@ export function WbProvider({ children }: { children: React.ReactNode }) {
     attach: (name, kind) => setWs((w) => ({ ...w, attachments: [...w.attachments, { name, kind }] })), removeAttachment: (i) => setWs((w) => ({ ...w, attachments: w.attachments.filter((_, j) => j !== i) })),
     send, confirmUnknown, editPlan, approvePlan, startExecution: () => startExecution(), runtime, decideApproval, provideContext, reassign, reviewFile, runVerification, approveDelivery, remember,
     toggleExtension, setRole, setIndividual, resetLayout: () => setPrefs((p) => ({ ...p, individual: EMPTY_LAYOUT, notice: null })),
-    setWidths: (l, r) => setPrefs((p) => ({ ...p, leftW: l ?? p.leftW, rightW: r ?? p.rightW })), setTheme: (theme) => setPrefs((p) => ({ ...p, theme })), toggleNavMore: () => setPrefs((p) => ({ ...p, navMore: !p.navMore })),
+    setWidths: (l, r) => setPrefs((p) => ({ ...p, leftW: l ?? p.leftW, rightW: r ?? p.rightW })), setTheme: (theme) => setPrefs((p) => ({ ...p, theme })), toggleDock: () => setWs((w) => ({ ...w, ctxDock: !w.ctxDock })), toggleNavMore: () => setPrefs((p) => ({ ...p, navMore: !p.navMore })),
     understand, createPlan, setDriver, runAssessment, chooseBlueprint, provision: (id) => { void provision(id); }, setProvConfig, descope: () => { void descope(); },
     ingest: () => { void ingest(); }, saveDraft, docState, generateDoc, newDoc, confirmClaim, validateKnowledge: () => { void validateKnowledge(); }, setRev, buildContext, runColdStart: () => { void runColdStart(); }, resolveConflict, comment, recordUpdate,
     lc: lcDo,

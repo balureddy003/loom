@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { ROLES } from "@/lib/wb/policy";
 import { getComponent } from "@/lib/wb/registry";
+import { nextStep } from "@/lib/wb/next-step";
 import { useWb, WbProvider } from "@/lib/wb/store";
 import type { RoleId } from "@/lib/wb/types";
 import { ContextPanel } from "./context-panel";
@@ -90,7 +91,8 @@ function TopBar() {
         <select id="role" value={prefs.role} onChange={(e) => act.setRole(e.target.value as RoleId)} className="h-8 w-24 min-w-0 max-w-[9.5rem] rounded-md sm:w-auto border bg-background px-1.5 text-xs">
           {(Object.keys(ROLES) as RoleId[]).map((r) => <option key={r} value={r}>{ROLES[r].label}</option>)}</select>
         <Button size="icon" variant="ghost" aria-label={prefs.theme === "dark" ? "Switch to light theme" : "Switch to dark theme"} onClick={() => act.setTheme(prefs.theme === "dark" ? "light" : "dark")}>{prefs.theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}</Button>
-        <Button size="icon" variant="ghost" className="xl:hidden" aria-label="Open context panel" onClick={() => act.drawer("ctx", true)}><PanelRight className="h-4 w-4" /></Button>
+        <Button size="icon" variant="ghost" className="relative xl:hidden" aria-label="Open context panel" onClick={() => act.drawer("ctx", true)}><PanelRight className="h-4 w-4" />{attention && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-warning" aria-hidden />}</Button>
+        <Button size="icon" variant="ghost" className="relative hidden xl:inline-flex" aria-label={ws.ctxDock ? "Hide context panel" : "Show context panel"} aria-pressed={ws.ctxDock} onClick={act.toggleDock}><PanelRight className="h-4 w-4" />{attention && !ws.ctxDock && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-warning" aria-hidden />}</Button>
       </span>
       <span className="sr-only" aria-live="polite">{ws.view}</span>
     </header>
@@ -126,6 +128,19 @@ function Spine() {
         <li key={x.n} className="shrink-0"><button onClick={() => act.setView(x.tabs[0].id)} aria-current={cur === x.n ? "step" : undefined}
           className={cn("rounded border px-1.5 py-0.5 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", cur === x.n && "border-foreground bg-accent font-medium")}>{i + 1}. {x.n}</button></li>))}
     </ol></nav>
+  );
+}
+
+function NextBar() {
+  const { fac, dom, rt, kn, gates, ws, act } = useWb();
+  const ns = nextStep({ fac, dom, rt, kn, gateStale: gates[0].status === "stale", level: Object.values(fac.prov).filter((p) => p.level === "validated").length, stagesRun: Object.values(fac.stageRun).filter(Boolean).length });
+  if (!ns || ns.view === ws.view) return null;
+  return (
+    <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b bg-accent/40 px-3 py-1.5 text-sm" role="region" aria-label="Next step">
+      <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Next</span>
+      <span className="hidden min-w-0 flex-1 truncate sm:block">{ns.why}</span>
+      <Button size="sm" className="ml-auto sm:ml-0" onClick={() => act.setView(ns.view)}>{ns.label}</Button>
+    </div>
   );
 }
 
@@ -189,10 +204,10 @@ function Frame() {
         <aside className="hidden shrink-0 border-r p-2 lg:block" style={{ width: prefs.leftW }}><NavList /></aside>
         <Resizer side="left" />
         <section className="flex min-w-0 flex-1 flex-col" aria-label="Work canvas">
-          <ViewTabs /><Spine /><Canvas /><InteractionBar />
+          <NextBar /><ViewTabs /><Spine /><Canvas /><InteractionBar />
         </section>
-        {layout.rightOpen && ws.view !== "c-plane" && <Resizer side="right" />}
-        {layout.rightOpen && ws.view !== "c-plane" && <aside className="hidden shrink-0 border-l xl:block" style={{ width: prefs.rightW }} aria-label="Intelligence and context"><ContextPanel /></aside>}
+        {ws.ctxDock && layout.rightOpen && ws.view !== "c-plane" && <Resizer side="right" />}
+        {ws.ctxDock && layout.rightOpen && ws.view !== "c-plane" && <aside className="hidden shrink-0 border-l xl:block" style={{ width: prefs.rightW }} aria-label="Intelligence and context"><ContextPanel /></aside>}
       </div>
       <Drawer open={ws.navDrawer} onClose={() => act.drawer("nav", false)} side="left" label="Navigation"><div className="p-2"><NavList onPick={() => act.drawer("nav", false)} /></div></Drawer>
       <Drawer open={ws.ctxDrawer} onClose={() => act.drawer("ctx", false)} side="right" label="Context"><ContextPanel /></Drawer>
