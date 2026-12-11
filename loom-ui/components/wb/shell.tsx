@@ -40,18 +40,15 @@ function useNav() {
   const { dom, rt } = useWb();
   // Navigation is contextual: items appear when there is something behind them.
   const items = [
-    { id: "c-plane", label: "Control plane", icon: Gauge, show: true },
-    { id: "f-overview", label: "Factory", icon: Factory, show: true },
+    { id: "c-plane", label: "Home", icon: Gauge, show: true },
+    { id: "conversation", label: "Work", icon: MessageSquare, show: true },
     { id: "k-explorer", label: "Knowledge", icon: BookOpen, show: true },
-    { id: "conversation", label: "Software lifecycle", icon: MessageSquare, show: true },
-    { id: "map", label: "Software map", icon: MapIcon, show: true },
-    { id: "g-policy", label: "Governance", icon: ShieldHalf, show: true },
-    { id: "economics", label: "Economics", icon: Wallet, show: true },
-    { id: "agents", label: "Agents", icon: Bot, show: true },
-    { id: "extensions", label: "Extensions", icon: Puzzle, show: true },
+    { id: "f-overview", label: "Factory", icon: Factory, show: true },
   ].filter((i) => i.show);
   const more = [
     { id: "portfolio", label: "Portfolio", icon: Briefcase }, { id: "factories", label: "Factories", icon: Factory }, { id: "projects", label: "Projects", icon: FolderGit2 },
+    { id: "map", label: "Software map", icon: MapIcon }, { id: "g-policy", label: "Governance", icon: ShieldHalf }, { id: "economics", label: "Economics", icon: Wallet },
+    { id: "agents", label: "Agents", icon: Bot }, { id: "extensions", label: "Extensions", icon: Puzzle },
     { id: "operations", label: "Operations", icon: Activity }, { id: "workspace", label: "Workspace layout", icon: LayoutGrid },
   ];
   return { items, more, live: rt.status === "running" };
