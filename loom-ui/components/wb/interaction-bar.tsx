@@ -52,7 +52,7 @@ export function InteractionBar() {
         <div className="flex flex-wrap items-center gap-1.5" role="toolbar" aria-label="Actions for this workspace">
           {visible.map((c) => (
             <button key={c.key} onClick={c.enabled ? c.run : undefined} aria-disabled={!c.enabled} title={c.enabled ? undefined : c.why}
-              className={cn("h-7 rounded-full border px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", c.enabled ? "hover:bg-accent" : "cursor-not-allowed text-muted-foreground opacity-60")}>{c.label}</button>))}
+              className={cn("h-7 rounded-full border px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", c.enabled ? "hover:bg-accent" : "cursor-not-allowed border-dashed text-muted-foreground")}>{c.label}</button>))}
           <span className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">
             {sel && <span className="rounded border px-1.5 py-0.5">Context: {sel}<button aria-label="Clear context" className="ml-1" onClick={() => act.selectNode(null)}>×</button></span>}
             <label className="flex items-center gap-1">To <select aria-label="Send to" className="h-7 rounded-md border bg-background px-1" value={ws.talkTo} onChange={(e) => act.setTalkTo(e.target.value)}>

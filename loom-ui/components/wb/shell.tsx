@@ -10,6 +10,7 @@ import { ROLES } from "@/lib/wb/policy";
 import { getComponent } from "@/lib/wb/registry";
 import { nextStep } from "@/lib/wb/next-step";
 import { useWb, WbProvider } from "@/lib/wb/store";
+import { tabKeys } from "@/lib/wb/tab-keys";
 import type { RoleId } from "@/lib/wb/types";
 import { ContextPanel } from "./context-panel";
 import { InteractionBar } from "./interaction-bar";
@@ -91,7 +92,7 @@ function TopBar() {
         <Button size="icon" variant="ghost" className="relative xl:hidden" aria-label="Open context panel" onClick={() => act.drawer("ctx", true)}><PanelRight className="h-4 w-4" />{attention && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-warning" aria-hidden />}</Button>
         <Button size="icon" variant="ghost" className="relative hidden xl:inline-flex" aria-label={ws.ctxDock ? "Hide context panel" : "Show context panel"} aria-pressed={ws.ctxDock} onClick={act.toggleDock}><PanelRight className="h-4 w-4" />{attention && !ws.ctxDock && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-warning" aria-hidden />}</Button>
       </span>
-      <span className="sr-only" aria-live="polite">{ws.view}</span>
+      <h1 className="sr-only" aria-live="polite">{ALL_TABS.find((t) => t.id === ws.view)?.label ?? "Loom workbench"}</h1>
     </header>
   );
 }
@@ -106,9 +107,9 @@ function ViewTabs() {
     || (id === "l-ops" && lc.incidents.some((i) => i.state !== "resolved")) || (id === "l-arch" && lc.adrs.some((a) => a.state === "in-review"));
   const has = (id: string) => ({ conversation: true, map: dom.analysis === "done", plan: !!dom.plan, execution: rt.timeline.length > 0, code: ["executed", "verifying", "verified", "delivered"].includes(dom.stage), verify: ["verified", "verifying", "executed", "delivered"].includes(dom.stage), delivery: dom.delivery !== "none" } as Record<string, boolean>)[id] ?? true;
   return (
-    <div role="tablist" aria-label={ws.view.startsWith("f-") ? "Factory views" : ws.view.startsWith("k-") ? "Knowledge views" : "Views"} className="flex shrink-0 overflow-x-auto border-b px-2">
+    <div role="tablist" aria-label={ws.view.startsWith("f-") ? "Factory views" : ws.view.startsWith("k-") ? "Knowledge views" : "Views"} className="flex shrink-0 overflow-x-auto border-b px-2" onKeyDown={tabKeys}>
       {tabs.map((t) => (
-        <button key={t.id} role="tab" aria-selected={ws.view === t.id} onClick={() => act.setView(t.id)}
+        <button key={t.id} role="tab" aria-selected={ws.view === t.id} tabIndex={ws.view !== t.id && tabs.some((x) => x.id === ws.view) ? -1 : 0} onClick={() => act.setView(t.id)}
           className={cn("relative h-10 shrink-0 px-3 text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", ws.view === t.id && "font-medium text-foreground after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:bg-foreground", !has(t.id) && ws.view !== t.id && "opacity-50")}>
           {t.label}{badge(t.id) && <span className="ml-1 text-warning" aria-label="needs attention">▲</span>}</button>))}
     </div>
@@ -175,8 +176,9 @@ function Drawer({ open, onClose, side, label, children }: { open: boolean; onClo
     closeRef.current?.focus();
     const h = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     document.addEventListener("keydown", h);
-    return () => document.removeEventListener("keydown", h);
-  }, [open, onClose]);
+    return () => { document.removeEventListener("keydown", h); opener?.focus(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- onClose is a new function each render; re-running would lose the opener
+  }, [open]);
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-40" role="dialog" aria-modal="true" aria-label={label}>
@@ -186,6 +188,7 @@ function Drawer({ open, onClose, side, label, children }: { open: boolean; onClo
         <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
       </div>
     </div>
+    const opener = document.activeElement as HTMLElement | null;
   );
 }
 
@@ -193,7 +196,6 @@ function Frame() {
   const { prefs, ws, act, layout } = useWb();
   return (
     <div className="flex h-dvh flex-col bg-background text-foreground">
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground">Skip to canvas</a>
       <TopBar />
       <div className="flex min-h-0 flex-1">
         {/* left: drawer on phones, icon rail on tablets, full column on desktop */}
