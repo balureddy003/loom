@@ -13,6 +13,7 @@ export function FactoryCommission() {
   const { fac, gates, act, can } = useWb();
   const [open, setOpen] = useState<string | null>(null);
   const run = can("factory.commission"), acc = can("factory.accept");
+  const [folded, setFolded] = useState<number[]>([]);
   const allRun = [1, 2, 3, 4, 5, 6].every((n) => fac.stageRun[n]);
   const stale = gates.some((g) => g.status === "stale");
   const results = fac.results;
@@ -36,7 +37,9 @@ export function FactoryCommission() {
           <section key={st.n} className="space-y-2"><div className="flex flex-wrap items-center gap-2"><Eyebrow>Stage {st.n} · {st.name}</Eyebrow>{done && <Badge variant="outline">Run</Badge>}
             <Button size="sm" variant="outline" className="ml-auto h-7" disabled={!run.allow || fac.running !== null || !fac.blueprints.length || (st.n > 1 && !fac.stageRun[st.n - 1])} onClick={() => act.runStage(st.n)}>{done ? "Run again" : "Run stage"}</Button></div>
             <p className="text-xs text-muted-foreground">{st.goal}</p>
-            <ul className="divide-y rounded-md border text-sm">{checks.map((c) => { const r = results[c.id]; const isOpen = open === c.id;
+            {done && checks.every((c) => ["passed", "approved"].includes(results[c.id]?.state)) && !folded.includes(st.n)
+              ? <button className="flex w-full items-center gap-2 rounded-md border p-2.5 text-left text-sm hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => setFolded((f) => [...f, st.n])}><span className="flex-1">All {checks.length} checks passed</span><span className="text-xs text-muted-foreground">Show</span></button>
+              : <ul className="divide-y rounded-md border text-sm">{checks.map((c) => { const r = results[c.id]; const isOpen = open === c.id;
               return (
                 <li key={c.id}><button className="flex w-full flex-wrap items-center gap-2 p-2.5 text-left hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : c.id)}>
                   <span className="min-w-0 flex-1">{c.label}{r?.score !== undefined && <span className={cn("ml-2 font-mono text-xs", r.score < THRESHOLD ? "text-destructive" : "text-muted-foreground")}>{r.score.toFixed(2)} / {THRESHOLD.toFixed(2)}</span>}</span>
@@ -47,7 +50,7 @@ export function FactoryCommission() {
                       {r.limitation && <p className="text-warning">Limitation: {r.limitation}</p>}{r.remediation && <p>Remediation: {r.remediation}</p>}
                       {r.metrics && <dl className="grid grid-cols-2 gap-x-4 gap-y-0.5 font-mono sm:grid-cols-4"><dt>Completion</dt><dd>{r.metrics.completion}%</dd><dt>Correctness</dt><dd>{r.metrics.correctness}</dd><dt>Test quality</dt><dd>{r.metrics.tests}</dd><dt>Regression</dt><dd>{r.metrics.regression}</dd><dt>Human steps</dt><dd>{r.metrics.human}</dd><dt>Cost</dt><dd>{r.metrics.cost} units</dd><dt>Time</dt><dd>{r.metrics.mins} min</dd><dt>Repeatable</dt><dd>{r.metrics.repeat}</dd></dl>}
                     </div>)}
-                </li>);})}</ul></section>);
+                </li>);})}</ul>}</section>);
       })}
 
       <section className="space-y-3 border-t pt-6"><Eyebrow>Stage 7 · Factory acceptance report</Eyebrow>
@@ -67,7 +70,7 @@ export function FactoryCommission() {
               <div className="flex flex-wrap items-center gap-2"><Button disabled={!acc.allow || !envsOk.length || (!!fac.acceptance && !stale && fac.acceptance.envs.join() === envsOk.join())} onClick={() => act.acceptFactory()}>Accept for {envsOk.join(", ") || "…"}</Button>{!acc.allow && <span className="text-xs text-warning">{acc.reason}</span>}</div></div>
           </div>)}
       </section>
-      <MockNote>The check engine and gates are real rules over your provisioning and knowledge state. Agent scores, scenario metrics and failures are scripted. Production cannot open here: it needs a release workflow, rollback and incident handling that do not exist yet.</MockNote>
+      <MockNote>The check engine and gates are real rules over your provisioning and knowledge state. Agent scores, scenario metrics and failures are scripted. The production gate cannot open here: release and incident handling are simulated, so commissioning does not evaluate them.</MockNote>
     </div>
   );
 }

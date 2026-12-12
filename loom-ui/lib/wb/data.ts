@@ -52,8 +52,8 @@ export const IMPACT: Record<string, { affected: string[]; risks: string[] }> = {
 };
 
 export const UNKNOWNS = [
-  { id: "u1", factRef: "batch", question: "Does billing-batch call GET /customers with a limit parameter?", resolvesTo: "No limit parameter. It pages with cursors (ADR-007), as confirmed by the batch owner." },
-  { id: "u2", factRef: "evt", question: "Is billing-batch really a subscriber to customer.updated?", resolvesTo: "Yes, it subscribes. This change does not touch the event." },
+  { id: "u1", factRef: "batch", question: "Does billing-batch call GET /customers with a limit parameter?", resolvesTo: "No limit parameter. It pages with cursors (ADR-007)." },
+  { id: "u2", factRef: "evt", question: "Is billing-batch really a subscriber to customer.updated?", resolvesTo: "Yes, it subscribes to customer.updated." },
 ];
 
 export const AGENTS: AgentDef[] = [
@@ -87,7 +87,7 @@ export const PLAN: Plan = {
     { id: "k1", text: "A consumer relies on a large limit.", level: "medium", mitigation: "Contract test against customer-web pact; confirm billing-batch behaviour." },
     { id: "k2", text: "Contract change is public.", level: "low", mitigation: "Builder needs explicit approval before touching contracts/." },
   ],
-  estimate: { low: 3.5, high: 6.5, ceiling: 9, confidence: "Medium: two assumptions are unconfirmed" },
+  estimate: { low: 3.5, high: 6.5, ceiling: 9, confidence: "Medium" },
   acceptance: [
     { id: "c1", text: "limit=0, limit=-1 and limit=101 return 422.", on: true },
     { id: "c2", text: "No limit returns 50 items, as before.", on: true },

@@ -13,7 +13,7 @@ export const ACCEPTED: FactStatus[] = ["source-confirmed", "independently-verifi
 
 export interface Source { id: string; name: string; cls: "engineering" | "enterprise" | "operational" | "human"; location: string; status: "not-connected" | "connected" | "inaccessible" | "synced"; items: number | null; excluded: number; rev: string; lastSync: string; access: string; note: string }
 export interface DocVersion { v: number; at: string; by: string; body: string; note: string; rev: string }
-export interface Doc { id: string; title: string; type: string; state: KState; steward: string; sourceId: string; restricted: boolean; reviewBy: string; origin: "source" | "loom" | "ai-draft"; versions: DocVersion[]; comments?: { by: string; at: string; text: string }[]; asset: string }
+export interface Doc { id: string; title: string; type: string; state: KState; steward: string; sourceId: string; restricted: boolean; reviewBy: string; origin: "source" | "loom" | "ai-draft"; versions: DocVersion[]; comments?: { by: string; at: string; text: string }[]; asset: string; /** Roles that wrote or submitted the unapproved version. None of them may approve it. */ authors?: string[] }
 export interface Claim { id: string; section: "intent" | "behaviour" | "architecture" | "operations" | "continuity" | "quality"; kind: string; statement: string; status: FactStatus; src: string; from: Rev; to?: Rev; trigger: string; docs: string[] }
 export interface Evidence { id: string; claim: string; source: string; loc: string; method: string; status: string; rev: string; at: string; by: string }
 export interface RecordVersion { v: number; rev: Rev; at: string; by: string; note: string }

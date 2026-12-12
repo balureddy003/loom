@@ -1,4 +1,5 @@
 "use client";
+import { tabKeys } from "@/lib/wb/tab-keys";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,7 +31,7 @@ export function ContextPanel() {
   const current = core.includes(tab) || ext.some((e) => e.id === tab) ? tab : core[0];
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div role="tablist" aria-label="Context panel" className="flex shrink-0 overflow-x-auto border-b">
+      <div role="tablist" aria-label="Context panel" className="flex shrink-0 overflow-x-auto border-b" onKeyDown={tabKeys}>
         {core.map((t) => (
           <button key={t} role="tab" id={`ctx-tab-${t}`} aria-selected={current === t} aria-controls="ctx-body" onClick={() => act.setRightTab(t)}
             className={cn("relative h-10 shrink-0 px-3 text-xs font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", current === t && "text-foreground after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:bg-foreground")}>
@@ -55,6 +56,7 @@ export function ContextPanel() {
 
 function ContextTab() {
   const { ws, dom, rt, act } = useWb();
+  const [asking, setAsking] = useState<string | null>(null);
   const n = NODES.find((x) => x.id === ws.node);
   const edges = n ? EDGES.filter((e) => e.from === n.id || e.to === n.id) : [];
   const open = UNKNOWNS.filter((u) => !dom.resolved.includes(u.id));
@@ -74,7 +76,10 @@ function ContextTab() {
       {dom.analysis === "done" && (
         <section className="space-y-2"><Eyebrow>Open unknowns · {open.length}</Eyebrow>
           {open.length === 0 && <p className="text-muted-foreground">All resolved.</p>}
-          <ul className="space-y-3">{open.map((u) => (<li key={u.id} className="space-y-1.5"><p>{u.question}</p><Button size="sm" variant="outline" className="h-8" onClick={() => act.confirmUnknown(u.id)}>Confirm what I know</Button></li>))}</ul>
+          <ul className="space-y-3">{open.map((u) => (<li key={u.id} className="space-y-1.5"><p>{u.question}</p>
+            {asking === u.id ? <div className="space-y-1.5 rounded-md border p-2"><p className="text-xs text-muted-foreground">You would be recording this as true, under your role:</p><p className="text-xs">{u.resolvesTo}</p>
+              <div className="flex flex-wrap gap-2"><Button size="sm" className="h-8" onClick={() => { act.confirmUnknown(u.id); setAsking(null); }}>Yes, record it</Button><Button size="sm" variant="outline" className="h-8" onClick={() => setAsking(null)}>Cancel</Button></div></div>
+              : <Button size="sm" variant="outline" className="h-8" onClick={() => setAsking(u.id)}>Review proposed answer</Button>}</li>))}</ul>
           {dom.resolved.length > 0 && <p className="text-xs text-success">✓ {dom.resolved.length} confirmed by a person</p>}</section>
       )}
       {active.length > 0 && (

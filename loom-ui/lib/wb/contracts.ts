@@ -23,9 +23,9 @@ const F = (name: string, type: FType, required: boolean, desc: string, pii = fal
 const customersBody: Body = {
   fields: [F("id", "string", true, "Stable customer id"), F("name", "string", true, "Display name"), F("email", "string", true, "Contact email", true), F("phone", "string", false, "Contact phone", true), F("createdAt", "timestamp", true, "When the customer was created")],
   sla: { latencyP95Ms: 300, availabilityPct: 99.5 },
-  quality: ["A limit outside 1 to 100 is rejected with HTTP 400", "email and phone never appear in logs"],
+  quality: ["A limit outside 1 to 100 is rejected with HTTP 422", "email and phone never appear in logs"],
   terms: "Internal consumers only. Do not cache personal data beyond the request.",
-  agent: [{ q: "What happens if limit is 0?", a: "The request is rejected with HTTP 400.", verified: true }, { q: "Is phone always present?", a: "Yes.", verified: false }],
+  agent: [{ q: "What happens if limit is 0?", a: "The request is rejected with HTTP 422.", verified: true }, { q: "Is phone always present?", a: "Yes.", verified: false }],
 };
 const eventsBody: Body = {
   fields: [F("eventId", "string", true, "Unique event id"), F("type", "string", true, "Event type"), F("customerId", "string", true, "Customer the event is about"), F("occurredAt", "timestamp", true, "When it happened"), F("payload", "object", false, "Event data")],

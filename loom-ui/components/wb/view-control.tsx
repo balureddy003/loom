@@ -175,12 +175,12 @@ export function ControlPlane() {
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5" data-testid="cp-kpis">
         {kpis.map((k, i) => { const I = kIcons[i]; const a = ACC[kAcc[i]]; return (
-          <button key={k.label} onClick={() => go(k.view)} className={cn("flex min-w-0 items-center gap-3 rounded-xl border bg-gradient-to-br p-3 text-left transition hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline focus-visible:outline-2", a.box)}>
+          <button key={k.label} onClick={() => go(k.view)} className={cn("flex min-w-0 flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3 rounded-xl border bg-gradient-to-br p-3 text-left transition hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline focus-visible:outline-2", a.box)}>
             <span className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-lg", a.icon)}><I className="h-5 w-5" aria-hidden /></span>
-            <span className="min-w-0 flex-1">
+            <span className="w-full min-w-0 flex-1">
               <span className="flex items-center justify-between gap-1"><span className="text-2xl font-semibold tabular-nums leading-tight">{k.value}</span><span className={cn("h-2 w-2 shrink-0 rounded-full", DOT[k.tone])} aria-hidden /></span>
-              <span className="block truncate text-xs font-medium">{k.label}</span>
-              <span className="block truncate text-[11px] text-muted-foreground">{k.sub}</span>
+              <span className="block text-xs font-medium">{k.label}</span>
+              <span className="block text-[11px] text-muted-foreground">{k.sub}</span>
             </span>
           </button>); })}
       </div>
@@ -203,7 +203,7 @@ export function ControlPlane() {
                       className={cn("flex h-[84px] w-full flex-col items-center justify-center gap-0.5 border-y px-3 text-center transition hover:brightness-125 focus-visible:outline focus-visible:outline-2", TONE[s.tone])}>
                       <I className="h-4 w-4" aria-hidden />
                       <span className="w-full truncate text-[11px] font-medium">{s.label} <span className="tabular-nums">({s.count})</span></span>
-                      <span className="w-full truncate text-[10px] opacity-80">{s.unit}</span>
+                      <span className="w-full truncate text-[11px]">{s.unit}</span>
                     </button>
                   </li>); })}
               </ol>
@@ -244,7 +244,7 @@ export function ControlPlane() {
                     <p className="text-xs tabular-nums text-muted-foreground">{run} active · {wait} waiting · {done} verified</p>
                   </li>); })}
               </ul>
-              <p className="text-xs text-muted-foreground">Task counts in the current run. Approved autonomy per capability: <button className="underline" onClick={() => go("g-policy")}>Governance</button>.{autonomyRows.length ? "" : ""}</p>
+              <p className="text-xs text-muted-foreground">Task counts in the current run. Approved autonomy per capability: <button className="inline-block min-h-6 underline" onClick={() => go("g-policy")}>Governance</button>.{autonomyRows.length ? "" : ""}</p>
             </Card>
             <Card title="Factory health" tag>
               <div className="flex items-center gap-4">
@@ -308,7 +308,7 @@ export function ControlPlane() {
               <li className="flex justify-between gap-2"><span className="flex items-center gap-2"><Gauge className="h-4 w-4 text-muted-foreground" aria-hidden />Claims, evidence links</span><b className="tabular-nums">{knowledge.claims}, {knowledge.evidence}</b></li>
               <li className="flex justify-between gap-2"><span className="flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-muted-foreground" aria-hidden />Cold-start questions</span><b>{knowledge.answered === null ? "not run" : `${knowledge.answered} / ${kn.cold?.length}`}</b></li>
             </ul>
-            <button onClick={() => go("k-explorer")} className="text-xs underline">Open the knowledge explorer</button>
+            <button onClick={() => go("k-explorer")} className="inline-block min-h-6 text-xs underline">Open the knowledge explorer</button>
           </Card>
         </div>
       </div>

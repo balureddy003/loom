@@ -4,7 +4,7 @@ import { adoptionCheck, route as routePicks, type Mode } from "./frontier";
 // Reducer for the lifecycle slice. Pure: (state, op, payload, ctx) -> new state plus a notice.
 // Every refusal here is a rule, not a stub. The store calls the policy check before this runs.
 import {
-  ADR_OPTS, BASELINES, buildDeliveryPlan, canaryMetrics, CANARY, DIAGNOSIS, EFFORT_DAYS, EXTRACTED, HERITAGE_COMPARE, HERITAGE_SCENARIOS, lrank, maxFor, fromApproved, NEW_INCIDENT, PRESERVE_THRESHOLD, relChecks, verdict, VTYPES,
+  ADR_OPTS, BASELINES, buildDeliveryPlan, canaryMetrics, CANARY, DIAGNOSIS, EFFORT_DAYS, EXTRACTED, HERITAGE_COMPARE, HERITAGE_SCENARIOS, lrank, maxFor, fromApproved, NEW_INCIDENT, PRESERVE_THRESHOLD, gateBlock, haltIncident, relChecks, verdict, VTYPES,
   type Ctx, type Env, type Lc, type Out, type Profile, type Req,
 } from "./lifecycle-data";
 
@@ -94,7 +94,9 @@ export function reduce(s: Lc, op: string, p: Record<string, unknown>, c: Ctx): O
       return no(s, "Unknown step.");
     }
     case "rel.notes": { if (s.rel.notes !== "draft") return no(s, "There are no drafted release notes to approve."); return ok({ ...s, rel: { ...s.rel, notes: "approved" } }, c, "Release notes approved."); }
+    case "rel.gatesim": return ok({ ...s, rel: { ...s.rel, gateSim: !s.rel.gateSim } }, c, `Simulation control: production gate override ${s.rel.gateSim ? "removed" : "turned on. The factory is still not commissioned for production"}.`);
     case "rel.approve": {
+      const shut = gateBlock(s.rel, c, p.env as Env); if (shut) return no(s, `Cannot approve ${String(p.env)}: the factory gate is closed (${shut}).`);
       const env = p.env as Env; const miss = relChecks(s.rel, c).filter((k) => !k.ok);
       if (miss.length) return no(s, `Cannot approve ${env}: ${miss[0].label} is not met (${miss[0].why}).`);
       if (env === "staging" && !s.rel.deployed.includes("development")) return no(s, "Promote through development first. Environments are promoted in order.");
@@ -103,6 +105,7 @@ export function reduce(s: Lc, op: string, p: Record<string, unknown>, c: Ctx): O
     }
     case "rel.deploy": {
       const env = p.env as Env;
+      const shut = gateBlock(s.rel, c, env); if (shut) return no(s, `Cannot deploy to ${env}: the factory gate is closed (${shut}).`);
       if (!s.rel.build) return no(s, "There is no build artefact to deploy.");
       if (s.rel.deployed.includes(env)) return no(s, `${env} already runs this release.`);
       if (env !== "development" && !s.rel.approved.includes(env)) return no(s, `${env} needs an explicit approval by an authorised person before deployment. Agents do not deploy here.`);
@@ -111,17 +114,18 @@ export function reduce(s: Lc, op: string, p: Record<string, unknown>, c: Ctx): O
     }
     case "rel.fault": return ok({ ...s, rel: { ...s.rel, fault: !s.rel.fault } }, c, `Simulation control: canary fault ${s.rel.fault ? "removed" : "injected"}. This only changes the scripted metrics.`);
     case "rel.canary": {
+      const shut = gateBlock(s.rel, c, "production"); if (shut) return no(s, `Cannot advance the canary: the factory gate is closed (${shut}).`);
       if (!s.rel.approved.includes("production")) return no(s, "Production is not approved.");
       if (s.rel.deployed.includes("production")) return no(s, "Production already runs this release.");
       if (!s.rel.started) return no(s, "Start the canary first.");
       if (s.rel.halted) return no(s, "The canary is halted.");
       const next = CANARY.find((x) => x > s.rel.canary)!; const m = canaryMetrics(next, s.rel.fault);
-      if (m.errorRate > m.threshold) return ok({ ...s, rel: { ...s.rel, canary: next, halted: `Halted at ${next}%: error rate ${m.errorRate.toFixed(1)}% is above ${m.threshold.toFixed(1)}%. Traffic returned to 1.7.0.` } }, c, `Canary halted at ${next}%: error rate ${m.errorRate.toFixed(1)}% above the ${m.threshold.toFixed(1)}% threshold. Traffic was returned to 1.7.0 automatically.`);
+      if (m.errorRate > m.threshold) return ok({ ...s, incidents: [haltIncident(s.incidents.filter((i) => i.halt).length, next, m.errorRate, m.threshold), ...s.incidents], rel: { ...s.rel, canary: next, halted: `Halted at ${next}%: error rate ${m.errorRate.toFixed(1)}% is above ${m.threshold.toFixed(1)}%. Traffic returned to 1.7.0.` } }, c, `Canary halted at ${next}%: error rate ${m.errorRate.toFixed(1)}% above the ${m.threshold.toFixed(1)}% threshold. Traffic was returned to 1.7.0 automatically.`);
       if (next === 100) return ok({ ...s, rel: { ...s.rel, canary: 100, deployed: [...s.rel.deployed, "production"] }, incidents: s.incidents.some((i) => i.id === NEW_INCIDENT.id) ? s.incidents : [NEW_INCIDENT, ...s.incidents] }, c, "Canary reached 100% within thresholds. Production runs 1.8.0.", { kev: "Release 1.8.0 reached production." });
       return ok({ ...s, rel: { ...s.rel, canary: next } }, c, `Canary at ${next}%: error rate ${m.errorRate.toFixed(1)}%, p95 ${m.p95} ms. Within thresholds.`);
     }
     case "rel.post": { const env = p.env as Env; if (!s.rel.deployed.includes(env)) return no(s, `${env} has not been deployed.`); return ok({ ...s, rel: { ...s.rel, post: [...s.rel.post, env] } }, c, `Post-deployment validation passed in ${env} (smoke suite, 4 of 4).`); }
-    case "rel.reset": return ok({ ...s, rel: { ...s.rel, halted: null, canary: 0, started: false, fault: false, approved: s.rel.approved.filter((e) => e !== "production") } }, c, "Canary reset. Production approval was withdrawn and must be given again.");
+    case "rel.reset": return ok({ ...s, incidents: s.incidents.map((i) => (i.halt && i.state !== "resolved" ? { ...i, state: "resolved" as const, rca: "Not established. Closed when the canary was reset." } : i)), rel: { ...s.rel, halted: null, canary: 0, started: false, fault: false, approved: s.rel.approved.filter((e) => e !== "production") } }, c, "Canary reset. Production approval was withdrawn and must be given again.");
     case "rel.rollback": {
       if (!s.rel.deployed.includes("production")) return no(s, "Production does not run this release.");
       return ok({ ...s, rel: { ...s.rel, deployed: s.rel.deployed.filter((e) => e !== "production"), post: s.rel.post.filter((e) => e !== "production"), rolledBack: true, canary: 0, started: false, approved: s.rel.approved.filter((e) => e !== "production") } }, c, "Production rolled back to 1.7.0 using the recorded plan.");

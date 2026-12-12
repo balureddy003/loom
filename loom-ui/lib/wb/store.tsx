@@ -21,7 +21,7 @@ export interface FactoryState {
   results: Record<string, CheckResult>; stageRun: Record<number, boolean>; running: number | null; acceptance: Acceptance | null; preset: boolean;
 }
 export interface WorkspaceState {
-  scope: "factory" | "work" | "knowledge"; view: ViewId; node: string | null; impact: string | null; rightTab: string; navDrawer: boolean; ctxDrawer: boolean;
+  scope: "factory" | "work" | "knowledge"; view: ViewId; node: string | null; impact: string | null; rightTab: string; navDrawer: boolean; ctxDrawer: boolean; ctxDock: boolean;
   evidenceId: string | null; talkTo: string; attachments: { name: string; kind: "file" | "screenshot" }[]; input: string;
 }
 export interface PrefsState { role: RoleId; individual: LayoutDef; leftW: number; rightW: number; theme: "dark" | "light"; notice: string | null; navMore: boolean }
@@ -101,7 +101,7 @@ export interface Wb {
     validateKnowledge(): void; setRev(r: Rev): void; buildContext(agent: string): void; runColdStart(): void; resolveConflict(): void; comment(id: string, text: string): void; recordUpdate(): void;
     lc(op: string, payload?: Record<string, unknown>): void; switchFactory(id: string): void;
     runStage(n: number): void; runAllStages(): void; recommission(): void; acceptFactory(): void;
-    setWidths(l?: number, r?: number): void; setTheme(t: "dark" | "light"): void; toggleNavMore(): void; understand(repo: string): void; createPlan(): void;
+    setWidths(l?: number, r?: number): void; setTheme(t: "dark" | "light"): void; toggleNavMore(): void; toggleDock(): void; understand(repo: string): void; createPlan(): void;
   };
 }
 const Ctx = createContext<Wb | null>(null);
@@ -109,19 +109,21 @@ export const useWb = () => { const c = useContext(Ctx); if (!c) throw new Error(
 
 export function WbProvider({ children }: { children: React.ReactNode }) {
   const [prefs, setPrefs] = useState<PrefsState>({ role: "owner", individual: EMPTY_LAYOUT, leftW: 232, rightW: 340, theme: "dark", notice: null, navMore: false });
-  const [ws, setWs] = useState<WorkspaceState>({ scope: "factory", view: "c-plane", node: null, impact: null, rightTab: "context", navDrawer: false, ctxDrawer: false, evidenceId: null, talkTo: "loom", attachments: [], input: "" });
+  const [ws, setWs] = useState<WorkspaceState>({ scope: "factory", view: "c-plane", node: null, impact: null, rightTab: "context", navDrawer: false, ctxDrawer: false, ctxDock: false, evidenceId: null, talkTo: "loom", attachments: [], input: "" });
   const [dom, setDom] = useState<DomainState>(initialDomain);
   const [rt, setRt] = useState<RuntimeState>(initialRuntime);
   const [fac, setFac] = useState<FactoryState>(initialFactory);
   const [kn, setKn] = useState<KnState>(initialKn);
   const [lc, setLc] = useState<Lc>(initialLc);
-  const [lcNote, setLcNote] = useState<{ text: string; tone?: "blocked" | "ok"; n: number } | null>(null);
+  const [lcNote, setLcNote] = useState<{ text: string; tone?: "blocked" | "ok"; n: number; keep?: boolean } | null>(null);
   const all = useRef({ prefs, ws, dom, rt, fac, kn, lc });
   all.current = { prefs, ws, dom, rt, fac, kn, lc };
   const ids = useRef({ msg: 10, ev: 1 });
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const later = (fn: () => void, ms: number) => { timers.current.push(setTimeout(fn, ms)); };
   useEffect(() => () => { timers.current.forEach(clearTimeout); }, []);
+  // A status message belongs to the screen that raised it. `keep` carries one across a deliberate redirect.
+  useEffect(() => { setLcNote((n) => (n?.keep ? { ...n, keep: false } : null)); }, [ws.view]);
 
   // `?factory=ready` skips setup with a clearly labelled preset so the work journey can be tried directly
   useEffect(() => {
@@ -306,13 +308,14 @@ export function WbProvider({ children }: { children: React.ReactNode }) {
     trail("Ingested sources");
   };
   const mapDoc = (id: string, f: (d: Doc) => Doc) => setKn((k) => ({ ...k, docs: k.docs.map((d) => (d.id === id ? f(d) : d)) }));
+  const withAuthor = (d: Doc) => Array.from(new Set([...(d.authors ?? []), all.current.prefs.role]));
   const saveDraft = (id: string, body: string, note: string) => {
     if (!guard("knowledge.edit")) return;
     const d = all.current.kn.docs.find((x) => x.id === id); if (!d) return;
     if (d.restricted && !decide(all.current.prefs.role, "knowledge.restricted").allow) { push({ from: "system", who: "Policy", text: "That document is restricted for your role.", tone: "blocked" }); return; }
     const cur = d.versions[d.versions.length - 1];
     if (cur.body === body) { push({ from: "system", who: "Knowledge", text: "No change to save." }); return; }
-    mapDoc(id, (x) => ({ ...x, state: "draft", versions: [...x.versions, { v: cur.v + 1, at: clock(), by: ROLES[all.current.prefs.role].label, body, note: note || "Edited in Loom", rev: cur.rev }] }));
+    mapDoc(id, (x) => ({ ...x, state: "draft", authors: withAuthor(x), versions: [...x.versions, { v: cur.v + 1, at: clock(), by: ROLES[all.current.prefs.role].label, body, note: note || "Edited in Loom", rev: cur.rev }] }));
     trail(`Saved v${cur.v + 1} of “${d.title}” as draft`);
   };
   const recordUpdate = () => {
@@ -330,10 +333,15 @@ export function WbProvider({ children }: { children: React.ReactNode }) {
     if (!guard(need)) return;
     if (st === "published" && d.state !== "approved") { push({ from: "system", who: "Knowledge", text: "A document must be approved before it is published.", tone: "blocked" }); return; }
     if (st === "approved" && d.state !== "under-review") { push({ from: "system", who: "Knowledge", text: "Only a document under review can be approved.", tone: "blocked" }); return; }
-    mapDoc(id, (x) => ({ ...x, state: st }));
+    if (st === "approved" && d.authors?.includes(all.current.prefs.role)) { push({ from: "system", who: "Knowledge", text: "Segregation of duty: you wrote or submitted this version, so a different reviewer must approve it.", tone: "blocked" }); return; }
+    mapDoc(id, (x) => ({ ...x, state: st, authors: st === "under-review" ? withAuthor(x) : st === "approved" ? [] : x.authors }));
     trail(`“${d.title}”: ${d.state} to ${st}`);
     if (st === "published") {
       if (id === "d-arch") setKn((k) => ({ ...k, claims: k.claims.map((c) => (c.id === "a2" ? { ...c, status: "human-confirmed" as const, statement: "Data lives in customers-db (Postgres 15). The earlier architecture text was corrected.", src: "d-arch v2 (approved)" } : c)) }));
+      // Publishing the fix closes the gap it was written for; otherwise the cold-start test could never pass.
+      const settle = (claim: string, statement: string) => setKn((k) => ({ ...k, claims: k.claims.map((c) => (c.id === claim ? { ...c, status: "human-confirmed" as const, statement, src: `${id} (published)` } : c)) }));
+      if (id === "d-runbook") settle("op2", "A deployment and rollback runbook is published.");
+      if (id === "d-guide" && d.versions[d.versions.length - 1].body === GUIDE_FIX) settle("b1c", "The pagination guide was corrected to a default of 50.");
       const docs = all.current.kn.docs;
       const pub = (x: string) => x === id || docs.find((q) => q.id === x)?.state === "published";
       if (all.current.dom.delivery === "approved" && pub("d-apiref") && pub("d-guide") && all.current.kn.docs.find((q) => q.id === "d-apiref")!.versions.length > 1) setTimeout(recordUpdate, 0);
@@ -344,12 +352,12 @@ export function WbProvider({ children }: { children: React.ReactNode }) {
     const at = clock(); const by = "Documentation agent (draft)";
     if (kind === "runbook") {
       if (all.current.kn.docs.some((d) => d.id === "d-runbook")) { push({ from: "system", who: "Knowledge", text: "A runbook draft already exists." }); return; }
-      setKn((k) => ({ ...k, docs: [...k.docs, { id: "d-runbook", title: "Runbook: deploy and roll back customer-api", type: "Runbook", state: "draft", steward: "Customer platform team", sourceId: "s-git-api", restricted: false, reviewBy: "2027-06-01", origin: "ai-draft", asset: "customer-api", comments: [], versions: [{ v: 1, at, by, body: RUNBOOK_BODY, note: "Drafted from .github/workflows/deploy.yml. Rollback steps are inferred: check them.", rev: "1.7.0" }] }] }));
+      setKn((k) => ({ ...k, docs: [...k.docs, { id: "d-runbook", title: "Runbook: deploy and roll back customer-api", type: "Runbook", state: "draft", steward: "Customer platform team", sourceId: "s-git-api", restricted: false, reviewBy: "2027-06-01", origin: "ai-draft", authors: [all.current.prefs.role], asset: "customer-api", comments: [], versions: [{ v: 1, at, by, body: RUNBOOK_BODY, note: "Drafted from .github/workflows/deploy.yml. Rollback steps are inferred: check them.", rev: "1.7.0" }] }] }));
     } else if (kind === "arch") {
-      mapDoc("d-arch", (d) => ({ ...d, state: "draft", origin: "ai-draft", versions: [...d.versions, { v: d.versions.length + 1, at, by, body: "# Architecture\n\nHandlers call the domain layer, which uses the repository.\nData lives in the `customers-db` database (Postgres 15).\n", note: "Drafted from the current schema and static analysis.", rev: "1.7.0" }] }));
+      mapDoc("d-arch", (d) => ({ ...d, state: "draft", origin: "ai-draft", authors: [all.current.prefs.role], versions: [...d.versions, { v: d.versions.length + 1, at, by, body: "# Architecture\n\nHandlers call the domain layer, which uses the repository.\nData lives in the `customers-db` database (Postgres 15).\n", note: "Drafted from the current schema and static analysis.", rev: "1.7.0" }] }));
     } else {
-      mapDoc("d-apiref", (d) => ({ ...d, state: "draft", origin: "ai-draft", versions: [...d.versions, { v: d.versions.length + 1, at, by, body: APIREF_V2, note: "Drafted from the contract diff in work item “Validate limit”.", rev: "1.8.0" }] }));
-      mapDoc("d-guide", (d) => ({ ...d, state: "draft", origin: "ai-draft", versions: [...d.versions, { v: d.versions.length + 1, at, by, body: GUIDE_FIX, note: "Drafted from the contract diff. Also corrects the default of 25 to 50.", rev: "1.8.0" }] }));
+      mapDoc("d-apiref", (d) => ({ ...d, state: "draft", origin: "ai-draft", authors: [all.current.prefs.role], versions: [...d.versions, { v: d.versions.length + 1, at, by, body: APIREF_V2, note: "Drafted from the contract diff in work item “Validate limit”.", rev: "1.8.0" }] }));
+      mapDoc("d-guide", (d) => ({ ...d, state: "draft", origin: "ai-draft", authors: [all.current.prefs.role], versions: [...d.versions, { v: d.versions.length + 1, at, by, body: GUIDE_FIX, note: "Drafted from the contract diff. Also corrects the default of 25 to 50.", rev: "1.8.0" }] }));
     }
     trail(`Generated draft: ${kind}`); kev("draft", `AI draft created (${kind}). It is not authoritative until a person approves and publishes it.`);
     push({ from: "agent", who: "Documentation agent", text: "I drafted it. It is a draft, not authoritative: a person has to review, approve and publish it.", links: [{ label: "Open documentation", view: "k-docs" }] });
@@ -359,7 +367,7 @@ export function WbProvider({ children }: { children: React.ReactNode }) {
     const tp = all.current.lc.tpls.find((x) => x.name === type);
     if (tp && tp.status !== "approved") { const text = `“${type}” is a draft template. A different reviewer must approve it before documents can be created from it.`; setLcNote({ text, tone: "blocked", n: Date.now() }); push({ from: "system", who: "Knowledge", text, tone: "blocked" }); return null; }
     const n = all.current.kn.docs.filter((d) => d.id.startsWith("d-new-")).length + 1; const id = `d-new-${n}`; const at = clock(); const by = ROLES[all.current.prefs.role].label;
-    setKn((k) => ({ ...k, docs: [...k.docs, { id, title, type, state: "draft", steward: "Customer platform team", sourceId: "s-loom", restricted: false, reviewBy: "2027-06-01", origin: "loom", asset: "customer-api", versions: [{ v: 1, at, by, body, note: "Created from a template", rev: k.rev }] }] }));
+    setKn((k) => ({ ...k, docs: [...k.docs, { id, title, type, state: "draft", steward: "Customer platform team", sourceId: "s-loom", restricted: false, reviewBy: "2027-06-01", origin: "loom", authors: [all.current.prefs.role], asset: "customer-api", versions: [{ v: 1, at, by, body, note: "Created from a template", rev: k.rev }] }] }));
     trail(`Created ${type} from a template: ${title}`); kev("draft", `New ${type} draft from a template: ${title}.`);
     return id;
   };
@@ -367,9 +375,8 @@ export function WbProvider({ children }: { children: React.ReactNode }) {
     if (!guard("knowledge.review")) return;
     const g = all.current.kn.docs.find((d) => d.id === "d-guide"); if (!g) return;
     const cur = g.versions[g.versions.length - 1];
-    mapDoc("d-guide", (d) => ({ ...d, state: "published", versions: [...d.versions, { v: cur.v + 1, at: clock(), by: ROLES[all.current.prefs.role].label, body: GUIDE_FIX, note: "Conflict resolved: contract and pact say 50, guide said 25.", rev: "1.7.0" }] }));
-    setKn((k) => ({ ...k, claims: k.claims.map((c) => (c.id === "b1c" ? { ...c, status: "human-confirmed" as const, statement: "The pagination guide was corrected to a default of 50." } : c)) }));
-    trail("Resolved conflict on the pagination guide"); kev("conflict", "Conflict resolved by a person. The guide now agrees with the contract and the pact.");
+    mapDoc("d-guide", (d) => ({ ...d, state: "under-review", authors: [all.current.prefs.role], versions: [...d.versions, { v: cur.v + 1, at: clock(), by: ROLES[all.current.prefs.role].label, body: GUIDE_FIX, note: "Conflict resolved: contract and pact say 50, guide said 25.", rev: "1.7.0" }] }));
+    trail("Proposed a fix for the pagination guide conflict"); kev("conflict", "A person proposed the fix. It takes effect when a different reviewer approves and publishes it.");
   };
   const confirmClaim = (id: string) => {
     if (!guard("knowledge.review")) return;
@@ -432,6 +439,7 @@ export function WbProvider({ children }: { children: React.ReactNode }) {
     const d = all.current.dom;
     if (!d.plan || d.planStatus !== "draft") return;
     if (!guard("plan.approve")) return;
+    if (!d.plan.problem.trim()) { loom("Write the problem statement before approving the plan.", [{ label: "Open plan", view: "plan" }], "blocked"); return; }
     setDom((x) => ({ ...x, planStatus: "approved", stage: "plan-approved" }));
     push({ from: "system", who: "Plan", text: `Plan approved by ${ROLES[all.current.prefs.role].label}. Cost ceiling ${d.plan.estimate.ceiling} units.`, tone: "ok" });
     if (decide(all.current.prefs.role, "execute").allow) startExecution(true);
@@ -535,7 +543,9 @@ export function WbProvider({ children }: { children: React.ReactNode }) {
         if (e.id === "e-human") {
           const full = all.current.dom.reviewed.length >= 3;
           setEvidence(e.id, full ? "approved" : "needs-review", [`${all.current.dom.reviewed.length} of 3 changed files reviewed.`, full ? "All files reviewed." : "Open each changed file in the Code view to complete the review."]);
-        } else setEvidence(e.id, "passed");
+        } else if (e.id === "e-sec" && all.current.fac.prov.security.config.scanner !== "enabled") {
+          setEvidence(e.id, "blocked", ["Not run: the independent security scanner is not enabled.", "Enable it in Factory > Setup > Security controls, then run the gates again."]);
+        } else setEvidence(e.id, "passed", EVIDENCE.find((x) => x.id === e.id)?.log);
       }, 800 * i + 700);
     });
     later(() => {
@@ -543,6 +553,7 @@ export function WbProvider({ children }: { children: React.ReactNode }) {
       setRt((r) => ({ ...r, tasks: { ...r.tasks, T4: { ...r.tasks.T4, state: "verified" } } }));
       ev({ agent: "system", kind: "verified", text: "Gates finished. The results are in the Verification view.", task: "T4" });
       const ready = all.current.dom.delivery === "ready";
+      if (all.current.dom.evidence.some((e) => e.id === "e-sec" && e.state === "blocked")) { loom("Verification is not complete. The security scan did not run because the independent security scanner is not enabled. Enable it in Security controls, then run the gates again.", [{ label: "Open setup", view: "f-setup" }], "blocked"); return; }
       loom(ready ? "Verification passed. A delivery package is ready for your approval." : "Verification ran. One item still needs a human: review every changed file in the Code view.", [{ label: ready ? "Open delivery" : "Open code", view: ready ? "delivery" : "code" }], ready ? "ok" : "blocked");
     }, 800 * order.length + 900);
   };
@@ -646,6 +657,7 @@ export function WbProvider({ children }: { children: React.ReactNode }) {
       evAll: evs.length > 0 && evs.every((e) => ["passed", "approved"].includes(e.state)), delivered: a.dom.delivery === "approved", planTasks: a.dom.plan?.tasks.length ?? 0,
       devOpen: computeGates(a.fac.results, a.fac.acceptance, a.fac.provVersion, a.fac.drivers)[0].status === "open", fallback: a.fac.prov.gateway.config.fallback === "secondary model",
       docsPublished: docOk("d-apiref") && docOk("d-guide"), runbookPublished: a.kn.docs.find((x) => x.id === "d-runbook")?.state === "published", knowledgeIngested: a.kn.ingested,
+      gates: Object.fromEntries(computeGates(a.fac.results, a.fac.acceptance, a.fac.provVersion, a.fac.drivers).map((g) => [g.env, g.status === "open" ? null : g.unmet[0] ?? "not accepted by a person yet"])) as LcCtx["gates"],
       repoGranted: a.fac.prov.repos.config.scope === "all three" && a.fac.prov.repos.level === "validated", approved: rows,
     };
   };
@@ -678,12 +690,16 @@ export function WbProvider({ children }: { children: React.ReactNode }) {
     setLc(nextLc); setFac(nextFac); setKn(nextKn); setDom(nextDom); setRt(nextRt);
     setWs((w) => ({ ...w, view: "c-plane", scope: "factory", node: null, impact: null, evidenceId: null }));
     const text = `Switched to ${target.name}. ${t ? "Its own state was restored." : "It starts with no discovery, knowledge or commissioning of its own, and its setup uses the same example content."} ${snaps.current[a.lc.active].lc.factories.find((f) => f.id === a.lc.active)!.name} keeps its state.`;
-    setLcNote({ text, tone: "ok", n: Date.now() });
+    setLcNote({ text, tone: "ok", n: Date.now(), keep: true });
     setDom((d) => ({ ...d, messages: [...d.messages, { id: ++ids.current.msg, from: "system", who: "Factory", text }] }));
   };
 
   /* ---- workspace and preferences ---- */
-  const setRole = (role: RoleId) => { setPrefs((p) => ({ ...p, role, individual: EMPTY_LAYOUT, notice: null })); setWs((w) => { const dv = resolveLayout([ORG_LAYOUT, FACTORY_LAYOUT, ROLES[role].template]).defaultView; return { ...w, view: dv, scope: dv.startsWith("f-") ? "factory" : dv.startsWith("k-") ? "knowledge" : "work", rightTab: ROLES[role].template.rightTabs?.[0] ?? "context" }; }); push({ from: "system", who: "Workspace", text: `Role is now ${ROLES[role].label}. The “${ROLES[role].template.name}” layout was applied. Permissions changed; the work item did not.` }); };
+  const setRole = (role: RoleId) => {
+    setPrefs((p) => ({ ...p, role, individual: EMPTY_LAYOUT, notice: null })); setLcNote(null);
+    setWs((w) => { const tabs = ROLES[role].template.rightTabs ?? []; return { ...w, rightTab: tabs.includes(w.rightTab) ? w.rightTab : tabs[0] ?? "context" }; });
+    push({ from: "system", who: "Workspace", text: `Role is now ${ROLES[role].label}. The “${ROLES[role].template.name}” layout was applied. You stay on this screen. Permissions changed; the work item did not.` });
+  };
   const setIndividual = (f: (l: LayoutDef) => LayoutDef) => {
     setPrefs((p) => { const next = f(p.individual); const r = resolveLayout([ORG_LAYOUT, FACTORY_LAYOUT, ROLES[p.role].template, next]); return { ...p, individual: next, notice: r.clamped.length ? r.clamped[0] : null }; });
   };
@@ -695,7 +711,7 @@ export function WbProvider({ children }: { children: React.ReactNode }) {
     attach: (name, kind) => setWs((w) => ({ ...w, attachments: [...w.attachments, { name, kind }] })), removeAttachment: (i) => setWs((w) => ({ ...w, attachments: w.attachments.filter((_, j) => j !== i) })),
     send, confirmUnknown, editPlan, approvePlan, startExecution: () => startExecution(), runtime, decideApproval, provideContext, reassign, reviewFile, runVerification, approveDelivery, remember,
     toggleExtension, setRole, setIndividual, resetLayout: () => setPrefs((p) => ({ ...p, individual: EMPTY_LAYOUT, notice: null })),
-    setWidths: (l, r) => setPrefs((p) => ({ ...p, leftW: l ?? p.leftW, rightW: r ?? p.rightW })), setTheme: (theme) => setPrefs((p) => ({ ...p, theme })), toggleNavMore: () => setPrefs((p) => ({ ...p, navMore: !p.navMore })),
+    setWidths: (l, r) => setPrefs((p) => ({ ...p, leftW: l ?? p.leftW, rightW: r ?? p.rightW })), setTheme: (theme) => setPrefs((p) => ({ ...p, theme })), toggleDock: () => setWs((w) => ({ ...w, ctxDock: !w.ctxDock })), toggleNavMore: () => setPrefs((p) => ({ ...p, navMore: !p.navMore })),
     understand, createPlan, setDriver, runAssessment, chooseBlueprint, provision: (id) => { void provision(id); }, setProvConfig, descope: () => { void descope(); },
     ingest: () => { void ingest(); }, saveDraft, docState, generateDoc, newDoc, confirmClaim, validateKnowledge: () => { void validateKnowledge(); }, setRev, buildContext, runColdStart: () => { void runColdStart(); }, resolveConflict, comment, recordUpdate,
     lc: lcDo,

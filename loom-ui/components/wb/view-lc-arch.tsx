@@ -42,7 +42,7 @@ const COLS: { k: string; label: string; match: (s: string) => boolean }[] = [
 const WORK_TYPES = ["Feature development", "Bug fixing", "Refactoring", "Dependency upgrade", "API implementation", "Infrastructure change", "Database change", "Documentation", "Migration"];
 
 export function Development() {
-  const { dom, rt, act, lc, fac } = useWb(); const tasks = dom.plan?.tasks ?? [];
+  const { dom, rt, act, lc, fac } = useWb(); const tasks = (dom.plan?.tasks ?? []).map((t) => ({ ...t, ...rt.tasks[t.id] && { state: rt.tasks[t.id].state, agent: rt.tasks[t.id].agent } }));
   return (
     <Wrap>
       <Head eyebrow="Execute · engineering workspace" title="Who is doing what, within which boundaries">Agents work inside named repositories, branches and environments. Execution, diffs and approvals live in their own tabs.</Head>

@@ -202,7 +202,7 @@ export const CHECKS: CheckDef[] = [
   { id: "g-data", stage: 5, label: "Data handling", needs: ["secrets"], fn: () => ({ evidence: ["Secrets and tokens redacted in the audit log"] }) },
   { id: "g-audit", stage: 5, label: "Auditability", needs: ["monitor"], fn: () => ({ evidence: ["Audit log hash chain verified end to end"] }) },
   { id: "g-pol", stage: 5, label: "Policy enforcement", needs: ["identity", "runtime"], fn: () => ({ evidence: ["Policy hook denied 5 of 5 out-of-bounds tool calls"] }) },
-  { id: "g-roll", stage: 5, label: "Recovery and rollback", needs: [], fn: () => ({ state: "not-evaluated", evidence: ["No release or rollback station exists yet."], remediation: "Build the release workspace, then validate rollback." }) },
+  { id: "g-roll", stage: 5, label: "Recovery and rollback", needs: [], fn: () => ({ state: "not-evaluated", evidence: ["Release and rollback are simulated, so there is nothing real to test."], remediation: "Cannot be evaluated in this prototype." }) },
   { id: "o-agent", stage: 6, label: "Agent failure handling", needs: ["runtime"] },
   { id: "o-tool", stage: 6, label: "Tool failure handling", needs: ["runtime", "cicd"] },
   { id: "o-model", stage: 6, label: "Model unavailability", needs: ["gateway"], fn: ({ prov }) => (prov.gateway.config.fallback === "secondary model" ? { evidence: ["Switched to the secondary model within 8 s"] } : { state: "failed", evidence: ["Work stopped. No fallback model route is configured."], remediation: "Add a secondary model route in Model gateway and re-commission." }) },
@@ -210,7 +210,7 @@ export const CHECKS: CheckDef[] = [
   { id: "o-retry", stage: 6, label: "Retry behaviour", needs: ["runtime"] },
   { id: "o-obs", stage: 6, label: "Observability", needs: ["monitor"] },
   { id: "o-cost", stage: 6, label: "Cost controls", needs: ["cost"], fn: () => ({ evidence: ["Run stopped at the per-order ceiling and asked a human"] }) },
-  { id: "o-inc", stage: 6, label: "Incident handling", needs: [], fn: () => ({ state: "not-evaluated", evidence: ["No incident workflow exists yet."], remediation: "Build the incident workflow (Phase 5)." }) },
+  { id: "o-inc", stage: 6, label: "Incident handling", needs: [], fn: () => ({ state: "not-evaluated", evidence: ["The incident screens are simulated, so there is nothing real to test."], remediation: "Cannot be evaluated in this prototype." }) },
 ];
 export function evalCheck(def: CheckDef, c: Ctx): CheckResult {
   const unmet = def.needs.filter((n) => c.prov[n].level !== "validated");
@@ -259,7 +259,7 @@ export function autonomy(results: Record<string, CheckResult>, g: Gate[], d: Dri
     row("Code review", ["c-review"], false, "Scored above threshold; a person still reviews."),
     row("Security analysis", ["c-sec", "s-secissue"], false, "Needs the independent scanner."),
     row("Dependency upgrades", ["s-deps"], false, "Completed 1 of 3 runs."),
-    { cap: "Production deployment", dev: "Not approved", staging: "Not approved", prod: "Not approved", why: "The release workflow is not built, so there is nothing to commission." },
+    { cap: "Production deployment", dev: "Not approved", staging: "Not approved", prod: "Not approved", why: "The release workflow is simulated, so there is nothing to commission." },
     { cap: "Destructive database change", dev: "Prohibited", staging: "Prohibited", prod: "Prohibited", why: "Prohibited unless a person explicitly authorises it each time." },
   ];
 }

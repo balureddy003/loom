@@ -1,4 +1,5 @@
 "use client";
+import { nextStep } from "@/lib/wb/next-step";
 import { Check, Circle, Minus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -27,9 +28,9 @@ const PHASES: { n: string; name: string; here: "built" | "partly" | "not"; note:
   { n: "1", name: "Factory foundation", here: "built", note: "Discovery, assessment, blueprint (this slice)" },
   { n: "2", name: "Setup and commissioning", here: "built", note: "Provisioning with 4 levels, 7 commissioning stages, gates (this slice)" },
   { n: "3", name: "Software intelligence and knowledge", here: "partly", note: "Knowledge sources, documents, passport, continuity, retrieval (this slice). No live map engine." },
-  { n: "4", name: "Core AI SDLC", here: "partly", note: "Plan, execute, verify, deliver exist as a scripted journey. Requirements, estimation and architecture workspaces do not." },
-  { n: "5", name: "Delivery and operations", here: "not", note: "Release, deployment, incidents, maintenance: not built" },
-  { n: "6", name: "Factory evolution and economics", here: "not", note: "Not built beyond per-work-item cost" },
+  { n: "4", name: "Core AI SDLC", here: "partly", note: "Requirements, estimation, architecture, plan, execute, verify and deliver screens, scripted." },
+  { n: "5", name: "Delivery and operations", here: "partly", note: "Release, canary, rollback and incident screens. Deployments and telemetry are simulated." },
+  { n: "6", name: "Factory evolution and economics", here: "partly", note: "Evolution findings, factory experiments and cost views over example data." },
   { n: "7", name: "Ecosystem and extensions", here: "partly", note: "Registry and manifests exist; no real loading" },
 ];
 
@@ -49,11 +50,11 @@ function GateStrip() {
 }
 
 export function FactoryOverview() {
-  const { fac, gates, dom, kn, act } = useWb();
+  const { fac, gates, dom, kn, rt, act } = useWb();
   const done = Object.values(fac.stageRun).filter(Boolean).length;
   const level = Object.values(fac.prov).filter((p) => p.level === "validated").length;
-  const next = !fac.assessedWith ? ["Run the assessment", "f-discover"] : !fac.blueprints.length ? ["Choose a blueprint", "f-blueprint"] : level < 12 ? ["Provision the dev environment", "f-setup"]
-    : !kn.ingested ? ["Ingest knowledge sources", "k-sources"] : done < 6 ? ["Run commissioning", "f-commission"] : !fac.acceptance ? ["Decide on acceptance", "f-commission"] : gates[0].status === "stale" ? ["Re-commission", "f-commission"] : ["Start work in the factory", "conversation"];
+  const ns = nextStep({ fac, dom, rt, kn, gateStale: gates[0].status === "stale", level, stagesRun: done });
+  const next = ns ? [ns.label, ns.view] : ["Start work in the factory", "conversation"];
   return (
     <div className="mx-auto max-w-4xl space-y-8 px-4 py-6 md:px-8">
       <header className="space-y-2"><Eyebrow>Factory · customer-platform</Eyebrow><h2 className="text-xl font-semibold">Is this factory ready, and for what?</h2>
