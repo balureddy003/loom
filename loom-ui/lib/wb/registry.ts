@@ -1,15 +1,19 @@
 import type { ComponentType } from "react";
+import { isEvidenceBasis, type EvidenceDisclosure } from "../evidence-basis";
 
-/**
- * Component registry. A view or panel is referenced by a string id, never imported by the shell.
- * Core views register themselves in components/wb/register.tsx; extensions contribute ids the same way.
- * Extensions get a narrow props contract, not the store.
- */
 export interface ExtProps { selection: string | null; config: Record<string, string> }
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const registry = new Map<string, ComponentType<any>>();
+type Registration = EvidenceDisclosure & { component: ComponentType<ExtProps> };
+const registry = new Map<string, Registration>();
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function registerComponent(id: string, c: ComponentType<any>) { registry.set(id, c); }
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function getComponent(id: string): ComponentType<any> | undefined { return registry.get(id); }
+// Core views and extensions use the same contract and declare the basis of their primary data.
+export function registerComponent(id: string, registration: Registration) {
+  if (!registration || !isEvidenceBasis(registration.basis) || !registration.detail?.trim()) {
+    throw new Error(`Declare an evidence basis and explanation for ${id}.`);
+  }
+  if (registry.has(id)) throw new Error(`Component ${id} is already registered.`);
+  registry.set(id, registration);
+}
+
+export function getComponent(id: string) {
+  return registry.get(id);
+}

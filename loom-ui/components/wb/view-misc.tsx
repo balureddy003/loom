@@ -7,6 +7,7 @@ import { Progress } from "@/components/ui/progress";
 import { AGENTS } from "@/lib/wb/data";
 import { ROLES, ORG_LOCKS } from "@/lib/wb/policy";
 import { useWb } from "@/lib/wb/store";
+import { EvidenceBasisNote } from "@/components/loom/evidence-basis";
 import { getComponent } from "@/lib/wb/registry";
 import type { RoleId } from "@/lib/wb/types";
 import { Denied, Empty, Eyebrow, MockNote } from "./atoms";
@@ -100,10 +101,11 @@ export function ExtensionsView() {
 /** Renders an extension-contributed component by registry id. The extension gets a narrow props contract. */
 export function ExtensionSlot({ componentId, extId }: { componentId: string; extId: string }) {
   const { ws, extensions } = useWb();
-  const C = getComponent(componentId);
+  const registration = getComponent(componentId);
   const cfg = Object.fromEntries((extensions.find((e) => e.id === extId)?.config ?? []).map((c) => [c.key, c.value]));
-  if (!C) return <p className="p-4 text-sm text-destructive">Component “{componentId}” is not registered. The extension failed to load; the rest of the workbench is unaffected.</p>;
-  return <C selection={ws.node} config={cfg} />;
+  if (!registration) return <p className="p-4 text-sm text-destructive">Component “{componentId}” is not registered. The extension failed to load; the rest of the workbench is unaffected.</p>;
+  const C = registration.component;
+  return <><EvidenceBasisNote basis={registration.basis} detail={registration.detail} /><C selection={ws.node} config={cfg} /></>;
 }
 
 /* ---------- Workspace composition ---------- */

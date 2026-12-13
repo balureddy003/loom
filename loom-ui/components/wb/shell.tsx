@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { useDemoSession } from "@/lib/demo-session";
 import { ROLES } from "@/lib/wb/policy";
+import { EvidenceBasisNote } from "@/components/loom/evidence-basis";
 import { getComponent } from "@/lib/wb/registry";
 import { nextStep } from "@/lib/wb/next-step";
 import { tabKeys } from "@/lib/wb/tab-keys";
@@ -170,10 +171,11 @@ function Canvas() {
   </main>;
   const ext = extensions.filter((e) => dom.ext.includes(e.id)).flatMap((e) => (e.contributes.views ?? []).map((v) => ({ ...v, ext: e.id }))).find((v) => v.id === ws.view);
   const core = ALL_TABS.find((t) => t.id === ws.view)?.comp;
-  const Comp = core ? getComponent(core) : undefined;
+  const registration = core ? getComponent(core) : undefined;
+  const Comp = registration?.component;
   return (
     <main id="main" className="min-h-0 flex-1 overflow-y-auto" aria-live="off">
-      {Comp ? <Comp /> : ext ? <ExtensionSlot componentId={ext.component} extId={ext.ext} /> : ELSEWHERE_IDS.includes(ws.view) ? <ElsewhereView id={ws.view} /> : <ElsewhereView id="" />}
+      {registration && Comp ? <><EvidenceBasisNote basis={registration.basis} detail={registration.detail} /><Comp selection={null} config={{}} /></> : ext ? <ExtensionSlot componentId={ext.component} extId={ext.ext} /> : ELSEWHERE_IDS.includes(ws.view) ? <ElsewhereView id={ws.view} /> : <ElsewhereView id="" />}
     </main>
   );
 }
