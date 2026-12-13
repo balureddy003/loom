@@ -43,11 +43,11 @@ export default function WorkPage() {
       <PageHeader title="Work" description="Requested outcomes. Each has acceptance criteria, a plan, a cost ceiling for agent spend, and evidence." actions={<div className="flex flex-wrap gap-2"><Button asChild><Link href="/work/templates">Create from a template</Link></Button><Button asChild variant="outline"><Link href="/work/new">Draft a software change</Link></Button><Button asChild variant="outline"><Link href="/work/pilot">Shared pilot</Link></Button></div>} />
       <div className="space-y-2">
         <label className="grid max-w-sm gap-1 text-sm">Import handoff
-          <input type="file" accept=".json,application/json" disabled={!hydrated || loading} onChange={importHandoff} />
+          <input type="file" accept=".json,application/json" disabled={!hydrated || loading} aria-describedby={error ? "handoff-help handoff-error" : "handoff-help"} onChange={importHandoff} />
         </label>
-        <p className="text-xs text-muted-foreground">Import an unsigned demo order from another browser. Keep one active copy at a time.</p>
+        <p id="handoff-help" className="text-xs text-muted-foreground">Offline handoffs are unsigned. Loom checks packet checksums and history consistency. An edit with a recomputed checksum can still import.</p>
         {loading && <p role="status">Checking handoff…</p>}
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        {error && <p id="handoff-error" role="alert" className="rounded-md border border-destructive p-3 text-sm text-destructive">{error}</p>}
       </div>
       {storageWarning && <p role="alert" className="text-sm text-warning">{storageWarning}</p>}
       <Link href="/work/verify-receipt" className="w-fit text-sm underline">Verify a signed receipt</Link>

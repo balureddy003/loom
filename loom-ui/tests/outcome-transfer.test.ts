@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test from "node:test";
 import { makeOutcome, OUTCOME_TEMPLATES, totalUnits, transition, type Outcome } from "../lib/outcome";
-import { canReplaceHandoff, readHandoff } from "../lib/outcome-transfer";
+import { canReplaceHandoff, readHandoff, serializeHandoff } from "../lib/outcome-transfer";
 
 test("handoff round trip preserves packet, decision and incurred cost and refuses stale or tampered history", async () => {
   const at = "2026-12-13T10:00:00.000Z";
@@ -12,7 +12,10 @@ test("handoff round trip preserves packet, decision and incurred cost and refuse
   const text = "Approved workspace and training.";
   const sha256 = createHash("sha256").update(text).digest("hex");
   const submitted = transition(assigned, { kind: "submit", evidence: "Ready", packet: { name: "handoff.txt", text, sha256 }, incurred: 4.5, costSource: "Time log" }, "executor", at).order;
-  const exported = (order: Outcome) => JSON.stringify({ version: 1, ...order.transfer });
+  const exported = (order: Outcome) => serializeHandoff(order.transfer!);
+  assert.equal(JSON.parse(exported(submitted)).authentication, "unsigned");
+  assert.ok((await readHandoff(JSON.stringify({ version: 1, ...submitted.transfer }))).transfer);
+  await assert.rejects(() => readHandoff(exported(submitted).replace('"unsigned"', '"signed"')), /not a valid Loom handoff/);
   const imported = await readHandoff(exported(submitted));
   const accepted = transition(imported, { kind: "review", revision: 1, checked: [0, 1], accept: true, note: "", packetDigest: sha256 }, "reviewer", at).order;
   const returned = await readHandoff(exported(accepted));
@@ -20,7 +23,13 @@ test("handoff round trip preserves packet, decision and incurred cost and refuse
   assert.equal(returned.receipt?.packetDigest, sha256);
   assert.ok(canReplaceHandoff(submitted, returned));
   assert.ok(!canReplaceHandoff(returned, submitted));
-  await assert.rejects(() => readHandoff(exported(accepted).replace(text, "Altered packet.")));
+  await assert.rejects(() => readHandoff(exported(accepted).replace(text, "Altered packet.")), /packet checksum does not match/);
+  // An internally consistent unsigned edit can still load as an imported demo.
+  const edit = "Altered packet.";
+  const recomputed = createHash("sha256").update(edit).digest("hex");
+  const modified = await readHandoff(exported(accepted).replace(text, edit).replaceAll(sha256, recomputed));
+  assert.equal(modified.attempts[0].packet?.text, edit);
+  assert.ok(!canReplaceHandoff(returned, modified));
 });
 
 test("copy validation refuses conflicting decisions, malformed timestamps and invented criterion indices", async () => {

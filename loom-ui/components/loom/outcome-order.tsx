@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { TRANSFER_LIMIT } from "@/lib/outcome-transfer";
+import { serializeHandoff, TRANSFER_LIMIT } from "@/lib/outcome-transfer";
 import { useLoom } from "@/lib/store";
 import { ACTORS, EXECUTORS, MAX_PACKET_BYTES, OUTCOME_TEMPLATES, STATUS_LABEL, formatUnits, ownerRole, totalUnits, transition,
   type EvidencePacket, type Outcome, type OutcomeAction, type OutcomeRole } from "@/lib/outcome";
@@ -28,7 +28,7 @@ export function OutcomeOrder({ order, workbench = false }: { order: Outcome; wor
 
   function exportHandoff() {
     if (!order.transfer) return;
-    const file = new Blob([JSON.stringify({ version: 1, ...order.transfer })], { type: "application/json" });
+    const file = new Blob([serializeHandoff(order.transfer)], { type: "application/json" });
     if (file.size > TRANSFER_LIMIT || order.transfer.steps.length > 150) {
       setNotice("This order is too large to transfer as a demo file.");
       return;
@@ -38,7 +38,7 @@ export function OutcomeOrder({ order, workbench = false }: { order: Outcome; wor
     link.href = url;
     link.download = `loom-order-${order.id}.json`;
     link.click();
-    setNotice("Handoff downloaded. Import it from Work in the other browser.");
+    setNotice("Unsigned handoff downloaded. Import it from Work in the other browser.");
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
@@ -64,7 +64,7 @@ export function OutcomeOrder({ order, workbench = false }: { order: Outcome; wor
       <div className="flex flex-wrap items-center gap-2"><Badge variant="outline">{STATUS_LABEL[order.status]}</Badge>
         {order.transfer && <Button variant="outline" size="sm" onClick={exportHandoff}>Download handoff</Button>}
       </div>
-      {order.transfer && <p className="text-xs text-muted-foreground">To continue in another browser, download this copy and open Work → Import handoff there. Continue from the latest copy only. Demo identities and packet contents are included.</p>}
+      {order.transfer && <p className="text-xs text-muted-foreground">To continue in another browser, download this copy and open Work → Import handoff there. Continue from the latest copy only. This unsigned file includes the demo identities and packet contents and cannot establish who authored them.</p>}
     </header>
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <section className="min-w-0 space-y-4 rounded-xl border bg-card p-4" aria-labelledby="order-action">

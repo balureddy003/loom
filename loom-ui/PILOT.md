@@ -60,7 +60,7 @@ Save these two fictional packets as UTF-8 text files:
 
 ## Rehearse in separate browsers
 
-After a submission or review decision, download the latest handoff file and open **Work → Import handoff** in the other browser. Send the file back after returning the work, and again after accepting it. Keep one active copy at a time. Loom replays the history, checks packet fingerprints, and refuses older or conflicting copies in that browser.
+After a submission or review decision, download the latest handoff file and open **Work → Import handoff** in the other browser. Send the file back after returning the work, and again after accepting it. Keep one active copy at a time. The exported JSON declares `"authentication": "unsigned"`. Loom replays the history, checks packet fingerprints, and refuses older or conflicting copies in that browser. These checks cannot authenticate the author or detect edits whose fingerprints were recomputed. Use the shared pilot and independently verify its signed acceptance receipt for a proof of acceptance.
 
 During submission, enter the incurred demo cost and a supporting source, such as “sample time log”. Try 4.5 units on the first attempt and 5 on the second. With the nine-unit ceiling, a second five-unit reservation should be blocked until the coordinator amends it. Compare the recorded total of 9.5 with the original two estimates of 5 each.
 

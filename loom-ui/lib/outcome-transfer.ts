@@ -1,6 +1,11 @@
 import { ACTORS, EXECUTORS, MAX_PACKET_BYTES, OUTCOME_TEMPLATES, makeOutcome, transition, type Outcome, type OutcomeAction, type OutcomeDraft, type OutcomeRole, type TransferStep } from "./outcome";
 
 export const TRANSFER_LIMIT = 400 * 1024;
+export const HANDOFF_AUTHENTICATION = "unsigned";
+
+export function serializeHandoff(transfer: NonNullable<Outcome["transfer"]>): string {
+  return JSON.stringify({ version: 1, authentication: HANDOFF_AUTHENTICATION, ...transfer });
+}
 const object = (x: unknown): x is Record<string, unknown> => x !== null && typeof x === "object" && !Array.isArray(x);
 const str = (x: unknown, max: number): x is string => typeof x === "string" && x.length <= max;
 const amount = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x) && x >= 0 && x <= 1_000_000;
@@ -31,7 +36,7 @@ export async function readAction(x: unknown): Promise<OutcomeAction> {
         if (bytes.byteLength > MAX_PACKET_BYTES) break;
         const digest = await crypto.subtle.digest("SHA-256", bytes);
         const sha256 = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
-        if (sha256 !== p.sha256) break;
+        if (sha256 !== p.sha256) throw new Error("Handoff not imported: the packet checksum does not match its contents. Ask for a fresh export.");
         packet = { name: p.name, text: p.text, sha256 };
       }
       return { kind: x.kind, evidence: x.evidence, packet, incurred: x.incurred, costSource: x.costSource };
@@ -48,7 +53,8 @@ export async function readAction(x: unknown): Promise<OutcomeAction> {
 export async function readHandoff(text: string): Promise<Outcome> {
   if (new TextEncoder().encode(text).byteLength > TRANSFER_LIMIT) throw invalid();
   const x: unknown = JSON.parse(text);
-  if (!object(x) || x.version !== 1 || !str(x.key, 36) || !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(x.key) ||
+  if (!object(x) || x.version !== 1 ||
+      (x.authentication !== undefined && x.authentication !== HANDOFF_AUTHENTICATION) || !str(x.key, 36) || !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(x.key) ||
       !date(x.at) || !object(x.draft) || !Array.isArray(x.steps) || x.steps.length > 150) throw invalid();
   const d = x.draft;
   if (!str(d.template, 30) || !Object.hasOwn(OUTCOME_TEMPLATES, d.template) ||

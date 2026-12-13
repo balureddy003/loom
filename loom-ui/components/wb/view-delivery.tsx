@@ -11,6 +11,7 @@ export function DeliveryView() {
   const ok = can("delivery.approve");
   if (dom.delivery === "none")
     return <Empty icon={PackageCheck} title="No delivery package yet" action={<Button size="sm" variant="outline" onClick={() => act.setView("verify")}>Open verification</Button>}>A package is prepared only when every required gate has passed or a person has approved it.</Empty>;
+  const acceptedBy = dom.decisions.find(decision => decision.id === "d1")?.by;
   const ceiling = dom.plan?.estimate.ceiling ?? 9;
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-6 md:px-8">
@@ -26,7 +27,7 @@ export function DeliveryView() {
       </section>
       <section className="space-y-1"><Eyebrow>Provenance</Eyebrow><p className="text-sm text-muted-foreground">Example receipt, not signed. A real signed receipt is a Loom runtime feature; this screen does not produce one.</p></section>
       {dom.delivery === "ready" && <div className="flex flex-col items-start gap-2"><Button disabled={!ok.allow} onClick={() => act.approveDelivery()}>Approve outcome</Button>{!ok.allow && <Denied reason={ok.reason} />}</div>}
-      {dom.delivery === "approved" && <p className="text-sm">Approved. A human still opens and merges the pull request. <Button variant="link" className="h-auto p-0" onClick={() => { act.setRightTab("decisions"); act.drawer("ctx", true); }}>See recorded decisions</Button></p>}
+      {dom.delivery === "approved" && <p className="text-sm">{acceptedBy ? `Approved by ${acceptedBy}.` : "Approved."} A human still opens and merges the pull request. <Button variant="link" className="h-auto p-0" onClick={() => { act.setRightTab("decisions"); act.drawer("ctx", true); }}>See recorded decisions</Button></p>}
       <MockNote>No pull request is opened from this preview.</MockNote>
     </div>
   );

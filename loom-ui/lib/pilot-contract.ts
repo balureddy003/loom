@@ -11,6 +11,13 @@ export type PilotTemplateRevision = {
   id: string; version: number; base: PilotTemplate; label: string; station: string;
   criteria: string[]; ceiling: number; customerSignOff: boolean; publishedAt: string;
 };
+export const templateNameKey = (name: string) => name.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
+
+export function templateOptionLabel(template: PilotTemplateRevision, catalog: PilotTemplateRevision[]): string {
+  const duplicate = catalog.some(other => other.id !== template.id && templateNameKey(other.label) === templateNameKey(template.label));
+  return `${template.label} · v${template.version}${duplicate ? ` · ${template.id.slice(0, 8)}` : ""}`;
+}
+
 export type CustomerDecision = {
   revision: number; packetDigest: string; approved: boolean; note: string; actor: string; at: string;
 };

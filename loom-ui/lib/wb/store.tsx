@@ -89,7 +89,7 @@ export interface Verdict { allow: boolean; reason: string }
 export interface JourneyContext { id: string; title: string; outcome: string; stage: string; factoryName: string; factoryPhase: string; receipt?: string; followups: NonNullable<import("../types").WorkItem["followups"]> }
 export interface Wb {
   ws: WorkspaceState; prefs: PrefsState; dom: DomainState; rt: RuntimeState; fac: FactoryState; kn: KnState; lc: Lc; journey: JourneyContext | null; lcc: LcCtx; lcNote: { text: string; tone?: "blocked" | "ok"; n: number } | null; autonomyRows: AutoRow[]; gates: Gate[]; layout: ResolvedLayout;
-  extensions: ExtensionManifest[]; can: (a: Action) => Verdict;
+  policyFeedback: string | null; extensions: ExtensionManifest[]; can: (a: Action) => Verdict;
   act: {
     setView(v: ViewId): void; setScope(s: "factory" | "knowledge" | "work"): void; selectNode(id: string | null): void; setImpact(id: string | null): void; setRightTab(t: string): void;
     drawer(which: "nav" | "ctx", open: boolean): void; openEvidence(id: string | null): void; setInput(s: string): void; setTalkTo(id: string): void;
@@ -113,6 +113,7 @@ const DEEPLINK_VIEWS: ViewId[] = ["l-ops", "l-evolve", "l-req", "outcome-order"]
 
 export function WbProvider({ children }: { children: React.ReactNode }) {
   const { s: loomState, A: loomActions, hydrated: loomHydrated } = useLoom();
+  const [policyFeedback, setPolicyFeedback] = useState<string | null>(null);
   const [prefs, setPrefs] = useState<PrefsState>({ role: "owner", individual: EMPTY_LAYOUT, leftW: 232, rightW: 340, theme: "dark", notice: null, navMore: false });
   const [ws, setWs] = useState<WorkspaceState>({ scope: "factory", view: "c-plane", node: null, impact: null, rightTab: "context", navDrawer: false, ctxDrawer: false, ctxDock: false, evidenceId: null, talkTo: "loom", attachments: [], input: "" });
   const [dom, setDom] = useState<DomainState>(initialDomain);
@@ -215,7 +216,10 @@ export function WbProvider({ children }: { children: React.ReactNode }) {
   const guard = (a: Action, say = true): boolean => {
     const { role } = all.current.prefs; const v = decide(role, a);
     setDom((d) => ({ ...d, audit: [{ at: clock(), who: ROLES[role].label, action: a, allowed: v.allow, reason: v.reason }, ...d.audit].slice(0, 40) }));
-    if (!v.allow && say) push({ from: "system", who: "Policy", text: v.reason, tone: "blocked" });
+    if (!v.allow && say) {
+      setPolicyFeedback(v.reason);
+      push({ from: "system", who: "Policy", text: v.reason, tone: "blocked" });
+    }
     return v.allow;
   };
   const ev = (e: Omit<TimelineEvent, "id" | "at">) => setRt((r) => ({ ...r, timeline: [...r.timeline, { ...e, id: ++ids.current.ev, at: clock() }] }));
@@ -640,6 +644,7 @@ export function WbProvider({ children }: { children: React.ReactNode }) {
   /* ---- chat router (scripted; no model is called) ---- */
   const send = (text: string, capability = "auto") => {
     const t = text.trim(); if (!t) return;
+    setPolicyFeedback(null);
     const w = all.current.ws;
     push({ from: "user", who: "You", text: w.attachments.length ? `${t}\n[attached: ${w.attachments.map((a) => a.name).join(", ")}]` : t });
     setWs((x) => ({ ...x, input: "", attachments: [] }));
@@ -681,7 +686,7 @@ export function WbProvider({ children }: { children: React.ReactNode }) {
     if (/approve.*plan/.test(lower)) { approvePlan(); return; }
     if (/(plan|feature)/.test(lower)) { createPlan(); return; }
     if (/(execute|start|go ahead|run the agents)/.test(lower)) { startExecution(); return; }
-    if (/(verify|test|check|gates)/.test(lower)) { runVerification(); return; }
+    if (/(verify|verification|test|check|gates)/.test(lower)) { runVerification(); return; }
     if (/(deliver|package|release|pull request|\bpr\b)/.test(lower)) { view("delivery"); loom(d.delivery === "none" ? "No delivery package yet. It appears once verification has passed." : "Here is the delivery package.", undefined, d.delivery === "none" ? "blocked" : undefined); return; }
     if (/(cost|spend|budget|price)/.test(lower)) { view("economics"); return; }
     if (/(extension|plugin)/.test(lower)) { view("extensions"); return; }
@@ -756,6 +761,7 @@ export function WbProvider({ children }: { children: React.ReactNode }) {
 
   /* ---- workspace and preferences ---- */
   const setRole = (role: RoleId) => {
+    setPolicyFeedback(null);
     setPrefs((p) => ({ ...p, role, individual: EMPTY_LAYOUT, notice: null })); setLcNote(null);
     setWs((w) => { const tabs = ROLES[role].template.rightTabs ?? []; return { ...w, rightTab: tabs.includes(w.rightTab) ? w.rightTab : tabs[0] ?? "context" }; });
     push({ from: "system", who: "Workspace", text: `Role is now ${ROLES[role].label}. The “${ROLES[role].template.name}” layout was applied. You stay on this screen. Permissions changed; the work item did not.` });
@@ -777,7 +783,7 @@ export function WbProvider({ children }: { children: React.ReactNode }) {
     lc: lcDo,
     switchFactory, runStage: (n) => { void runStage(n); }, runAllStages: () => { void runAllStages(); }, recommission, acceptFactory,
   };
-  return <Ctx.Provider value={{ ws, prefs, dom, rt, fac, kn, lc, journey, lcNote, lcc: buildLcCtx(all.current, autonomyRows), autonomyRows, gates: gateList, layout, extensions, can, act }}>
+  return <Ctx.Provider value={{ ws, prefs, dom, rt, fac, kn, lc, journey, lcNote, policyFeedback, lcc: buildLcCtx(all.current, autonomyRows), autonomyRows, gates: gateList, layout, extensions, can, act }}>
     {stateLoaded ? children : <div role="status" className="flex h-screen items-center justify-center text-sm text-muted-foreground">Restoring this browser&apos;s demo workspace…</div>}
   </Ctx.Provider>;
 }
