@@ -6,7 +6,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { pilotRepository, PilotError } from "../lib/pilot-server";
 import { verifyPilotReceipt } from "../lib/receipt-verifier";
-import type { PilotIntent } from "../lib/pilot-contract";
+import { templateOptionLabel, type PilotIntent } from "../lib/pilot-contract";
 
 test("shared pilot isolates roles, reconciles every attempt, and persists a verifiable receipt", async t => {
   const directory = mkdtempSync(join(tmpdir(), "loom-pilot-test-"));
@@ -101,6 +101,11 @@ test("published revisions pin customer sign-off and route rejections back to con
     criteria: ["Roles are correct", "Training is complete"], ceiling: 12, customerSignOff: true };
   assert.throws(() => repository.publish(owner.view.order.id, owner.invitations.executor, draft), /Only the coordinator/);
   const first = publish(draft);
+  assert.throws(() => publish({ ...draft, label: "  customer   HANDOFF " }), /name is already in use/);
+  assert.throws(() => publish({ ...draft, label: "Customer onboarding" }), /name is already in use/);
+  const legacyDuplicate = { ...first, id: "11111111-1111-1111-1111-111111111111" };
+  assert.match(templateOptionLabel(first, [first, legacyDuplicate]), new RegExp(first.id.slice(0, 8)));
+  assert.match(templateOptionLabel(legacyDuplicate, [first, legacyDuplicate]), /11111111/);
   const start = (version: number) => repository.create({ ...people, templateId: first.id, templateVersion: version });
   const order = start(first.version);
   const second = publish({ ...draft, id: first.id, version: first.version, customerSignOff: false, criteria: ["New check"] });

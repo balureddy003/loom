@@ -9,7 +9,7 @@ import type { Action } from "@/lib/wb/types";
 interface Chip { key: string; label: string; action: Action; enabled: boolean; why: string; run: () => void }
 
 export function InteractionBar() {
-  const { ws, dom, rt, act, can, extensions } = useWb();
+  const { ws, dom, policyFeedback, rt, act, can, extensions } = useWb();
   const ref = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const shotRef = useRef<HTMLInputElement>(null);
@@ -49,6 +49,7 @@ export function InteractionBar() {
   return (
     <div className="border-t bg-background px-3 pb-3 pt-2 md:px-4">
       <div className="mx-auto max-w-3xl space-y-2">
+        {policyFeedback && <p role="alert" className="rounded-md border border-warning/50 bg-warning/10 px-3 py-2 text-sm">{policyFeedback}</p>}
         <div className="flex flex-wrap items-center gap-1.5" role="toolbar" aria-label="Actions for this workspace">
           {visible.map((c) => (
             <button key={c.key} onClick={c.enabled ? c.run : undefined} aria-disabled={!c.enabled} title={c.enabled ? undefined : c.why}

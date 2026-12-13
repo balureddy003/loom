@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/loom/page-header";
 import { OrderActions, Packet } from "@/components/loom/outcome-order";
 import { formatUnits, OUTCOME_TEMPLATES, ownerRole, STATUS_LABEL, totalUnits } from "@/lib/outcome";
-import { PILOT_WORKFLOWS, type PilotIntent, type PilotRole, type PilotTemplateRevision, type PilotView, type SignedReceipt } from "@/lib/pilot-contract";
+import { PILOT_WORKFLOWS, templateOptionLabel, type PilotIntent, type PilotRole, type PilotTemplateRevision, type PilotView, type SignedReceipt } from "@/lib/pilot-contract";
 import Link from "next/link";
 
 type Session = { id: string; code: string };
@@ -146,7 +146,7 @@ export default function PilotPage() {
         <label className="grid gap-1.5 text-sm">Workflow
           <select aria-label="Workflow" value={selected} onChange={event => setSelected(event.target.value)} className="rounded-md border bg-background p-2">
             {Object.entries(PILOT_WORKFLOWS).map(([id, value]) => <option key={id} value={id}>{value.label}</option>)}
-            {templates.map(template => <option key={template.id} value={template.id}>{template.label} · v{template.version}</option>)}
+            {templates.map(template => <option key={template.id} value={template.id}>{templateOptionLabel(template, templates)}</option>)}
           </select>
         </label>
         {participantRoles.map(role => <label key={role} className="grid gap-1.5 text-sm capitalize">{role} name<Input name={role} required maxLength={80} /></label>)}
@@ -304,7 +304,7 @@ function TemplatePublisher({ session, templates, onPublish }: {
     <label className="grid gap-1.5 text-sm">Starting template
       <select aria-label="Starting template" value={source} onChange={event => { setSource(event.target.value); setUpdate(false); }} className="rounded-md border bg-background p-2">
         {Object.entries(PILOT_WORKFLOWS).map(([id, flow]) => <option value={id} key={id}>{flow.label}</option>)}
-        {templates.map(template => <option value={template.id} key={template.id}>{template.label} · v{template.version}</option>)}
+        {templates.map(template => <option value={template.id} key={template.id}>{templateOptionLabel(template, templates)}</option>)}
       </select>
     </label>
     <form key={`${source}-${selected?.version ?? 0}`} className="grid gap-3" onSubmit={event => void publish(event)}>

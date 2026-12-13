@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, readdirSync, renameSync, unlinkSync, writeFile
 import { join } from "node:path";
 import { OUTCOME_TEMPLATES, makeOutcome, transition, type Outcome } from "./outcome";
 import { readAction } from "./outcome-transfer";
-import { PILOT_WORKFLOWS, type Baseline, type CustomerDecision, type PilotRole, type PilotTemplateRevision, type LedgerEntry, type PilotEvent, type PilotView, type SignedReceipt } from "./pilot-contract";
+import { PILOT_WORKFLOWS, templateNameKey, type Baseline, type CustomerDecision, type PilotRole, type PilotTemplateRevision, type LedgerEntry, type PilotEvent, type PilotView, type SignedReceipt } from "./pilot-contract";
 
 const coreRoles = ["coordinator", "executor", "reviewer"] as const;
 const allRoles = [...coreRoles, "customer"] as const;
@@ -89,6 +89,9 @@ export function pilotRepository(directory: string) {
         !Array.isArray(data.criteria) || !data.criteria.length || data.criteria.length > 20) {
       throw new PilotError(400, "Enter one to twenty checks and a valid ceiling.");
     }
+    const label = text(data.label, 120, "a template name");
+    const nameKey = templateNameKey(label);
+    const catalog = listTemplates();
     let family = randomUUID() as string;
     let version = 1;
     if (data.id !== undefined) {
@@ -97,11 +100,15 @@ export function pilotRepository(directory: string) {
       if (previous.base !== base) throw new PilotError(400, "Duplicate the template to change its starting workflow.");
       family = previous.id;
       version = previous.version + 1;
-      if (version > 1000 || listTemplates().some(template => template.id === family && template.version !== previous.version)) {
+      if (version > 1000 || catalog.some(template => template.id === family && template.version !== previous.version)) {
         throw new PilotError(409, "A newer revision exists or this template reached its version limit.");
       }
     }
-    const template: StoredTemplate = { id: family, version, base, label: text(data.label, 120, "a template name"),
+    if (Object.values(PILOT_WORKFLOWS).some(workflow => templateNameKey(workflow.label) === nameKey) ||
+        catalog.some(template => template.id !== family && templateNameKey(template.label) === nameKey)) {
+      throw new PilotError(409, "That template name is already in use. Choose another name or publish a new revision of the existing template.");
+    }
+    const template: StoredTemplate = { id: family, version, base, label,
       station: text(data.station, 120, "a configuration station label"),
       criteria: data.criteria.map(criterion => text(criterion, 300, "a criterion")),
       ceiling: Math.round(data.ceiling * 100) / 100, customerSignOff: data.customerSignOff,

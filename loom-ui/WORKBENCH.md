@@ -40,4 +40,12 @@ Everything is **example data with a scripted scenario**: no repository is read, 
 
 ## Checks run
 
-`tsc --noEmit`, `next build`, and 44 Playwright checks (`/tmp/r14/wb.js`, not in the repo): the 16-step journey, permission denial (QA role, typed command), blocked analysis, extension lock, layout lock, tablet and phone overflow and drawers.
+The original 44-check browser run used an external script against an older navigation. The current repository includes a focused Workbench regression from a clean session. It checks that QA cannot create a plan by typing a command, that the ready package exposes the expected approval controls across all nine demo roles, and that CTO approval and attribution survive reload.
+
+With the Loom UI dev server running and Playwright Chromium installed from the root workspace, run from the repository root:
+
+```sh
+LOOM_UI_URL=http://127.0.0.1:3000 node scripts/test/loom-ui-workbench.mjs
+```
+
+This exercises Workbench’s demo policy. The shared pilot uses a separate server-enforced reviewer invitation.
