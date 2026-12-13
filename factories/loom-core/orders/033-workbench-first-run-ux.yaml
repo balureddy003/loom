@@ -1,0 +1,27 @@
+# Scoped UX iteration following the loom-ui flow review. Budget units and price are estimates/placeholders.
+kind: OutcomeOrder
+specVersion: 0.1.0
+id: ord_000033
+factory: loom-core
+catalogItem: implement-runtime-feature
+mode: make-to-order
+outcome: "A new user can find Loom's guided workbench, understand that its example is scripted, start either the walkthrough or factory setup, and return to a coherent home from the workbench. After delivery approval, the decision link opens the decisions panel on phone layouts."
+acceptanceTest:
+  gates:
+    - "The root route presents a focused first-run page with a clearly labelled guided walkthrough and factory setup path; neither path implies a live model, repository connection, or real execution."
+    - "The guided walkthrough CTA opens the existing scripted workbench scenario; the setup CTA opens factory setup."
+    - "The Loom brand link in the workbench returns to the first-run page and has a clear accessible name."
+    - "After delivery approval, See recorded decisions opens the context drawer and selects Decisions at phone widths; desktop behavior remains coherent."
+    - "The first-run page remains readable and operable by keyboard at a 390px viewport, without horizontal overflow."
+    - "No new dependencies or changes to spec/, policy/, .github/, or external systems."
+    - "Manual browser review captures the entry page and the post-approval decisions state."
+  buyerSignoff: true
+price: { amount: 4, currency: XXX }
+costCeiling: { amount: 3, currency: XXX }
+sla: { maxCycleHours: 96 }
+warranty: { days: 14, remedy: rework }
+billOfContext:
+  - { pack: product-context, version: 0.1.0 }
+  - { pack: engineering-conventions, version: 0.1.0 }
+  - { pack: definition-of-done, version: 0.1.0 }
+status: accepted

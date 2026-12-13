@@ -1,16 +1,17 @@
 "use client";
 import "./register";
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Activity, BookOpen, Bot, Briefcase, ChevronDown, Factory, FolderGit2, Gauge, LayoutGrid, Map as MapIcon, Menu, MessageSquare, Moon, PanelRight, Puzzle, ShieldCheck, ShieldHalf, Sun, Triangle, Wallet, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { useDemoSession } from "@/lib/demo-session";
 import { ROLES } from "@/lib/wb/policy";
 import { getComponent } from "@/lib/wb/registry";
 import { nextStep } from "@/lib/wb/next-step";
-import { useWb, WbProvider } from "@/lib/wb/store";
 import { tabKeys } from "@/lib/wb/tab-keys";
+import { useWb, WbProvider } from "@/lib/wb/store";
 import type { RoleId } from "@/lib/wb/types";
 import { ContextPanel } from "./context-panel";
 import { InteractionBar } from "./interaction-bar";
@@ -47,9 +48,9 @@ function useNav() {
     { id: "f-overview", label: "Factory", icon: Factory, show: true },
   ].filter((i) => i.show);
   const more = [
-    { id: "portfolio", label: "Portfolio", icon: Briefcase }, { id: "factories", label: "Factories", icon: Factory }, { id: "projects", label: "Projects", icon: FolderGit2 },
     { id: "map", label: "Software map", icon: MapIcon }, { id: "g-policy", label: "Governance", icon: ShieldHalf }, { id: "economics", label: "Economics", icon: Wallet },
     { id: "agents", label: "Agents", icon: Bot }, { id: "extensions", label: "Extensions", icon: Puzzle },
+    { id: "portfolio", label: "Portfolio", icon: Briefcase }, { id: "factories", label: "Factories", icon: Factory }, { id: "projects", label: "Projects", icon: FolderGit2 },
     { id: "operations", label: "Operations", icon: Activity }, { id: "workspace", label: "Workspace layout", icon: LayoutGrid },
   ];
   return { items, more, live: rt.status === "running" };
@@ -74,20 +75,23 @@ function NavList({ compact, onPick }: { compact?: boolean; onPick?: () => void }
 }
 
 function TopBar() {
-  const { prefs, dom, rt, act, ws } = useWb();
+  const { prefs, dom, rt, act, ws, journey } = useWb();
+  const { profile, signOut, loaded } = useDemoSession();
   const attention = rt.pending ? "Approval needed" : dom.evidence.some((e) => e.state === "needs-review") ? "Review needed" : dom.delivery === "ready" ? "Ready to approve" : rt.status === "blocked" ? "Blocked" : null;
   return (
     <header className="flex h-12 shrink-0 items-center gap-1 border-b px-2 sm:gap-2 sm:px-3">
       <Button size="icon" variant="ghost" className="md:hidden" aria-label="Open navigation" onClick={() => act.drawer("nav", true)}><Menu className="h-4 w-4" /></Button>
-      <Link href="/portfolio" className="flex items-center gap-1.5 font-semibold tracking-tight" title="Back to the earlier prototype"><Triangle className="h-3.5 w-3.5 fill-foreground" aria-hidden />Loom</Link>
+      <Link href="/" className="flex items-center gap-1.5 font-semibold tracking-tight" title="Home"><Triangle className="h-3.5 w-3.5 fill-foreground" aria-hidden />Loom</Link>
       <span className="hidden text-muted-foreground sm:inline">/</span>
-      <span className="hidden min-w-0 truncate text-sm sm:inline">customer-platform <span className="text-muted-foreground">·</span> Validate limit on GET /customers</span>
+      <span className="hidden min-w-0 truncate text-sm sm:inline">{loaded ? profile?.workspaceName ?? "Demo workspace" : "Loading workspace…"} <span className="text-muted-foreground">·</span> {journey?.factoryName ?? (loaded ? profile?.factoryName ?? "Customer Platform" : "")} <span className="text-muted-foreground">·</span> {journey?.title ?? "Validate limit on GET /customers"}</span>
       <Badge variant="dashed" className="ml-1 hidden lg:inline-flex">Example data · scripted</Badge>
       <span className="ml-auto flex min-w-0 items-center gap-1 sm:gap-2">
         {attention && <button onClick={() => act.setView(rt.pending ? "execution" : dom.delivery === "ready" ? "delivery" : "verify")} className="flex items-center gap-1 rounded border border-warning/50 bg-warning/10 px-2 py-1 text-xs font-medium text-warning"><span aria-hidden>▲</span>{attention}</button>}
         <label className="sr-only" htmlFor="role">Role</label>
         <select id="role" value={prefs.role} onChange={(e) => act.setRole(e.target.value as RoleId)} className="h-8 w-24 min-w-0 max-w-[9.5rem] rounded-md sm:w-auto border bg-background px-1.5 text-xs">
           {(Object.keys(ROLES) as RoleId[]).map((r) => <option key={r} value={r}>{ROLES[r].label}</option>)}</select>
+        <Button asChild variant="ghost" size="sm" className="inline-flex px-1.5 text-xs sm:px-2"><Link href="/onboarding">Workspace</Link></Button>
+        <Button asChild variant="ghost" size="sm" className="hidden md:inline-flex"><Link href="/sign-in" onClick={signOut}>Sign out</Link></Button>
         <Button size="icon" variant="ghost" aria-label={prefs.theme === "dark" ? "Switch to light theme" : "Switch to dark theme"} onClick={() => act.setTheme(prefs.theme === "dark" ? "light" : "dark")}>{prefs.theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}</Button>
         <Button size="icon" variant="ghost" className="relative xl:hidden" aria-label="Open context panel" onClick={() => act.drawer("ctx", true)}><PanelRight className="h-4 w-4" />{attention && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-warning" aria-hidden />}</Button>
         <Button size="icon" variant="ghost" className="relative hidden xl:inline-flex" aria-label={ws.ctxDock ? "Hide context panel" : "Show context panel"} aria-pressed={ws.ctxDock} onClick={act.toggleDock}><PanelRight className="h-4 w-4" />{attention && !ws.ctxDock && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-warning" aria-hidden />}</Button>
@@ -118,14 +122,24 @@ function ViewTabs() {
 
 function Spine() {
   const { ws, act } = useWb();
+  const [expanded, setExpanded] = useState(false);
   if (!isStage(ws.view) && !ws.view.startsWith("l-")) return null;
   const cur = stageOf(ws.view)?.n ?? "Understand";
+  const curIndex = Math.max(0, STAGES.findIndex((x) => x.n === cur));
   return (
-    <nav aria-label="Software lifecycle" className="shrink-0 border-b px-3 py-1.5"><ol className="flex gap-1 overflow-x-auto text-[11px]">
-      {STAGES.map((x, i) => (
-        <li key={x.n} className="shrink-0"><button onClick={() => act.setView(x.tabs[0].id)} aria-current={cur === x.n ? "step" : undefined}
-          className={cn("rounded border px-1.5 py-0.5 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", cur === x.n && "border-foreground bg-accent font-medium")}>{i + 1}. {x.n}</button></li>))}
-    </ol></nav>
+    <nav aria-label="Software lifecycle" className="relative z-10 shrink-0 border-b px-3 py-1.5">
+      <div className="flex items-center justify-between gap-3 text-xs">
+        <span className="text-muted-foreground">Step {curIndex + 1} of {STAGES.length} <span aria-hidden>·</span> <span className="font-medium text-foreground">{cur}</span></span>
+        <button type="button" aria-expanded={expanded} onClick={() => setExpanded((x) => !x)} className="rounded px-2 py-1 text-muted-foreground underline-offset-4 hover:bg-accent hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          {expanded ? "Hide all stages" : "View all stages"}
+        </button>
+      </div>
+      {expanded && <div role="group" aria-label="Lifecycle stages" className="mt-1.5 flex flex-wrap gap-1 text-[11px]">
+        {STAGES.map((x, i) => (
+          <button key={x.n} type="button" onClick={() => act.setView(x.tabs[0].id)} aria-current={cur === x.n ? "step" : undefined}
+            className={cn("relative z-10 rounded border px-1.5 py-0.5 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", cur === x.n && "border-foreground bg-accent font-medium")}>{i + 1}. {x.n}</button>))}
+      </div>}
+    </nav>
   );
 }
 
@@ -173,6 +187,7 @@ function Drawer({ open, onClose, side, label, children }: { open: boolean; onClo
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!open) return;
+    const opener = document.activeElement as HTMLElement | null;
     closeRef.current?.focus();
     const h = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     document.addEventListener("keydown", h);
@@ -188,7 +203,6 @@ function Drawer({ open, onClose, side, label, children }: { open: boolean; onClo
         <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
       </div>
     </div>
-    const opener = document.activeElement as HTMLElement | null;
   );
 }
 

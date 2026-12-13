@@ -26,7 +26,7 @@ export function DeliveryView() {
       </section>
       <section className="space-y-1"><Eyebrow>Provenance</Eyebrow><p className="text-sm text-muted-foreground">Example receipt, not signed. A real signed receipt is a Loom runtime feature; this screen does not produce one.</p></section>
       {dom.delivery === "ready" && <div className="flex flex-col items-start gap-2"><Button disabled={!ok.allow} onClick={() => act.approveDelivery()}>Approve outcome</Button>{!ok.allow && <Denied reason={ok.reason} />}</div>}
-      {dom.delivery === "approved" && <p className="text-sm">Approved. A human still opens and merges the pull request. <Button variant="link" className="h-auto p-0" onClick={() => act.setRightTab("decisions")}>See recorded decisions</Button></p>}
+      {dom.delivery === "approved" && <p className="text-sm">Approved. A human still opens and merges the pull request. <Button variant="link" className="h-auto p-0" onClick={() => { act.setRightTab("decisions"); act.drawer("ctx", true); }}>See recorded decisions</Button></p>}
       <MockNote>No pull request is opened from this preview.</MockNote>
     </div>
   );

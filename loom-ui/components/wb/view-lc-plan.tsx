@@ -75,7 +75,7 @@ export function SoftwareEstate() {
 const TYPE_LABEL: Record<string, string> = { business: "Business", functional: "Functional", nfr: "Non-functional", constraint: "Constraint", regulatory: "Regulatory" };
 
 export function Requirements() {
-  const { lc, act, dom, can, kn } = useWb(); const ed = can("req.edit").allow, ap = can("req.approve").allow;
+  const { lc, act, dom, can, kn, journey } = useWb(); const ed = can("req.edit").allow, ap = can("req.approve").allow;
   const planTasks = dom.plan?.tasks ?? []; const doneTasks = planTasks.filter((t) => ["verified", "claimed"].includes(t.state)).length;
   const trace = (r: Req) => {
     const impl = r.id === "R2" || r.id === "R4" ? (dom.stage === "empty" || dom.stage === "analysed" ? "none" : dom.plan ? (doneTasks === planTasks.length && dom.stage !== "plan-draft" && dom.stage !== "plan-approved" ? "done" : "planned") : "none") : "none";
@@ -94,7 +94,7 @@ export function Requirements() {
       {lc.reqs.length > 0 && <div className="overflow-x-auto rounded-md border"><table className="w-full min-w-[720px] text-sm" aria-label="Requirements and traceability"><thead className="bg-muted/40 text-left text-xs text-muted-foreground"><tr><th className="p-2 font-medium">Requirement</th><th className="p-2 font-medium">Design</th><th className="p-2 font-medium">Work</th><th className="p-2 font-medium">Tests</th><th className="p-2 font-medium">Release</th><th className="p-2 font-medium">Gaps</th></tr></thead>
         <tbody>{lc.reqs.map((r) => { const t = trace(r); const g = gaps(r); const a = r.adr ? lc.adrs.find((x) => x.id === r.adr) : null; return (
           <tr key={r.id} className="border-t align-top"><td className="max-w-xs p-2"><div className="flex flex-wrap items-center gap-1.5"><b>{r.id}</b><Badge variant="outline">{TYPE_LABEL[r.type]}</Badge><Badge variant={r.status === "approved" ? "success" : "secondary"}>{r.status}</Badge></div>
-            <p className="mt-1">{r.text}</p><p className="mt-0.5 text-xs text-muted-foreground">Source: {r.source}</p><ul className="mt-1 list-disc pl-4 text-xs text-muted-foreground">{r.accept.map((x) => <li key={x}>{x}</li>)}</ul>
+            <p className="mt-1">{r.text}</p><p className="mt-0.5 text-xs text-muted-foreground">Source: {r.source}</p>{journey?.followups.some((f) => r.source.includes(f.id)) && <p className="mt-0.5 text-xs text-primary">Linked to accepted change #{journey.id}: {journey.title}</p>}<ul className="mt-1 list-disc pl-4 text-xs text-muted-foreground">{r.accept.map((x) => <li key={x}>{x}</li>)}</ul>
             <div className="mt-1.5 flex gap-1.5">{r.status !== "approved" && <Button size="sm" className="h-7" disabled={!ap} onClick={() => act.lc("req.approve", { id: r.id })}>Approve</Button>}{r.status === "draft" && <Button size="sm" variant="outline" className="h-7" disabled={!ed} onClick={() => act.lc("req.status", { id: r.id, status: "rejected" })}>Reject</Button>}</div></td>
             <td className="p-2 text-xs">{a ? `${a.id}: ${a.state}` : "—"}</td><td className="p-2 text-xs">{r.size === 0 ? "—" : t.impl}</td>
             <td className="p-2 text-xs">{t.tests.length ? t.tests.map((x) => <div key={x.id}>{x.label}: {x.state}</div>) : "—"}</td><td className="p-2 text-xs">{t.rel}{t.doc !== "—" ? ` · docs ${t.doc}` : ""}</td>

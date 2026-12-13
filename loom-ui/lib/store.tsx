@@ -1,9 +1,10 @@
 "use client";
-import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useMemo, useRef, useState, useEffect } from "react";
 import { CAPS, DISCOVERED, DISCOVERY_SATISFIES, FOUNDATIONS, REPOS, SCENARIOS, UNKNOWNS } from "./seed";
-import type { AuditEvent, CapId, CommissioningRecord, Evidence, Fact, Foundation, Grant, Mode, Phase, Plan, Profile, Repo, Scenario, Unknown, WorkItem } from "./types";
+import type { AuditEvent, CapId, CommissioningRecord, Evidence, Fact, Foundation, Grant, Mode, Phase, Plan, Profile, Repo, Scenario, Unknown, WorkFollowup, WorkItem } from "./types";
 
 const ME = "You";
+const DEMO_STATE_KEY = "loom.demo.factory-state.v1";
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export interface State {
@@ -36,15 +37,39 @@ export const canExecute = (s: State): string | null => {
 
 export function useLoomStore() {
   const [s, setS] = useState<State>(initial);
+  const [hydrated, setHydrated] = useState(false);
   const sRef = useRef(s);
   sRef.current = s;
   const wseq = useRef(46);
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(DEMO_STATE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as State;
+        if (parsed && parsed.factory && Array.isArray(parsed.repos) && Array.isArray(parsed.audit)) {
+          setS(parsed);
+          const latest = parsed.work.reduce((max, item) => Math.max(max, Number(item.id) || 0), 45);
+          wseq.current = latest + 1;
+        }
+      }
+    } catch {
+      try { window.localStorage.removeItem(DEMO_STATE_KEY); } catch { /* storage unavailable */ }
+    } finally {
+      setHydrated(true);
+    }
+  }, []);
+  useEffect(() => {
+    if (hydrated) {
+      try { window.localStorage.setItem(DEMO_STATE_KEY, JSON.stringify(s)); } catch { /* local demo persistence is best effort */ }
+    }
+  }, [hydrated, s]);
   const upd = useCallback((fn: (d: State) => State) => setS(fn), []);
   const log = useCallback((actor: string, kind: AuditEvent["kind"], text: string) =>
     setS((d) => ({ ...d, audit: [...d.audit, { n: d.audit.length + 1, actor, kind, text }] })), []);
 
   const A = useMemo(() => ({
     reset: () => { wseq.current = 46; setS(initial()); },
+    setFactoryName: (name: string) => upd((d) => ({ ...d, factory: { ...d.factory, name } })),
     setPurpose: (purpose: string, criticality: string) => upd((d) => ({ ...d, factory: { ...d.factory, purpose, criticality } })),
 
     async discover() {
@@ -171,9 +196,17 @@ export function useLoomStore() {
       });
       log(ME, "human", `${ok ? "Accepted" : "Rejected"} a learned knowledge item`);
     },
+    appendFollowup: (workId: string, followup: WorkFollowup) => {
+      const item = sRef.current.work.find((w) => w.id === workId);
+      if (!item || item.stage !== "accepted" || !item.receipt) return false;
+      if (item.followups?.some((x) => x.id === followup.id)) return true;
+      upd((d) => ({ ...d, work: d.work.map((w) => w.id === workId ? { ...w, followups: [...(w.followups ?? []), followup] } : w) }));
+      log(ME, "human", `Linked follow-up ${followup.id} to accepted work item #${workId}`);
+      return true;
+    },
   }), [upd, log]);
 
-  return { s, A };
+  return { s, A, hydrated };
 }
 
 export type Store = ReturnType<typeof useLoomStore>;

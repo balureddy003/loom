@@ -1,0 +1,32 @@
+# User-authorized prototype iteration under the recorded temporary WIP exception.
+kind: OutcomeOrder
+specVersion: 0.1.0
+id: ord_000034
+factory: loom-core
+catalogItem: implement-runtime-feature
+mode: make-to-order
+outcome: "A new user can enter a clearly labelled prototype, sign in or create a demo workspace without transmitting credentials, establish or select a factory, commission it with honest gates, run one outcome through human approvals and independent evidence, accept a delivery receipt, then follow operational learning back into the next requirement without losing context."
+acceptanceTest:
+  gates:
+    - "The first-run flow includes distinct sign-in and create-account screens clearly labelled as local prototype identity; it does not collect or transmit real credentials or imply production authentication."
+    - "The user can create or choose a demo workspace and factory, see the active factory and lifecycle state persist across in-app navigation, and return to a clear home."
+    - "Factory setup connects discovery, evidence and unknowns, architecture choice, provisioning, knowledge, commissioning, and a human acceptance decision in one navigable flow."
+    - "A commissioned development factory can take one outcome from request through clarification, traceable plan, approval, scripted execution, independent verification, human review, acceptance, and an example receipt."
+    - "A blocked or failed step preserves its evidence, explains why, offers a safe recovery path, and never silently bypasses a permission, readiness, verification, cost, or approval gate."
+    - "Release, operations, and evolution screens distinguish live capability from scripted example data; an operational finding can be promoted into a requirement with source and acceptance criteria visible."
+    - "Primary navigation and next actions connect every in-scope screen; browser back, reload, and resume behavior are defined and demonstrated without losing the current demo journey."
+    - "The interface is reviewed at 390px and desktop width; keyboard navigation, focus, empty, loading, blocked, failed, and completed states are captured with screenshots and outcomes."
+    - "No external service is connected, no credentials or infrastructure are touched, no new dependency is added without flagging it, and no spec/, policy/, .github/, CODEOWNERS, or settings files change."
+  buyerSignoff: true
+price: { amount: 18, currency: XXX }
+# The original 15-unit limit was removed at the user's request. OutcomeOrder v0.1 requires this field;
+# this large placeholder keeps the order schema-valid without imposing the former practical cap.
+costCeiling: { amount: 1000000, currency: XXX }
+sla: { maxCycleHours: 336 }
+warranty: { days: 30, remedy: rework }
+billOfContext:
+  - { pack: product-context, version: 0.1.0 }
+  - { pack: engineering-conventions, version: 0.1.0 }
+  - { pack: definition-of-done, version: 0.1.0 }
+  - { pack: glossary, version: 0.1.0 }
+status: in-progress

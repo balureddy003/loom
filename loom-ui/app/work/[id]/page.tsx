@@ -26,7 +26,7 @@ export default function WorkDetail() {
   const [tab, setTab] = useState("intent");
   const [planning, setPlanning] = useState(false);
   const w = s.work.find((x) => x.id === id);
-  if (!w) return <EmptyState icon={FileSearch} title={`No work item #${id}`} action={<Button asChild variant="outline"><Link href="/work">Back to work</Link></Button>}>This item is not in the current session. Prototype state resets on reload.</EmptyState>;
+  if (!w) return <EmptyState icon={FileSearch} title={`No work item #${id}`} action={<Button asChild variant="outline"><Link href="/work">Back to work</Link></Button>}>This item is not in this browser&apos;s saved demo state. Return to the work list or create a new example item.</EmptyState>;
 
   const block = canExecute(s);
   const busy = w.stage === "executing";
@@ -39,6 +39,7 @@ export default function WorkDetail() {
         <WorkStageBadge stage={w.stage} />
       </div>
       <TodayNote level="partial">Gates, cost ceiling, audit log and receipts exist per Outcome Order. Impact analysis, estimate ranges and learning do not.</TodayNote>
+      {block && w.stage === "intake" && <Alert variant="warning"><AlertTitle>Keep this draft moving</AlertTitle><AlertDescription>{block} Your draft is saved. <Link className="text-link underline-offset-4 hover:underline" href={`/factory/setup?returnTo=${encodeURIComponent(`/work/${w.id}`)}`}>Continue factory setup and return here</Link></AlertDescription></Alert>}
       <LifecycleRail stages={lifecycle(s, w)} />
 
       <Tabs label="Work item views" tabs={TABS} value={tab} onChange={setTab} />
@@ -102,9 +103,10 @@ export default function WorkDetail() {
               <CardContent className="flex gap-2"><Button onClick={() => A.accept(w.id)}>Accept pull request</Button><Button variant="outline" onClick={() => A.decline(w.id)}>Request changes</Button></CardContent></Card>
           )}
           {w.stage === "accepted" && w.actual && (
-            <Alert variant="success"><AlertTitle>Accepted. Actuals recorded.</AlertTitle><AlertDescription>{w.actual.humanDays} person-days, {w.actual.agentUnits.toFixed(1)} agent units, {w.actual.loops} loops. <Link className="text-link underline-offset-4 hover:underline" href="/economics">Compare with the estimate</Link></AlertDescription></Alert>
+            <Alert variant="success"><AlertTitle>Accepted. Actuals recorded.</AlertTitle><AlertDescription>{w.actual.humanDays} person-days, {w.actual.agentUnits.toFixed(1)} agent units, {w.actual.loops} loops. <Link className="text-link underline-offset-4 hover:underline" href="/economics">Compare with the estimate</Link><br /><a className="mt-1 inline-flex rounded-sm text-link underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" href={`/workbench?view=l-ops&change=${encodeURIComponent(w.id)}`}>Continue this change into operations <span aria-hidden>→</span></a></AlertDescription></Alert>
           )}
           <ReceiptCard receipt={w.receipt} />
+      {w.followups?.length ? <Card><CardHeader><CardTitle>Follow-ups from this outcome</CardTitle><CardDescription>These operational or evolution requirements were explicitly linked to this accepted work item.</CardDescription></CardHeader><CardContent><ul className="space-y-3">{w.followups.map((f) => <li key={f.id} className="rounded-md border p-3 text-sm"><Badge variant="outline">{f.kind}</Badge><p className="mt-1 font-medium">{f.title}</p><p className="text-xs text-muted-foreground">Source: {f.source}</p><ul className="mt-1 list-disc pl-5 text-xs text-muted-foreground">{f.criteria.map((c) => <li key={c}>{c}</li>)}</ul></li>)}</ul></CardContent></Card> : null}
         </div>
       )}
     </>

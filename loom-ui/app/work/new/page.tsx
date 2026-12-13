@@ -18,7 +18,7 @@ export default function NewWorkPage() {
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [outcome, setOutcome] = useState("");
-  const [crit, setCrit] = useState(["", ""]);
+  const [crit, setCrit] = useState([""]);
   const [risk, setRisk] = useState<"low" | "medium" | "high">("low");
   const [err, setErr] = useState<{ title?: string; outcome?: string; crit?: string }>({});
   const block = canExecute(s);
@@ -37,30 +37,30 @@ export default function NewWorkPage() {
 
   return (
     <>
-      <PageHeader title="New work item" description="State the outcome and how it will be checked. The factory then resolves context, maps impact, asks about unknowns and proposes a plan." />
-      <TodayNote level="partial">An Outcome Order is a YAML file or a GitHub issue today. Clarifying questions and impact mapping are design only.</TodayNote>
-      {block && <Alert variant="warning"><AlertTitle>You can draft this, but it cannot run yet</AlertTitle><AlertDescription>{block} <button type="button" className="text-link underline-offset-4 hover:underline" onClick={() => router.push("/factory/setup")}>Go to setup</button></AlertDescription></Alert>}
+      <PageHeader title="Draft a change" description="Say what should be different, then add a check that can show whether it worked." />
+      <TodayNote level="partial">This saves a local example request. Nothing is connected to a repository, and execution requires factory setup.</TodayNote>
+      {block && <Alert variant="warning"><AlertTitle>You can draft this, but it cannot run yet</AlertTitle><AlertDescription>{block} Complete factory setup after saving this draft; Loom will keep your work item here.</AlertDescription></Alert>}
       <form onSubmit={submit} noValidate className="flex flex-col gap-6">
         <Card>
-          <CardHeader><CardTitle>Outcome</CardTitle><CardDescription>What should be true when this is done?</CardDescription></CardHeader>
+          <CardHeader><CardTitle>What should be different?</CardTitle><CardDescription>Describe the result in everyday language.</CardDescription></CardHeader>
           <CardContent className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1.5"><Label htmlFor="title">Name</Label><Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} aria-invalid={!!err.title} placeholder="Add customer preference API" />{err.title && <p className="text-sm text-destructive">{err.title}</p>}</div>
-            <div className="flex flex-col gap-1.5"><Label htmlFor="outcome">Outcome</Label><Textarea id="outcome" value={outcome} onChange={(e) => setOutcome(e.target.value)} aria-invalid={!!err.outcome} placeholder="A signed-in customer can read and update their notification preferences, and the web settings page shows them." />{err.outcome && <p className="text-sm text-destructive">{err.outcome}</p>}</div>
+            <div className="flex flex-col gap-1.5"><Label htmlFor="title">Short name for this change</Label><Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} aria-invalid={!!err.title} placeholder="Limit large customer searches" />{err.title && <p className="text-sm text-destructive">{err.title}</p>}</div>
+            <div className="flex flex-col gap-1.5"><Label htmlFor="outcome">Describe what should change</Label><Textarea id="outcome" value={outcome} onChange={(e) => setOutcome(e.target.value)} aria-invalid={!!err.outcome} placeholder="Customers should be able to find records without loading too many at once." />{err.outcome && <p className="text-sm text-destructive">{err.outcome}</p>}</div>
             <div className="flex flex-col gap-1.5 sm:w-56"><Label htmlFor="risk">Risk</Label><Select id="risk" value={risk} onChange={(e) => setRisk(e.target.value as typeof risk)}><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></Select></div>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader><CardTitle>Acceptance criteria</CardTitle><CardDescription>Each must be something a gate or reviewer can pass or fail.</CardDescription></CardHeader>
+          <CardHeader><CardTitle>How will you know it worked?</CardTitle><CardDescription>Add at least one check a person or test can pass or fail.</CardDescription></CardHeader>
           <CardContent className="flex flex-col gap-3">
             {crit.map((c, i) => (
-              <div key={i} className="flex items-center gap-2"><Input aria-label={`Criterion ${i + 1}`} value={c} aria-invalid={!!err.crit} onChange={(e) => setCrit(crit.map((x, j) => (j === i ? e.target.value : x)))} placeholder={i === 0 ? "PUT /preferences rejects unknown channels with 400" : "Existing event consumers keep working"} />
+              <div key={i} className="flex items-center gap-2"><Input aria-label={`Check ${i + 1}`} value={c} aria-invalid={!!err.crit} onChange={(e) => setCrit(crit.map((x, j) => (j === i ? e.target.value : x)))} placeholder={i === 0 ? "A search for over 100 records is stopped with a clear message" : "The current customer list still works"} />
                 <Button type="button" variant="ghost" size="icon" aria-label={`Remove criterion ${i + 1}`} disabled={crit.length === 1} onClick={() => setCrit(crit.filter((_, j) => j !== i))}><X className="h-4 w-4" /></Button></div>
             ))}
             {err.crit && <p className="text-sm text-destructive">{err.crit}</p>}
-            <div><Button type="button" variant="outline" size="sm" onClick={() => setCrit([...crit, ""])}><Plus className="h-4 w-4" aria-hidden />Add a criterion</Button></div>
+            <div><Button type="button" variant="outline" size="sm" onClick={() => setCrit([...crit, ""])}><Plus className="h-4 w-4" aria-hidden />Add another check</Button></div>
           </CardContent>
         </Card>
-        <div><Button type="submit" size="lg">Create work item</Button></div>
+        <div><Button type="submit" size="lg">Save this draft</Button></div>
       </form>
     </>
   );

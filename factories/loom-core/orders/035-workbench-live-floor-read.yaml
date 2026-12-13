@@ -1,0 +1,30 @@
+# APPROVED 2026-12-12 by the maintainer; ready, not started. WIP is 4 of 3 under a recorded temporary exception (see ord_000034), so it does not start until WIP is below the limit.
+# Price, ceiling and units are placeholder budget units (estimates), not measured.
+kind: OutcomeOrder
+specVersion: 0.1.0
+id: ord_000035
+factory: loom-core
+catalogItem: implement-runtime-feature
+mode: make-to-order
+outcome: "The loom-ui workbench can connect to a running local control tower (npm run tower, read-only) and show the factory's real orders, ledger states and WIP from /api/v1/floor on one screen, clearly labelled live and read-only, while every other screen stays labelled example data and the workbench behaves exactly as before when no tower is running."
+acceptanceTest:
+  gates:
+    - "With no tower running, the workbench loads and behaves as before; the header badge still reads example data and no error is shown to the user."
+    - "With a tower running on 127.0.0.1, the badge reads live, names the factory, and states read-only; the Orders and WIP screen lists the same orders, states and WIP counts as GET /api/v1/floor for that factory."
+    - "Every workbench screen shows whether its data is live or example data; no scripted figure is presented as live."
+    - "The workbench performs only GET requests, only to a local address; no write route is called and no credential is sent."
+    - "If the tower stops or returns an error or an unexpected shape, the screen falls back to its empty or example state with a plain message, and nothing crashes."
+    - "The mapping from the API's JSON to the screen's data is covered by unit tests against saved fixtures, including an empty factory and a malformed response."
+    - "A browser review captures the connected, disconnected and error states at 390px and desktop width, with keyboard operation of the new screen."
+    - "No change to runtime/, spec/, policy/, .github/, CODEOWNERS or settings files; no new dependency; any cross-origin approach (a read-only Next.js route handler proxy, or the tower's existing CORS behaviour) is stated and justified in the PR."
+  buyerSignoff: true
+price: { amount: 6, currency: XXX }
+costCeiling: { amount: 5, currency: XXX }
+sla: { maxCycleHours: 120 }
+warranty: { days: 14, remedy: rework }
+billOfContext:
+  - { pack: product-context, version: 0.1.0 }
+  - { pack: engineering-conventions, version: 0.1.0 }
+  - { pack: definition-of-done, version: 0.1.0 }
+  - { pack: glossary, version: 0.1.0 }
+status: quoted
