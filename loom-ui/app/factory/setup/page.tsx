@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, CircleDashed, Loader2, XCircle } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -16,9 +16,19 @@ import { TodayNote } from "@/components/loom/today-note";
 import { CAPS, MODE_LABEL } from "@/lib/seed";
 import { hardOpen, profilesDone, requiredFoundations, useLoom } from "@/lib/store";
 import type { CapId, Mode, Profile } from "@/lib/types";
+import { useDemoSession } from "@/lib/demo-session";
 
 export default function SetupPage() {
   const { s, A } = useLoom();
+  const { profile, loaded } = useDemoSession();
+  const [returnTo, setReturnTo] = useState("");
+  useEffect(() => {
+    const candidate = new URLSearchParams(window.location.search).get("returnTo") ?? "";
+    if (/^\/work\/\d+$/.test(candidate)) setReturnTo(candidate);
+  }, []);
+  useEffect(() => {
+    if (loaded && profile && s.factory.phase === "introduced") A.setFactoryName(profile.factoryName);
+  }, [A, loaded, profile, s.factory.phase]);
   const ph = s.factory.phase;
   const rank = { introduced: 0, discovering: 0, discovered: 1, provisioning: 1, provisioned: 2, commissioning: 2, commissioned: 3 }[ph];
   const profOk = profilesDone(s);
@@ -137,7 +147,7 @@ export default function SetupPage() {
         )}
         {rank >= 3 && s.record && (
           <Alert variant="success"><AlertTitle>Commissioned: record {s.record.id} (example, unsigned)</AlertTitle>
-            <AlertDescription>{s.record.capabilities.length} capabilities approved. Known limitations: {s.record.limitations.join("; ")}. Revalidate: {s.record.revalidate}. <Link className="text-link underline-offset-4 hover:underline" href="/work/new">Create the first work item</Link></AlertDescription></Alert>
+            <AlertDescription>{s.record.capabilities.length} capabilities approved. Known limitations: {s.record.limitations.join("; ")}. Revalidate: {s.record.revalidate}. <Link className="text-link underline-offset-4 hover:underline" href={returnTo || "/work/new"}>{returnTo ? "Return to your saved draft" : "Create the first work item"}</Link></AlertDescription></Alert>
         )}
       </SetupStep>
     </>

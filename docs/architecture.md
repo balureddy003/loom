@@ -1,5 +1,7 @@
 # Loom Architecture
 
+For the proposed generic order and adapter model, see [Configurable factory architecture](configurable-factory-architecture.md).
+
 Status: draft 0.1. Items marked **(proposal)** are not settled.
 
 Loom is a control plane that runs a product supply chain like a manufacturer and sells outcomes. It sits above existing tools (GitHub, Linear/Jira, Claude, Codex, Devin, Cursor, Fireflies/Otter, Notion, CI/CD) and replaces none. State is plain files in git; a local runtime reads them, runs loops, enforces policy, and appends events. Hosted Loom Cloud exists only for shared state. The architecture is being extended with a proposed [software continuity model](software-continuity-architecture.md): stable asset identity, revision-bound continuity records, and handover evidence.

@@ -42,6 +42,7 @@ const EMPTY_LAYOUT: LayoutDef = { id: "ind", name: "My layout", level: "individu
 import { initialLc, NEED, type Ctx as LcCtx, type Factory, type Lc } from "./lifecycle-data";
 import { switchVerdict } from "./switch";
 import { reduce as lcReduce } from "./lifecycle-rules";
+import { useLoom } from "../store";
 
 const clock = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
@@ -85,8 +86,9 @@ const SCRIPT: Step[] = [
 
 /* ---------------- context ---------------- */
 export interface Verdict { allow: boolean; reason: string }
+export interface JourneyContext { id: string; title: string; outcome: string; stage: string; factoryName: string; factoryPhase: string; receipt?: string; followups: NonNullable<import("../types").WorkItem["followups"]> }
 export interface Wb {
-  ws: WorkspaceState; prefs: PrefsState; dom: DomainState; rt: RuntimeState; fac: FactoryState; kn: KnState; lc: Lc; lcc: LcCtx; lcNote: { text: string; tone?: "blocked" | "ok"; n: number } | null; autonomyRows: AutoRow[]; gates: Gate[]; layout: ResolvedLayout;
+  ws: WorkspaceState; prefs: PrefsState; dom: DomainState; rt: RuntimeState; fac: FactoryState; kn: KnState; lc: Lc; journey: JourneyContext | null; lcc: LcCtx; lcNote: { text: string; tone?: "blocked" | "ok"; n: number } | null; autonomyRows: AutoRow[]; gates: Gate[]; layout: ResolvedLayout;
   extensions: ExtensionManifest[]; can: (a: Action) => Verdict;
   act: {
     setView(v: ViewId): void; setScope(s: "factory" | "knowledge" | "work"): void; selectNode(id: string | null): void; setImpact(id: string | null): void; setRightTab(t: string): void;
@@ -106,8 +108,11 @@ export interface Wb {
 }
 const Ctx = createContext<Wb | null>(null);
 export const useWb = () => { const c = useContext(Ctx); if (!c) throw new Error("useWb outside WbProvider"); return c; };
+const DEMO_WB_STATE_KEY = "loom.demo.workbench-state.v1";
+const DEEPLINK_VIEWS: ViewId[] = ["l-ops", "l-evolve", "l-req", "outcome-order"];
 
 export function WbProvider({ children }: { children: React.ReactNode }) {
+  const { s: loomState, A: loomActions, hydrated: loomHydrated } = useLoom();
   const [prefs, setPrefs] = useState<PrefsState>({ role: "owner", individual: EMPTY_LAYOUT, leftW: 232, rightW: 340, theme: "dark", notice: null, navMore: false });
   const [ws, setWs] = useState<WorkspaceState>({ scope: "factory", view: "c-plane", node: null, impact: null, rightTab: "context", navDrawer: false, ctxDrawer: false, ctxDock: false, evidenceId: null, talkTo: "loom", attachments: [], input: "" });
   const [dom, setDom] = useState<DomainState>(initialDomain);
@@ -115,31 +120,77 @@ export function WbProvider({ children }: { children: React.ReactNode }) {
   const [fac, setFac] = useState<FactoryState>(initialFactory);
   const [kn, setKn] = useState<KnState>(initialKn);
   const [lc, setLc] = useState<Lc>(initialLc);
+  const [journeyId, setJourneyId] = useState<string | null>(null);
   const [lcNote, setLcNote] = useState<{ text: string; tone?: "blocked" | "ok"; n: number; keep?: boolean } | null>(null);
+  const [stateLoaded, setStateLoaded] = useState(false);
+  const restored = useRef(false);
   const all = useRef({ prefs, ws, dom, rt, fac, kn, lc });
   all.current = { prefs, ws, dom, rt, fac, kn, lc };
   const ids = useRef({ msg: 10, ev: 1 });
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const later = (fn: () => void, ms: number) => { timers.current.push(setTimeout(fn, ms)); };
   useEffect(() => () => { timers.current.forEach(clearTimeout); }, []);
+  useEffect(() => {
+    if (!loomHydrated) return;
+    try {
+      const requested = new URLSearchParams(window.location.search).get("view");
+      const requestedView = requested && DEEPLINK_VIEWS.includes(requested as ViewId) ? requested as ViewId : null;
+      const changeId = new URLSearchParams(window.location.search).get("change");
+      if (changeId) setJourneyId(changeId);
+      const raw = localStorage.getItem(DEMO_WB_STATE_KEY);
+      if (raw) {
+        const saved = JSON.parse(raw);
+        if (saved?.ws && saved?.dom && saved?.rt && saved?.fac && saved?.kn && saved?.lc) {
+          restored.current = true;
+          setWs({ ...saved.ws, ...(requestedView ? { scope: "work", view: requestedView } : {}), input: "", attachments: [], navDrawer: false, ctxDrawer: false });
+          setDom(saved.dom);
+          setRt(saved.rt);
+          setFac(saved.fac);
+          setKn(saved.kn);
+          setLc(saved.lc);
+          setJourneyId(changeId ?? saved.journeyId ?? null);
+          ids.current.msg = Math.max(10, ...(saved.dom.messages ?? []).map((m: Message) => m.id));
+          ids.current.ev = Math.max(1, ...(saved.rt.timeline ?? []).map((e: TimelineEvent) => e.id));
+        }
+      }
+      if (requestedView && !restored.current) setWs((w) => ({ ...w, scope: "work", view: requestedView, navDrawer: false, ctxDrawer: false }));
+    } catch {
+      try { localStorage.removeItem(DEMO_WB_STATE_KEY); } catch { /* storage unavailable */ }
+    } finally {
+      setStateLoaded(true);
+    }
+  }, [loomHydrated]);
+  const linkedItem = journeyId ? loomState.work.find((w) => w.id === journeyId) : undefined;
+  const journey: JourneyContext | null = linkedItem ? { id: linkedItem.id, title: linkedItem.title, outcome: linkedItem.outcome, stage: linkedItem.stage, factoryName: loomState.factory.name, factoryPhase: loomState.factory.phase, receipt: linkedItem.receipt?.id, followups: linkedItem.followups ?? [] } : null;
   // A status message belongs to the screen that raised it. `keep` carries one across a deliberate redirect.
   useEffect(() => { setLcNote((n) => (n?.keep ? { ...n, keep: false } : null)); }, [ws.view]);
 
   // `?factory=ready` skips setup with a clearly labelled preset so the work journey can be tried directly
   useEffect(() => {
     try {
+      if (restored.current) return;
       if (new URLSearchParams(window.location.search).get("factory") !== "ready") return;
       const pk = presetKnowledge(clock()); const pr = presetFactory(DEFAULT_DRIVERS, clock(), knCtx(pk));
       setKn(pk);
       const alt = alternatives(DEFAULT_DRIVERS).find((a) => a.id === "hybrid")!;
       setFac((f) => ({ ...f, preset: true, assessedWith: DEFAULT_DRIVERS, altId: "hybrid", blueprints: [buildBlueprint(alt, 1, "Preset", clock())], ...pr }));
-      setWs((w) => ({ ...w, scope: "work", view: "conversation" }));
+      const requested = new URLSearchParams(window.location.search).get("view");
+      const requestedView = requested && DEEPLINK_VIEWS.includes(requested as ViewId) ? requested as ViewId : null;
+      setWs((w) => ({ ...w, scope: "work", view: requestedView ?? "conversation" }));
       push({ from: "system", who: "Factory", text: "Preset: this factory, its knowledge and its commissioning are shown pre-filled. Setup was skipped, not performed. See the gates in Commissioning." });
     } catch { /* ignore */ }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // user preferences survive a reload; everything else is the demo's in-memory state
+  useEffect(() => {
+    if (!stateLoaded) return;
+    try {
+      const safeWorkspace = { ...ws, input: "", attachments: [], navDrawer: false, ctxDrawer: false };
+      localStorage.setItem(DEMO_WB_STATE_KEY, JSON.stringify({ ws: safeWorkspace, dom, rt, fac, kn, lc, journeyId }));
+    } catch { /* local demo persistence is best effort */ }
+  }, [stateLoaded, ws, dom, rt, fac, kn, lc, journeyId]);
+
+  // Preferences and demo workbench progress survive reloads in this browser only.
   useEffect(() => {
     try {
       const raw = localStorage.getItem("loom.wb.prefs");
@@ -665,8 +716,17 @@ export function WbProvider({ children }: { children: React.ReactNode }) {
     const need = NEED[op + (payload.env ? "." + String(payload.env) : "")] ?? NEED[op];
     if (need && !guard(need, false)) { const v = decide(all.current.prefs.role, need); setLcNote({ text: v.reason, tone: "blocked", n: Date.now() }); push({ from: "system", who: "Policy", text: v.reason, tone: "blocked" }); return; }
     const a = all.current; const rows = autonomy(a.fac.results, computeGates(a.fac.results, a.fac.acceptance, a.fac.provVersion, a.fac.drivers), a.fac.drivers);
-    const out = lcReduce(a.lc, op, payload, buildLcCtx(a, rows));
+    const linkedPayload = op === "ops.req" && journey?.stage === "accepted" ? { ...payload, changeRef: `Accepted change #${journey.id}: ${journey.title}` } : payload;
+    const out = lcReduce(a.lc, op, linkedPayload, buildLcCtx(a, rows));
     all.current = { ...a, lc: out.s }; setLc(out.s);
+    if (op === "ops.req" && journey?.stage === "accepted") {
+      const req = out.s.reqs.find((r) => r.origin === "incident" && r.source.includes(String(payload.id)));
+      if (req) loomActions.appendFollowup(journey.id, { id: String(payload.id), kind: "incident", title: req.text, source: req.source, criteria: req.accept });
+    }
+    if (op === "evo.promote" && journey?.stage === "accepted") {
+      const req = out.s.reqs.find((r) => r.origin === "evolution" && r.source.includes(String(payload.id)));
+      if (req) loomActions.appendFollowup(journey.id, { id: String(payload.id), kind: "evolution", title: req.text, source: req.source, criteria: req.accept });
+    }
     if (out.notice) { setLcNote({ ...out.notice, n: Date.now() }); push({ from: "system", who: "Lifecycle", text: out.notice.text, tone: out.notice.tone === "blocked" ? "blocked" : undefined }); }
     if (out.haltAgents) setRt((r) => ({ ...r, status: r.status === "running" ? "blocked" : r.status }));
     if (out.staleFactory) setFac((f) => ({ ...f, provVersion: f.provVersion + 1 }));
@@ -717,5 +777,7 @@ export function WbProvider({ children }: { children: React.ReactNode }) {
     lc: lcDo,
     switchFactory, runStage: (n) => { void runStage(n); }, runAllStages: () => { void runAllStages(); }, recommission, acceptFactory,
   };
-  return <Ctx.Provider value={{ ws, prefs, dom, rt, fac, kn, lc, lcNote, lcc: buildLcCtx(all.current, autonomyRows), autonomyRows, gates: gateList, layout, extensions, can, act }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ ws, prefs, dom, rt, fac, kn, lc, journey, lcNote, lcc: buildLcCtx(all.current, autonomyRows), autonomyRows, gates: gateList, layout, extensions, can, act }}>
+    {stateLoaded ? children : <div role="status" className="flex h-screen items-center justify-center text-sm text-muted-foreground">Restoring this browser&apos;s demo workspace…</div>}
+  </Ctx.Provider>;
 }
