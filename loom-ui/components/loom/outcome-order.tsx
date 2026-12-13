@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { BasisBadge } from "./evidence-basis";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -84,11 +85,11 @@ export function OutcomeOrder({ order, workbench = false }: { order: Outcome; wor
         <h2 id="order-cost" className="font-semibold">Order economics</h2>
         <p><strong>{formatUnits(total)}</strong> of {formatUnits(order.ceilingUnits)} units used or reserved</p>
         <progress className="w-full accent-current" aria-label="Committed cost against ceiling" value={total} max={order.ceilingUnits} />
-        <dl className="grid grid-cols-2 gap-1 text-sm"><dt>Reported incurred</dt><dd>{formatUnits(reported)}</dd>
-          <dt>Reviewed sources</dt><dd>{formatUnits(reviewedCosts)}</dd>
-          <dt>Estimates awaiting a source</dt><dd>{formatUnits(total - reserved - reported)}</dd>
-          <dt>Reserved</dt><dd>{formatUnits(reserved)}</dd><dt>{total > order.ceilingUnits ? "Over ceiling" : "Available"}</dt><dd>{formatUnits(Math.abs(order.ceilingUnits - total))}</dd></dl>
-        <p className="text-xs text-muted-foreground">Demo units. Reported costs replace estimates for submitted attempts when a source is provided.</p>
+        <dl className="grid grid-cols-2 gap-1 text-sm"><dt>Reported incurred</dt><dd>{formatUnits(reported)} <BasisBadge basis="scripted" /></dd>
+          <dt>Reviewed demo sources</dt><dd>{formatUnits(reviewedCosts)} <BasisBadge basis="scripted" /></dd>
+          <dt>Estimates awaiting a source</dt><dd>{formatUnits(total - reserved - reported)} <BasisBadge basis="estimate" /></dd>
+          <dt>Reserved</dt><dd>{formatUnits(reserved)} <BasisBadge basis="estimate" /></dd><dt>{total > order.ceilingUnits ? "Over ceiling" : "Available"}</dt><dd>{formatUnits(Math.abs(order.ceilingUnits - total))}</dd></dl>
+        <p className="text-xs text-muted-foreground"><BasisBadge basis="enforced" /> The local order checks this ceiling before committing an assignment. Amounts use demo units.</p>
       </aside>
     </div>
     <section className="min-w-0 space-y-2 rounded-xl border bg-card p-4">
@@ -101,8 +102,8 @@ export function OutcomeOrder({ order, workbench = false }: { order: Outcome; wor
       {!order.attempts.length && <p className="text-sm text-muted-foreground">Evidence will appear here when an executor submits a deliverable.</p>}
       {order.attempts.map(a => <article key={a.revision} className="space-y-2 break-words border-t pt-3 text-sm">
         <h3 className="font-medium">Revision {a.revision} · {EXECUTORS[a.executor].name}</h3>
-        <p className="text-muted-foreground">{formatUnits(a.committed)} units · {EXECUTORS[a.executor].basis}</p>
-        {a.incurred !== undefined && <p>{formatUnits(a.incurred)} units reported · {a.costSource} · {a.decision?.costReviewed ? "Source reviewed" : "Source not reviewed"}</p>}
+        <p className="text-muted-foreground">{formatUnits(a.committed)} units · {EXECUTORS[a.executor].source} <BasisBadge basis={EXECUTORS[a.executor].basis} /></p>
+        {a.incurred !== undefined && <p>{formatUnits(a.incurred)} units reported · {a.costSource} · {a.decision?.costReviewed ? "Source reviewed" : "Source not reviewed"} <BasisBadge basis="scripted" /></p>}
         <p className="whitespace-pre-wrap">{a.evidence ?? "Awaiting evidence"}</p>
         {a.packet && <Packet packet={a.packet} />}
         {a.decision && <><p>{a.decision.reviewer} · {a.decision.checked.length === order.criteria.length ? "Accepted" : "Returned"}</p>

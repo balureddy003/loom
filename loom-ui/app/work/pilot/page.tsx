@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { BasisBadge } from "@/components/loom/evidence-basis";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
@@ -188,7 +189,8 @@ export default function PilotPage() {
           {view.baselines.map(row => <li key={row.revision}>Revision {row.revision} · {row.reference} · approved by {row.approvedBy}</li>)}
         </ul>}
         <ul className="list-disc pl-5 text-sm">{view.order.criteria.map(criterion => <li key={criterion}>{criterion}</li>)}</ul>
-        <p className="text-sm">{formatUnits(totalUnits(view.order))} of {formatUnits(view.order.ceilingUnits)} demo units used or reserved</p>
+        <p className="text-sm">{formatUnits(totalUnits(view.order))} of {formatUnits(view.order.ceilingUnits)} demo units used or reserved <BasisBadge basis={view.order.attempts.some(attempt => attempt.incurred === undefined) ? "estimate" : "scripted"} /></p>
+        <p className="text-xs text-muted-foreground"><BasisBadge basis="enforced" /> The pilot checks each new assignment against the ceiling.</p>
         {needsBaseline ? <form className="grid gap-2" onSubmit={event => {
           event.preventDefault();
           const data = new FormData(event.currentTarget);
@@ -231,8 +233,8 @@ export default function PilotPage() {
             {view.customerDecisions.filter(decision => decision.revision === attempt.revision).map(decision =>
               <p key={decision.at}>{decision.actor} · {decision.approved ? "Customer sign-off approved" : "Customer sign-off returned"} · {decision.note}</p>)}
             {attempt.decision && <p>{attempt.decision.reviewer} · {attempt.decision.checked.length === view.order.criteria.length ? "Accepted" : "Returned"} · {attempt.decision.note}</p>}
-            {attempt.incurred !== undefined && <p>Reported {formatUnits(attempt.incurred)} units · {attempt.costSource}</p>}
-            {entry && <p>Ledger {formatUnits(entry.units)} units · {entry.source} · {entry.recordedBy} · {matches ? "Matches submission" : "Mismatch"}</p>}
+            {attempt.incurred !== undefined && <p>Reported {formatUnits(attempt.incurred)} units · {attempt.costSource} <BasisBadge basis="scripted" /></p>}
+            {entry && <p>Ledger {formatUnits(entry.units)} units · {entry.source} · {entry.recordedBy}  <BasisBadge basis="scripted" /> · {matches ? "Matches submission" : "Mismatch"} <BasisBadge basis="enforced" /></p>}
             {!entry && attempt.evidence && <p className="text-muted-foreground">Awaiting the coordinator’s ledger entry.</p>}
             {view.role === "coordinator" && attempt.evidence && view.order.status !== "accepted" &&
               <form className="flex flex-wrap items-end gap-2" onSubmit={event => {
@@ -249,7 +251,7 @@ export default function PilotPage() {
       </section>
       {view.signedReceipt && view.order.receipt && <section className="space-y-2 rounded-xl border bg-card p-4">
         <h2 className="font-semibold">Signed acceptance receipt</h2>
-        <p>Revision {view.order.receipt.revision} · {view.order.receipt.reviewer} · {formatUnits(view.order.receipt.total)} reconciled demo units</p>
+        <p>Revision {view.order.receipt.revision} · {view.order.receipt.reviewer} · {formatUnits(view.order.receipt.total)} reconciled demo units <BasisBadge basis="scripted" /></p>
         <p className="break-all font-mono text-xs">Signer SHA-256 {view.signerFingerprint}</p>
         <Link href="/work/verify-receipt" className="block text-sm underline">Verify a downloaded receipt</Link>
         <Button onClick={() => downloadReceipt(view.signedReceipt!)}>Download signed receipt</Button>

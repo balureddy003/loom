@@ -29,9 +29,9 @@ export const OUTCOME_TEMPLATES = {
 } as const;
 export type TemplateId = keyof typeof OUTCOME_TEMPLATES;
 export const EXECUTORS = {
-  human: { name: "Internal operator", cost: 5, basis: "Labor estimate" },
-  vendor: { name: "Delivery partner", cost: 8, basis: "Vendor quote" },
-  agent: { name: "Agent", cost: 2, basis: "Usage estimate" },
+  human: { name: "Internal operator", cost: 5, basis: "estimate", source: "Labor estimate" },
+  vendor: { name: "Delivery partner", cost: 8, basis: "estimate", source: "Vendor estimate" },
+  agent: { name: "Agent", cost: 2, basis: "estimate", source: "Usage estimate" },
 } as const;
 
 type Executor = keyof typeof EXECUTORS;
