@@ -1,7 +1,10 @@
 "use client";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Activity, AlertTriangle, ArrowRight, BadgeCheck, BookOpenCheck, CheckCircle2, CircleDot, Code2, Coins, Factory, Gauge, Hourglass, ListChecks, MessageSquare, PencilRuler, Rocket, Search, ShieldCheck, Sprout, Users, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ACTORS, ownerRole, STATUS_LABEL } from "@/lib/outcome";
+import { useLoom } from "@/lib/store";
 import { useWb } from "@/lib/wb/store";
 import { AGENTS } from "@/lib/wb/data";
 import { PROV } from "@/lib/wb/factory-data";
@@ -38,6 +41,12 @@ function Spark({ xs, label, good }: { xs: number[]; label: string; good: "down" 
 
 export function ControlPlane() {
   const { dom, rt, fac, kn, lc, gates, autonomyRows, act, prefs } = useWb();
+  const { s } = useLoom();
+  const pendingOrders = s.work.flatMap(item => {
+    const order = item.outcomeOrder;
+    const owner = order && ownerRole(order.status);
+    return order && owner ? [{ order, owner }] : [];
+  });
   const [range, setRange] = useState<"live" | "all">("live");
   const go = (v: string) => act.setView(v);
 
@@ -222,7 +231,15 @@ export function ControlPlane() {
           </Card>
 
           <Card title="Needs a decision" tag>
-            {asks.length === 0 ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><CheckCircle2 className="h-4 w-4 text-success" aria-hidden />Nothing is waiting on a person.</p> : (
+            {pendingOrders.length > 0 && <ul className="grid gap-2" aria-label="Outcome order decisions">
+              {pendingOrders.map(({ order, owner }) => <li key={order.id}>
+                <a className="block break-words rounded-md border p-2 text-sm hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring" href={`/workbench?change=${order.id}&view=outcome-order`}>
+                  <strong>{order.title}</strong><span className="block text-muted-foreground">{STATUS_LABEL[order.status]} · {ACTORS[owner]}</span>
+                </a>
+              </li>)}
+            </ul>}
+            <Link href="/work" className="inline-block text-sm underline underline-offset-4">Browse all orders</Link>
+            {asks.length === 0 && pendingOrders.length > 0 ? null : asks.length === 0 ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><CheckCircle2 className="h-4 w-4 text-success" aria-hidden />Nothing is waiting on a person.</p> : (
               <ul className="grid gap-1.5 md:grid-cols-2" data-testid="cp-asks">
                 {asks.slice(0, 10).map((a) => (
                   <li key={a.id}><button onClick={() => go(a.view)} className="flex h-full w-full items-start gap-2 rounded-lg border p-2 text-left text-sm hover:bg-muted">

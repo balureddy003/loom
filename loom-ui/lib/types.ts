@@ -25,10 +25,13 @@ export interface Plan {
   humanDays: [number, number]; agentUnits: [number, number]; ceiling: number; confidence: string; basis: string;
 }
 export interface Receipt { id: string; acceptedBy: string; digest: string; note: string }
+export interface WorkFollowup { id: string; kind: "incident" | "evolution"; title: string; source: string; criteria: string[] }
 export interface WorkItem {
   id: string; title: string; outcome: string; criteria: string[]; risk: "low" | "medium" | "high"; stage: WorkStage;
+  outcomeOrder?: import("./outcome").Outcome;
+  previousEvidence?: Evidence[];
   plan?: Plan; spent: number; reserved: number; loops: number; evidence: Evidence[];
-  actual?: { humanDays: number; agentUnits: number; loops: number }; receipt?: Receipt;
+  actual?: { humanDays: number; agentUnits: number; loops: number }; receipt?: Receipt; followups?: WorkFollowup[];
 }
 export interface AuditEvent { n: number; actor: string; kind: "human" | "agent" | "engine"; text: string }
 export type Today = "real" | "partial" | "none";

@@ -1,16 +1,19 @@
 "use client";
 import "./register";
+import { OutcomeOrder } from "@/components/loom/outcome-order";
+import { useLoom } from "@/lib/store";
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Activity, BookOpen, Bot, Briefcase, ChevronDown, Factory, FolderGit2, Gauge, LayoutGrid, Map as MapIcon, Menu, MessageSquare, Moon, PanelRight, Puzzle, ShieldCheck, ShieldHalf, Sun, Triangle, Wallet, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { useDemoSession } from "@/lib/demo-session";
 import { ROLES } from "@/lib/wb/policy";
 import { getComponent } from "@/lib/wb/registry";
 import { nextStep } from "@/lib/wb/next-step";
-import { useWb, WbProvider } from "@/lib/wb/store";
 import { tabKeys } from "@/lib/wb/tab-keys";
+import { useWb, WbProvider } from "@/lib/wb/store";
 import type { RoleId } from "@/lib/wb/types";
 import { ContextPanel } from "./context-panel";
 import { InteractionBar } from "./interaction-bar";
@@ -47,9 +50,9 @@ function useNav() {
     { id: "f-overview", label: "Factory", icon: Factory, show: true },
   ].filter((i) => i.show);
   const more = [
-    { id: "portfolio", label: "Portfolio", icon: Briefcase }, { id: "factories", label: "Factories", icon: Factory }, { id: "projects", label: "Projects", icon: FolderGit2 },
     { id: "map", label: "Software map", icon: MapIcon }, { id: "g-policy", label: "Governance", icon: ShieldHalf }, { id: "economics", label: "Economics", icon: Wallet },
     { id: "agents", label: "Agents", icon: Bot }, { id: "extensions", label: "Extensions", icon: Puzzle },
+    { id: "portfolio", label: "Portfolio", icon: Briefcase }, { id: "factories", label: "Factories", icon: Factory }, { id: "projects", label: "Projects", icon: FolderGit2 },
     { id: "operations", label: "Operations", icon: Activity }, { id: "workspace", label: "Workspace layout", icon: LayoutGrid },
   ];
   return { items, more, live: rt.status === "running" };
@@ -65,6 +68,7 @@ function NavList({ compact, onPick }: { compact?: boolean; onPick?: () => void }
       <Icon className="h-4 w-4 shrink-0" aria-hidden />{!compact && <span className="truncate">{label}</span>}</button>);
   return (
     <nav aria-label="Primary" className="space-y-0.5">
+      <Link href="/work" className="flex h-9 items-center gap-2 rounded-md px-2 text-sm hover:bg-accent" aria-label="All orders" title="All orders"><Briefcase className="h-4 w-4" aria-hidden />{!compact && "All orders"}</Link>
       {items.map((i) => <Item key={i.id} {...i} />)}
       <button onClick={act.toggleNavMore} aria-expanded={prefs.navMore} className={cn("mt-2 flex h-8 w-full items-center gap-2 rounded-md px-2.5 text-xs text-muted-foreground hover:text-foreground", compact && "justify-center px-0")}>
         <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", prefs.navMore && "rotate-180")} aria-hidden />{!compact && "More"}</button>
@@ -74,25 +78,29 @@ function NavList({ compact, onPick }: { compact?: boolean; onPick?: () => void }
 }
 
 function TopBar() {
-  const { prefs, dom, rt, act, ws } = useWb();
-  const attention = rt.pending ? "Approval needed" : dom.evidence.some((e) => e.state === "needs-review") ? "Review needed" : dom.delivery === "ready" ? "Ready to approve" : rt.status === "blocked" ? "Blocked" : null;
+  const { prefs, dom, rt, act, ws, journey } = useWb();
+  const { profile, signOut, loaded } = useDemoSession();
+  const isOutcome = ws.view === "outcome-order";
+  const attention = isOutcome ? null : rt.pending ? "Approval needed" : dom.evidence.some((e) => e.state === "needs-review") ? "Review needed" : dom.delivery === "ready" ? "Ready to approve" : rt.status === "blocked" ? "Blocked" : null;
   return (
     <header className="flex h-12 shrink-0 items-center gap-1 border-b px-2 sm:gap-2 sm:px-3">
       <Button size="icon" variant="ghost" className="md:hidden" aria-label="Open navigation" onClick={() => act.drawer("nav", true)}><Menu className="h-4 w-4" /></Button>
-      <Link href="/portfolio" className="flex items-center gap-1.5 font-semibold tracking-tight" title="Back to the earlier prototype"><Triangle className="h-3.5 w-3.5 fill-foreground" aria-hidden />Loom</Link>
+      <Link href="/" className="flex items-center gap-1.5 font-semibold tracking-tight" title="Home"><Triangle className="h-3.5 w-3.5 fill-foreground" aria-hidden />Loom</Link>
       <span className="hidden text-muted-foreground sm:inline">/</span>
-      <span className="hidden min-w-0 truncate text-sm sm:inline">customer-platform <span className="text-muted-foreground">·</span> Validate limit on GET /customers</span>
+      <span className="hidden min-w-0 truncate text-sm sm:inline">{loaded ? profile?.workspaceName ?? "Demo workspace" : "Loading workspace…"} <span className="text-muted-foreground">·</span> {journey?.factoryName ?? (loaded ? profile?.factoryName ?? "Customer Platform" : "")} <span className="text-muted-foreground">·</span> {journey?.title ?? "Validate limit on GET /customers"}</span>
       <Badge variant="dashed" className="ml-1 hidden lg:inline-flex">Example data · scripted</Badge>
       <span className="ml-auto flex min-w-0 items-center gap-1 sm:gap-2">
         {attention && <button onClick={() => act.setView(rt.pending ? "execution" : dom.delivery === "ready" ? "delivery" : "verify")} className="flex items-center gap-1 rounded border border-warning/50 bg-warning/10 px-2 py-1 text-xs font-medium text-warning"><span aria-hidden>▲</span>{attention}</button>}
-        <label className="sr-only" htmlFor="role">Role</label>
+        {!isOutcome && <><label className="sr-only" htmlFor="role">Role</label>
         <select id="role" value={prefs.role} onChange={(e) => act.setRole(e.target.value as RoleId)} className="h-8 w-24 min-w-0 max-w-[9.5rem] rounded-md sm:w-auto border bg-background px-1.5 text-xs">
-          {(Object.keys(ROLES) as RoleId[]).map((r) => <option key={r} value={r}>{ROLES[r].label}</option>)}</select>
+          {(Object.keys(ROLES) as RoleId[]).map((r) => <option key={r} value={r}>{ROLES[r].label}</option>)}</select></>}
+        <Button asChild variant="ghost" size="sm" className="inline-flex px-1.5 text-xs sm:px-2"><Link href="/onboarding">Workspace</Link></Button>
+        <Button asChild variant="ghost" size="sm" className="hidden md:inline-flex"><Link href="/sign-in" onClick={signOut}>Sign out</Link></Button>
         <Button size="icon" variant="ghost" aria-label={prefs.theme === "dark" ? "Switch to light theme" : "Switch to dark theme"} onClick={() => act.setTheme(prefs.theme === "dark" ? "light" : "dark")}>{prefs.theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}</Button>
-        <Button size="icon" variant="ghost" className="relative xl:hidden" aria-label="Open context panel" onClick={() => act.drawer("ctx", true)}><PanelRight className="h-4 w-4" />{attention && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-warning" aria-hidden />}</Button>
-        <Button size="icon" variant="ghost" className="relative hidden xl:inline-flex" aria-label={ws.ctxDock ? "Hide context panel" : "Show context panel"} aria-pressed={ws.ctxDock} onClick={act.toggleDock}><PanelRight className="h-4 w-4" />{attention && !ws.ctxDock && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-warning" aria-hidden />}</Button>
+        {!isOutcome && <><Button size="icon" variant="ghost" className="relative xl:hidden" aria-label="Open context panel" onClick={() => act.drawer("ctx", true)}><PanelRight className="h-4 w-4" />{attention && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-warning" aria-hidden />}</Button>
+        <Button size="icon" variant="ghost" className="relative hidden xl:inline-flex" aria-label={ws.ctxDock ? "Hide context panel" : "Show context panel"} aria-pressed={ws.ctxDock} onClick={act.toggleDock}><PanelRight className="h-4 w-4" />{attention && !ws.ctxDock && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-warning" aria-hidden />}</Button></>}
       </span>
-      <h1 className="sr-only" aria-live="polite">{ALL_TABS.find((t) => t.id === ws.view)?.label ?? "Loom workbench"}</h1>
+      {!isOutcome && <h1 className="sr-only" aria-live="polite">{ALL_TABS.find((t) => t.id === ws.view)?.label ?? "Loom workbench"}</h1>}
     </header>
   );
 }
@@ -118,20 +126,31 @@ function ViewTabs() {
 
 function Spine() {
   const { ws, act } = useWb();
+  const [expanded, setExpanded] = useState(false);
   if (!isStage(ws.view) && !ws.view.startsWith("l-")) return null;
   const cur = stageOf(ws.view)?.n ?? "Understand";
+  const curIndex = Math.max(0, STAGES.findIndex((x) => x.n === cur));
   return (
-    <nav aria-label="Software lifecycle" className="shrink-0 border-b px-3 py-1.5"><ol className="flex gap-1 overflow-x-auto text-[11px]">
-      {STAGES.map((x, i) => (
-        <li key={x.n} className="shrink-0"><button onClick={() => act.setView(x.tabs[0].id)} aria-current={cur === x.n ? "step" : undefined}
-          className={cn("rounded border px-1.5 py-0.5 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", cur === x.n && "border-foreground bg-accent font-medium")}>{i + 1}. {x.n}</button></li>))}
-    </ol></nav>
+    <nav aria-label="Software lifecycle" className="relative z-10 shrink-0 border-b px-3 py-1.5">
+      <div className="flex items-center justify-between gap-3 text-xs">
+        <span className="text-muted-foreground">Step {curIndex + 1} of {STAGES.length} <span aria-hidden>·</span> <span className="font-medium text-foreground">{cur}</span></span>
+        <button type="button" aria-expanded={expanded} onClick={() => setExpanded((x) => !x)} className="rounded px-2 py-1 text-muted-foreground underline-offset-4 hover:bg-accent hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          {expanded ? "Hide all stages" : "View all stages"}
+        </button>
+      </div>
+      {expanded && <div role="group" aria-label="Lifecycle stages" className="mt-1.5 flex flex-wrap gap-1 text-[11px]">
+        {STAGES.map((x, i) => (
+          <button key={x.n} type="button" onClick={() => act.setView(x.tabs[0].id)} aria-current={cur === x.n ? "step" : undefined}
+            className={cn("relative z-10 rounded border px-1.5 py-0.5 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", cur === x.n && "border-foreground bg-accent font-medium")}>{i + 1}. {x.n}</button>))}
+      </div>}
+    </nav>
   );
 }
 
 function NextBar() {
-  const { fac, dom, rt, kn, gates, ws, act } = useWb();
+  const { fac, dom, rt, kn, gates, ws, act, journey } = useWb();
   const ns = nextStep({ fac, dom, rt, kn, gateStale: gates[0].status === "stale", level: Object.values(fac.prov).filter((p) => p.level === "validated").length, stagesRun: Object.values(fac.stageRun).filter(Boolean).length });
+  if (journey?.stage === "accepted" && ["l-ops", "l-evolve", "l-req"].includes(ws.view)) return null;
   if (!ns || ns.view === ws.view) return null;
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b bg-accent/40 px-3 py-1.5 text-sm" role="region" aria-label="Next step">
@@ -143,7 +162,12 @@ function NextBar() {
 }
 
 function Canvas() {
-  const { ws, extensions, dom } = useWb();
+  const { ws, extensions, dom, journey } = useWb();
+  const { s } = useLoom();
+  const order = s.work.find(w => w.id === journey?.id)?.outcomeOrder;
+  if (ws.view === "outcome-order") return <main id="main" className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
+    {order ? <OutcomeOrder key={order.id} order={order} workbench /> : <p>Order unavailable. <Link className="underline" href="/work">Open all orders</Link></p>}
+  </main>;
   const ext = extensions.filter((e) => dom.ext.includes(e.id)).flatMap((e) => (e.contributes.views ?? []).map((v) => ({ ...v, ext: e.id }))).find((v) => v.id === ws.view);
   const core = ALL_TABS.find((t) => t.id === ws.view)?.comp;
   const Comp = core ? getComponent(core) : undefined;
@@ -173,8 +197,18 @@ function Drawer({ open, onClose, side, label, children }: { open: boolean; onClo
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!open) return;
+    const opener = document.activeElement as HTMLElement | null;
     closeRef.current?.focus();
-    const h = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    const panel = closeRef.current?.closest("[role=dialog]");
+    const h = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { onClose(); return; }
+      if (e.key !== "Tab") return;
+      const items = Array.from(panel?.querySelectorAll<HTMLElement>("button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex='0']") ?? [])
+        .filter(item => item.tabIndex >= 0 && item.getClientRects().length);
+      const first = items[0], last = items.at(-1);
+      if (e.shiftKey && document.activeElement === first && last) { e.preventDefault(); last.focus(); }
+      if (!e.shiftKey && document.activeElement === last && first) { e.preventDefault(); first.focus(); }
+    };
     document.addEventListener("keydown", h);
     return () => { document.removeEventListener("keydown", h); opener?.focus(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- onClose is a new function each render; re-running would lose the opener
@@ -182,13 +216,12 @@ function Drawer({ open, onClose, side, label, children }: { open: boolean; onClo
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-40" role="dialog" aria-modal="true" aria-label={label}>
-      <button className="absolute inset-0 bg-background/70" aria-label="Close" onClick={onClose} />
+      <div className="absolute inset-0 bg-background/70" aria-hidden="true" onClick={onClose} />
       <div className={cn("absolute inset-y-0 flex w-[min(22rem,90vw)] flex-col border bg-background shadow-xl", side === "left" ? "left-0" : "right-0")}>
         <div className="flex h-12 items-center justify-between border-b px-3"><b className="text-sm">{label}</b><Button ref={closeRef} size="icon" variant="ghost" aria-label="Close" onClick={onClose}><X className="h-4 w-4" /></Button></div>
         <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
       </div>
     </div>
-    const opener = document.activeElement as HTMLElement | null;
   );
 }
 
@@ -203,10 +236,10 @@ function Frame() {
         <aside className="hidden shrink-0 border-r p-2 lg:block" style={{ width: prefs.leftW }}><NavList /></aside>
         <Resizer side="left" />
         <section className="flex min-w-0 flex-1 flex-col" aria-label="Work canvas">
-          <NextBar /><ViewTabs /><Spine /><Canvas /><InteractionBar />
+          {ws.view !== "outcome-order" && <><NextBar /><ViewTabs /><Spine /></>}<Canvas />{ws.view !== "outcome-order" && <InteractionBar />}
         </section>
-        {ws.ctxDock && layout.rightOpen && ws.view !== "c-plane" && <Resizer side="right" />}
-        {ws.ctxDock && layout.rightOpen && ws.view !== "c-plane" && <aside className="hidden shrink-0 border-l xl:block" style={{ width: prefs.rightW }} aria-label="Intelligence and context"><ContextPanel /></aside>}
+        {ws.ctxDock && layout.rightOpen && !["c-plane", "outcome-order"].includes(ws.view) && <Resizer side="right" />}
+        {ws.ctxDock && layout.rightOpen && !["c-plane", "outcome-order"].includes(ws.view) && <aside className="hidden shrink-0 border-l xl:block" style={{ width: prefs.rightW }} aria-label="Intelligence and context"><ContextPanel /></aside>}
       </div>
       <Drawer open={ws.navDrawer} onClose={() => act.drawer("nav", false)} side="left" label="Navigation"><div className="p-2"><NavList onPick={() => act.drawer("nav", false)} /></div></Drawer>
       <Drawer open={ws.ctxDrawer} onClose={() => act.drawer("ctx", false)} side="right" label="Context"><ContextPanel /></Drawer>

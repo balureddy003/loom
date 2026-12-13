@@ -1,9 +1,14 @@
 "use client";
-import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useMemo, useRef, useState, useEffect } from "react";
 import { CAPS, DISCOVERED, DISCOVERY_SATISFIES, FOUNDATIONS, REPOS, SCENARIOS, UNKNOWNS } from "./seed";
-import type { AuditEvent, CapId, CommissioningRecord, Evidence, Fact, Foundation, Grant, Mode, Phase, Plan, Profile, Repo, Scenario, Unknown, WorkItem } from "./types";
+import type { AuditEvent, CapId, CommissioningRecord, Evidence, Fact, Foundation, Grant, Mode, Phase, Plan, Profile, Repo, Scenario, Unknown, WorkFollowup, WorkItem } from "./types";
+
+import { makeOutcome, transition, totalUnits, type Outcome, type OutcomeAction, type OutcomeDraft, type OutcomeRole } from "./outcome";
+
+import { canReplaceHandoff } from "./outcome-transfer";
 
 const ME = "You";
+const DEMO_STATE_KEY = "loom.demo.factory-state.v1";
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export interface State {
@@ -34,17 +39,70 @@ export const canExecute = (s: State): string | null => {
   return null;
 };
 
+function projectOutcome(item: WorkItem, order: Outcome): WorkItem {
+  const stage = order.status === "accepted" ? "accepted" : order.status === "review" ? "in-review" :
+  order.status === "returned" ? "verification-failed" : order.status === "assigned" ? "executing" : "intake";
+  const reserved = order.status === "assigned" ? (order.attempts.at(-1)?.committed ?? 0) / 100 : 0;
+  return { ...item, stage, outcomeOrder: order, spent: totalUnits(order) / 100 - reserved,
+  reserved, loops: order.attempts.length,
+  receipt: order.receipt ? { id: `rcpt-${item.id}`, acceptedBy: order.receipt.reviewer, digest: `Revision ${order.receipt.revision}`, note: "Browser-local demo receipt" } : item.receipt };
+}
+
 export function useLoomStore() {
   const [s, setS] = useState<State>(initial);
+  const [hydrated, setHydrated] = useState(false);
+  const [storageWarning, setStorageWarning] = useState("");
+  const savedSnapshot = useRef<string | null>(null);
+  const writesBlocked = useRef(false);
   const sRef = useRef(s);
   sRef.current = s;
   const wseq = useRef(46);
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(DEMO_STATE_KEY);
+      savedSnapshot.current = saved;
+      if (saved) {
+        const parsed = JSON.parse(saved) as State;
+        if (parsed && parsed.factory && Array.isArray(parsed.repos) && Array.isArray(parsed.audit) && Array.isArray(parsed.work)) {
+          const resumed = parsed.work.map((item): WorkItem => item.stage === "executing" && !item.outcomeOrder
+            ? { ...item, stage: item.loops ? "verification-failed" : "approved", reserved: 0 }
+            : item);
+          setS({ ...parsed, work: resumed,
+            factory: { ...parsed.factory, phase: ({ discovering: "introduced", provisioning: "discovered", commissioning: "provisioned" } as const)[parsed.factory.phase as "discovering" | "provisioning" | "commissioning"] ?? parsed.factory.phase } });
+          const latest = parsed.work.reduce((max, item) => Math.max(max, Number(item.id) || 0), 45);
+          wseq.current = latest + 1;
+        } else { throw new Error("Unreadable saved workspace"); }
+      }
+    } catch {
+      writesBlocked.current = true;
+      setStorageWarning("Saved workspace data could not be read. It has been preserved. Download any new handoff before leaving this page.");
+    } finally {
+      setHydrated(true);
+    }
+  }, []);
+  useEffect(() => {
+    if (!hydrated || writesBlocked.current) return;
+    try {
+      if (window.localStorage.getItem(DEMO_STATE_KEY) !== savedSnapshot.current) {
+        writesBlocked.current = true;
+        setStorageWarning("Another tab changed the saved workspace. This tab will keep its changes in memory. Download the handoff before reloading.");
+        return;
+      }
+      const snapshot = JSON.stringify(s);
+      window.localStorage.setItem(DEMO_STATE_KEY, snapshot);
+      savedSnapshot.current = snapshot;
+      setStorageWarning("");
+    } catch {
+      setStorageWarning("Browser storage could not save these changes. Download the handoff before leaving this page.");
+    }
+  }, [hydrated, s]);
   const upd = useCallback((fn: (d: State) => State) => setS(fn), []);
   const log = useCallback((actor: string, kind: AuditEvent["kind"], text: string) =>
     setS((d) => ({ ...d, audit: [...d.audit, { n: d.audit.length + 1, actor, kind, text }] })), []);
 
   const A = useMemo(() => ({
     reset: () => { wseq.current = 46; setS(initial()); },
+    setFactoryName: (name: string) => upd((d) => ({ ...d, factory: { ...d.factory, name } })),
     setPurpose: (purpose: string, criticality: string) => upd((d) => ({ ...d, factory: { ...d.factory, purpose, criticality } })),
 
     async discover() {
@@ -111,6 +169,43 @@ export function useLoomStore() {
       log(ME, "human", `Created work item #${id}`);
       return id;
     },
+    createOutcome(draft: OutcomeDraft) {
+      const id = String(wseq.current++).padStart(4, "0");
+      const at = new Date().toISOString();
+      const outcomeOrder = { ...makeOutcome(id, draft, at), transfer: { key: crypto.randomUUID(), draft, at, steps: [] } };
+      upd(d => ({ ...d, work: [{ id, title: draft.title, outcome: draft.outcome, criteria: draft.criteria,
+        risk: "low", stage: "intake", spent: 0, reserved: 0, loops: 0, evidence: [], outcomeOrder }, ...d.work] }));
+      return id;
+    },
+    importOutcome(incoming: Outcome) {
+      const key = incoming.transfer?.key;
+      const existing = sRef.current.work.find(w => key && w.outcomeOrder?.transfer?.key === key);
+      if (existing?.outcomeOrder && !canReplaceHandoff(existing.outcomeOrder, incoming)) {
+        throw new Error("This handoff is older or conflicts with local changes. Open the latest copy.");
+      }
+      const id = existing?.id ?? String(wseq.current++).padStart(4, "0");
+      const item: WorkItem = existing ?? { id, title: incoming.title, outcome: incoming.outcome, criteria: incoming.criteria,
+        risk: "low", stage: "intake", spent: 0, reserved: 0, loops: 0, evidence: [] };
+      const next = projectOutcome(item, { ...incoming, id });
+      upd(d => {
+        const local = d.work.find(w => key && w.outcomeOrder?.transfer?.key === key);
+        if (local?.outcomeOrder && !canReplaceHandoff(local.outcomeOrder, incoming)) return d;
+        return { ...d, work: local ? d.work.map(w => w.id === local.id ? projectOutcome(w, { ...incoming, id: local.id }) : w) : [next, ...d.work] };
+      });
+      return id;
+    },
+    updateOutcome(id: string, action: OutcomeAction, role: OutcomeRole) {
+      const at = new Date().toISOString();
+      upd(d => {
+        const item = d.work.find(w => w.id === id);
+        if (!item?.outcomeOrder || (d.factory.stopped && action.kind === "assign")) return d;
+        const { order, message } = transition(item.outcomeOrder, action, role, at);
+        if (order === item.outcomeOrder) return d;
+        const updated = projectOutcome(item, order);
+        return { ...d, work: d.work.map(w => w.id === id ? updated : w),
+          audit: [...d.audit, { n: d.audit.length + 1, actor: role, kind: "human", text: `#${id}: ${message}` }] };
+      });
+    },
     async plan(id: string) {
       await wait(900);
       upd((d) => {
@@ -131,6 +226,8 @@ export function useLoomStore() {
     approvePlan: (id: string) => { upd((d) => ({ ...d, work: d.work.map((x) => (x.id === id ? { ...x, stage: "approved" } : x)) })); log(ME, "human", `Approved plan for #${id}`); },
 
     async execute(id: string) {
+      const current = sRef.current.work.find(w => w.id === id);
+      if (canExecute(sRef.current) || current?.stage !== "approved" || !current.plan || current.spent + 3.2 > current.plan.ceiling) return;
       upd((d) => ({ ...d, work: d.work.map((x) => (x.id === id ? { ...x, stage: "executing", reserved: 3.2 } : x)) }));
       log("Engine", "engine", `Reserved 3.2 units and opened an isolated branch for #${id}`);
       await wait(1600);
@@ -146,15 +243,18 @@ export function useLoomStore() {
       log("Engine", "engine", `Verification failed on #${id}: contract test. Failure kept as evidence, not regenerated away`);
     },
     async repair(id: string) {
+      const current = sRef.current.work.find(w => w.id === id);
+      if (canExecute(sRef.current) || !current?.plan || !["verification-failed", "declined"].includes(current.stage) || current.spent + 1.4 > current.plan.ceiling) return;
       upd((d) => ({ ...d, work: d.work.map((x) => (x.id === id ? { ...x, stage: "executing", reserved: 1.4 } : x)) }));
       log("Engine", "engine", `Reserved 1.4 units for repair loop 2 on #${id}`);
       await wait(1300);
-      upd((d) => ({ ...d, work: d.work.map((x) => x.id === id ? { ...x, stage: "in-review", spent: 4.6, reserved: 0, loops: 2, evidence: x.evidence.map((e) => (e.id === "e5" ? { ...e, status: "pass", detail: "Optional field, consumers accept the new payload (repair loop 2)" } : e)) } : x) }));
+      upd((d) => ({ ...d, work: d.work.map((x) => x.id === id ? { ...x, stage: "in-review", spent: Math.round((x.spent + 1.4) * 10) / 10, reserved: 0, loops: x.loops + 1, previousEvidence: [...(x.previousEvidence ?? []), ...x.evidence.filter(e => e.status === "fail").map(e => ({ ...e, id: `${e.id}-attempt-${x.loops}` }))], evidence: x.evidence.map((e) => (e.id === "e5" ? { ...e, status: "pass", detail: "Optional field, consumers accept the new payload (repair loop 2)" } : e)) } : x) }));
       log("Implementer", "agent", `Made the new field optional on #${id}. All gates now pass`);
     },
     accept(id: string) {
       upd((d) => {
-        const w = d.work.find((x) => x.id === id)!;
+        const w = d.work.find((x) => x.id === id);
+        if (w?.stage !== "in-review" || !w.evidence.length || w.evidence.some(e => e.status !== "pass")) return d;
         const learned: Fact[] = [
           { id: `l-${id}-1`, kind: "learned", text: "customer-events consumers reject unknown required fields. Add new event fields as optional.", prov: "inferred", confidence: 0.7, source: `evidence from #${id}` },
           { id: `l-${id}-2`, kind: "learned", text: "A contract test for customer-events now exists and gates event changes.", prov: "observed", confidence: 0.9, source: `evidence from #${id}` },
@@ -171,9 +271,17 @@ export function useLoomStore() {
       });
       log(ME, "human", `${ok ? "Accepted" : "Rejected"} a learned knowledge item`);
     },
+    appendFollowup: (workId: string, followup: WorkFollowup) => {
+      const item = sRef.current.work.find((w) => w.id === workId);
+      if (!item || item.stage !== "accepted" || !item.receipt) return false;
+      if (item.followups?.some((x) => x.id === followup.id)) return true;
+      upd((d) => ({ ...d, work: d.work.map((w) => w.id === workId ? { ...w, followups: [...(w.followups ?? []), followup] } : w) }));
+      log(ME, "human", `Linked follow-up ${followup.id} to accepted work item #${workId}`);
+      return true;
+    },
   }), [upd, log]);
 
-  return { s, A };
+  return { s, A, hydrated, storageWarning };
 }
 
 export type Store = ReturnType<typeof useLoomStore>;

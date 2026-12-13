@@ -1,5 +1,7 @@
 # Loom UX
 
+Try the [configurable workbench prototype](prototype/factory-e2e.html) for software delivery and customer onboarding.
+
 Status: draft for panel review. Companion: `docs/ux-wireframes.html` (clickable low-fidelity screens). All numbers in examples are illustrative.
 
 The surface inventory below assumes the control model in [design.md](design.md): four zones, exception-driven attention, and one evidence graph projected for makers, buyers and enterprises. The visual argument is in [whitepapers/](whitepapers/README.md).

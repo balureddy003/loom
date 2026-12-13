@@ -151,7 +151,14 @@ export function reduce(s: Lc, op: string, p: Record<string, unknown>, c: Ctx): O
     }
     case "ops.req": {
       const i = s.incidents.find((x) => x.id === id)!; if (s.reqs.some((r) => r.origin === "incident" && r.source.includes(id))) return no(s, "A requirement already came from this incident.");
-      const r: Req = { id: `R${s.reqs.length + 1}`, type: "functional", text: "Tell known consumers before a breaking validation rule ships, and support a transition period.", source: `Incident ${id}`, accept: ["Known consumers notified before release", "A documented transition path exists"], status: "draft", origin: "incident", size: 2, tests: [] };
+      const failover = id === "INC-2037";
+      const r: Req = {
+        id: `R${s.reqs.length + 1}`, type: "functional",
+        text: failover ? "The customer connection pool recovers after a database failover without sustained elevated latency." : "Tell known consumers before a breaking validation rule ships, and support a transition period.",
+        source: `Incident ${id}: ${i.title}${p.changeRef ? ` · follows ${String(p.changeRef)}` : ""}`,
+        accept: failover ? ["A failover recovery test restores healthy connections within 30 seconds", "p95 latency returns below the 300 ms objective after recovery"] : ["Known consumers notified before release", "A documented transition path exists"],
+        status: "draft", origin: "incident", size: 2, tests: []
+      };
       return ok({ ...s, reqs: [...s.reqs, r] }, c, `Created ${r.id} from ${i.id}. The lesson now feeds planning.`);
     }
     /* ---- evolution ---- */

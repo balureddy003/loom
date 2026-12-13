@@ -55,11 +55,12 @@ export function Release() {
 }
 
 export function SoftwareOps() {
-  const { lc, act, can } = useWb(); const run = can("ops.act").allow, appr = can("ops.approve").allow;
+  const { lc, act, can, journey } = useWb(); const run = can("ops.act").allow, appr = can("ops.approve").allow;
   return (
     <Wrap>
       <Head eyebrow={`Operate · customer-api ${lc.rel.deployed.includes("production") ? "1.8.0" : "1.7.0"} in production`} title="Health, incidents and what to do about them" need="ops.act">Agents investigate and recommend. Medium and high-impact actions wait for a person with approval rights.</Head>
       <LcNote />
+      {journey && <section aria-label="Linked accepted change" className="rounded-md border border-primary/30 bg-primary/5 p-3 text-sm"><p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Accepted change · {journey.factoryName} ({journey.factoryPhase})</p><p className="mt-1 font-medium">#{journey.id} · {journey.title}</p><p className="text-muted-foreground">{journey.outcome}</p>{journey.receipt && <p className="mt-1 text-xs text-muted-foreground">Example receipt {journey.receipt} · local demo record</p>}</section>}
       <Sect title="Service indicators (example)"><ul className="grid gap-px overflow-hidden rounded-md border bg-border sm:grid-cols-3">{SLI.map((s) => <li key={s.n} className="bg-background p-3 text-sm"><b>{s.n}</b><br /><span className="font-mono">{s.v}</span> <span className="text-xs text-muted-foreground">objective {s.slo}</span></li>)}</ul></Sect>
       <Sect title="Incidents">
         {lc.incidents.map((i) => (
@@ -73,7 +74,13 @@ export function SoftwareOps() {
                 {a.state === "pending-approval" && <><Badge variant="warning">Needs approval</Badge><Button size="sm" className="h-7" disabled={!appr} onClick={() => act.lc("ops.approve", { id: i.id, act: a.id, ok: true })}>Approve</Button><Button size="sm" variant="outline" className="h-7" disabled={!appr} onClick={() => act.lc("ops.approve", { id: i.id, act: a.id, ok: false })}>Decline</Button></>}
                 {a.state === "done" && <Badge variant="success">Done</Badge>}{a.state === "declined" && <Badge variant="secondary">Declined</Badge>}</li>))}</ul>}
             {i.rca && <p className="text-xs"><b>Root cause:</b> {i.rca}</p>}
-            {i.state === "resolved" && i.fromRelease && !i.halt && <Button size="sm" variant="outline" disabled={!can("req.edit").allow} onClick={() => act.lc("ops.req", { id: i.id })}>Create a requirement from this incident</Button>}
+            {i.state === "resolved" && !i.halt && (() => {
+              const requirement = lc.reqs.find((r) => r.origin === "incident" && r.source.includes(i.id));
+              const linked = journey?.followups.some((f) => f.kind === "incident" && f.id === i.id);
+              return requirement
+                ? <Button size="sm" variant="outline" onClick={() => act.setView("l-req")}>{linked ? "Review linked requirement" : "Review existing incident requirement"} {requirement.id}</Button>
+                : <Button size="sm" variant="outline" disabled={!can("req.edit").allow} onClick={() => act.lc("ops.req", { id: i.id })}>Create a requirement from this incident</Button>;
+            })()}
           </article>))}
       </Sect>
       <MockNote>Telemetry, the incident and its diagnosis are scripted. The approval boundary by impact, the rollback consequence and the feedback into requirements are real.</MockNote>
