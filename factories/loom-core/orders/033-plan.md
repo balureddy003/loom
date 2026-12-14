@@ -47,4 +47,4 @@ Saved screenshots and route/viewport/error metadata in [evidence/033](evidence/0
 - Evidence README relative links: pass; all 11 PNG files are present. Manual browser matrix includes 390px and 1280px views, CTA destinations, first keyboard focus, and the simulated post-delivery Decisions panel.
 - No dependency or protected-path changes. No automated tests were added or run for this order.
 
-The demo approval clicks are not buyer signoff. The order is now in inspection; WIP remains 3/3 including this order. Record actuals as an estimate during packaging and do not start another order.
+The demo approval clicks are not buyer signoff. The buyer provided explicit signoff in chat on 2026-12-14 after the independent inspector accepted the deliverable. PR #72 was merged by a human on 2026-12-14. This follow-up PR records the resulting `accepted` ledger state; recheck WIP after it merges before starting any further order.

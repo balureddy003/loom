@@ -24,4 +24,4 @@ The app labels the Workbench run as a scripted example. For the post-delivery UI
 
 ## Limits
 
-These artifacts verify the UX path and layout only. Gate results and agent activity in the Workbench are scripted, deployment is not evaluated, the receipt is unsigned, and the UI automation’s clicks do not count as an actual human approval. The order’s `buyerSignoff: true` gate remains outstanding until the user accepts the inspected deliverable.
+These artifacts verify the UX path and layout only. Gate results and agent activity in the Workbench are scripted, deployment is not evaluated, the receipt is unsigned, and the UI automation’s clicks do not count as an actual human approval. The user provided explicit buyer signoff in chat on 2026-12-14 after the independent inspection accepted the deliverable. The feature PR was human-merged as PR #72; this follow-up PR records the formal ledger acceptance.
