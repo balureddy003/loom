@@ -86,7 +86,7 @@ function TopBar() {
   return (
     <header className="flex h-12 shrink-0 items-center gap-1 border-b px-2 sm:gap-2 sm:px-3">
       <Button size="icon" variant="ghost" className="md:hidden" aria-label="Open navigation" onClick={() => act.drawer("nav", true)}><Menu className="h-4 w-4" /></Button>
-      <Link href="/" className="flex items-center gap-1.5 font-semibold tracking-tight" title="Home"><Triangle className="h-3.5 w-3.5 fill-foreground" aria-hidden />Loom</Link>
+      <Link href="/" className="flex items-center gap-1.5 font-semibold tracking-tight" aria-label="Loom home" title="Loom home"><Triangle className="h-3.5 w-3.5 fill-foreground" aria-hidden />Loom</Link>
       <span className="hidden text-muted-foreground sm:inline">/</span>
       <span className="hidden min-w-0 truncate text-sm sm:inline">{loaded ? profile?.workspaceName ?? "Demo workspace" : "Loading workspace…"} <span className="text-muted-foreground">·</span> {journey?.factoryName ?? (loaded ? profile?.factoryName ?? "Customer Platform" : "")} <span className="text-muted-foreground">·</span> {journey?.title ?? "Validate limit on GET /customers"}</span>
       <Badge variant="dashed" className="ml-1 hidden lg:inline-flex">Example data · scripted</Badge>

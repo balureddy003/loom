@@ -1,0 +1,162 @@
+[
+  {
+    "name": "01-entry-mobile",
+    "url": "/",
+    "viewport": "390x844",
+    "widths": {
+      "innerWidth": 390,
+      "documentWidth": 390,
+      "bodyWidth": 390
+    },
+    "detail": {},
+    "errors": []
+  },
+  {
+    "name": "02-entry-desktop",
+    "url": "/",
+    "viewport": "1280x800",
+    "widths": {
+      "innerWidth": 1280,
+      "documentWidth": 1280,
+      "bodyWidth": 1280
+    },
+    "detail": {},
+    "errors": []
+  },
+  {
+    "name": "03-keyboard-primary-focus-mobile",
+    "url": "/",
+    "viewport": "390x844",
+    "widths": {
+      "innerWidth": 390,
+      "documentWidth": 390,
+      "bodyWidth": 390
+    },
+    "detail": {
+      "tag": "A",
+      "text": "Walk through a sample change",
+      "href": "/workbench?factory=ready&view=l-req"
+    },
+    "errors": []
+  },
+  {
+    "name": "04-sample-walkthrough-mobile",
+    "url": "/workbench?factory=ready&view=l-req",
+    "viewport": "390x844",
+    "widths": {
+      "innerWidth": 390,
+      "documentWidth": 390,
+      "bodyWidth": 390
+    },
+    "detail": {
+      "href": "/workbench?factory=ready&view=l-req",
+      "body": "Skip to content\nLoom\nRole\nFactory owner\nCTO / Engineering leader\nProduct manager\nEnterprise architect\nSolution architect\nDeveloper\nQA engineer\nSecurity engineer\nPlatform engineer\nWorkspace\nRequirements\nNEXT\nDescribe the change you want\nRequirements\nEstimation\nPlan\nStep 3 of 9 · Plan\nView all stages\n\nScripted\nThe transcript and extracted requirements are examples.\n\nPLAN · REQUIREMENTS\nFrom conversation to traceable requirements\n\nEach requirement keeps its source and acceptance criteria, and traces to design, work, tests and release. Gaps are listed, not hidden.\n\nSTAKEHOLDER CONVERSATION (EXAMPLE TRANSCRIPT)\n\nSupport: “About a third of our slow-query tickets come from people asking for thousands of customers at once.”\n\nProduct: “Cap the page size, but customer-web must not break, and the response time has to stay good.”\n\nCompliance: “Whatever we log must not include personal data from the customer records.”\n\nEngineering: “Please update the API reference and the pagination guide at the same time.”\n\nExtract requirements\n\nOrigins: conversation, document, incident, evolution. Work, tests a"
+    },
+    "errors": []
+  },
+  {
+    "name": "07-factory-setup-mobile",
+    "url": "/factory/setup",
+    "viewport": "390x844",
+    "widths": {
+      "innerWidth": 390,
+      "documentWidth": 390,
+      "bodyWidth": 390
+    },
+    "detail": {
+      "href": "/factory/setup",
+      "body": "Skip to content\nLoom\nExample data\nSample change\nMy changes\nFactory setup\nMore\nLoom demo workspace / Example factoryLocal prototype\nSign in\nSet up the factory\n\nGuided, but every step shows what it found and what it still does not know. Nothing here changes your repositories.\n\nNot built\nLoom has no discovery, provisioning or commissioning today. A person writes the factory definition and gates by hand; the lifecycle state and three checks (installation, operational, performance) are recorded manually in operations.yaml.\nIntroduce the estate\n\nPurpose, criticality and repositories. Add more later; you do not need everything connected to start.\n\nBusiness purpose\nCriticality\nExperimental\nBusiness-important\nBusiness-critical\n\ncustomer-api\n\nREST service, TypeScript on Node 18\n\ncustomer-web\n\nReact app that calls customer-api\n\nbilling-batch\n\nNightly Java 6 batch reading customer extracts\n\n2\nDiscov"
+    },
+    "errors": []
+  },
+  {
+    "name": "08-workbench-brand-home-mobile",
+    "url": "/",
+    "viewport": "390x844",
+    "widths": {
+      "innerWidth": 390,
+      "documentWidth": 390,
+      "bodyWidth": 390
+    },
+    "detail": {
+      "accessibleName": "Loom home",
+      "href": "/",
+      "destination": "http://127.0.0.1:3001/"
+    },
+    "errors": []
+  },
+  {
+    "name": "04-verification-state-mobile",
+    "url": "http://127.0.0.1:3001/workbench?factory=ready&view=conversation",
+    "viewport": "390x844",
+    "widths": {
+      "innerWidth": 390,
+      "documentWidth": 390,
+      "bodyWidth": 390
+    },
+    "detail": {
+      "changedFiles": "CHANGED FILES · 3/3 REVIEWED\n\nsrc/api/handlers/customers.ts\n+14 −2\ncontracts/openapi.yaml\n+9 −1\ntest/customers.contract.test.ts\n+31 −0",
+      "requiredEvidence": "8 passed · 1 approved",
+      "deploymentEvidence": "Not evaluated; optional demo capability"
+    },
+    "errors": []
+  },
+  {
+    "name": "09-delivery-ready-mobile",
+    "url": "http://127.0.0.1:3001/workbench?factory=ready&view=conversation",
+    "viewport": "390x844",
+    "widths": {
+      "innerWidth": 390,
+      "documentWidth": 390,
+      "bodyWidth": 390
+    },
+    "detail": {
+      "state": "Delivery ready; scripted sample, receipt unsigned, no PR opened"
+    },
+    "errors": []
+  },
+  {
+    "name": "05-decisions-after-delivery-mobile",
+    "url": "http://127.0.0.1:3001/workbench?factory=ready&view=conversation",
+    "viewport": "390x844",
+    "widths": {
+      "innerWidth": 390,
+      "documentWidth": 390,
+      "bodyWidth": 390
+    },
+    "detail": {
+      "selectedTab": "true",
+      "dialogs": 1,
+      "decision": "Reject limit outside 1–100 with 422; keep default 50"
+    },
+    "errors": []
+  },
+  {
+    "name": "06-decisions-after-delivery-desktop",
+    "url": "http://127.0.0.1:3001/workbench?factory=ready&view=conversation",
+    "viewport": "1280x800",
+    "widths": {
+      "innerWidth": 1280,
+      "documentWidth": 1280,
+      "bodyWidth": 1280
+    },
+    "detail": {
+      "selectedTab": "Decisions retained after resize; records visible"
+    },
+    "errors": []
+  },
+  {
+    "name": "03-approval-gate-mobile",
+    "url": "http://127.0.0.1:3001/workbench?factory=ready&view=conversation",
+    "viewport": "390x844",
+    "widths": {
+      "innerWidth": 390,
+      "documentWidth": 390,
+      "bodyWidth": 390
+    },
+    "detail": {
+      "state": "Local scripted execution blocked pending approval to edit contracts/openapi.yaml; reason and risk are visible"
+    },
+    "errors": []
+  }
+]
