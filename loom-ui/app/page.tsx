@@ -20,19 +20,19 @@ export default function Home() {
 
         <section className="grid flex-1 items-center gap-10 py-12 lg:grid-cols-[minmax(0,1fr)_minmax(22rem,0.82fr)] lg:gap-16 lg:py-16">
           <div className="max-w-2xl">
-            <p className="text-sm font-medium text-primary">Review work against an agreed outcome</p>
-            <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl">See what passed and what it cost.</h1>
+            <p className="text-sm font-medium text-primary">A clearer way to deliver software changes</p>
+            <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl">A software change should come with proof.</h1>
             <p className="mt-5 max-w-xl text-base leading-7 text-muted-foreground sm:text-lg">
-              Review a sample customer handoff, return a missing requirement, and see how the receipt records the accepted revision and both attempts.
+              Follow one request from what needs to change to how the result is checked, approved, and understood.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
               <Button asChild size="lg" className="w-full sm:w-auto">
-                <Link href="/review-example">Review a sample handoff <ArrowRight className="h-4 w-4" aria-hidden /></Link>
+                <Link href="/workbench?factory=ready&view=l-req">Walk through a sample change <ArrowRight className="h-4 w-4" aria-hidden /></Link>
               </Button>
 
             </div>
-            <Link href="/workbench?factory=ready&view=l-req" className="mt-4 inline-block text-sm underline underline-offset-4">Explore the software Workbench</Link>
-            <p className="mt-4 text-xs leading-5 text-muted-foreground">The example opens at the review decision and uses fictional data.</p>
+            <Link href="/factory/setup" className="mt-4 inline-block text-sm underline underline-offset-4">Set up a factory</Link>
+            <p className="mt-4 text-xs leading-5 text-muted-foreground">No account or project connection is needed to explore. The sample is scripted; it does not change code.</p>
             <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
               <span className="inline-flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-success" aria-hidden />Human decisions stay visible</span>
               <span className="inline-flex items-center gap-2"><FileCheck2 className="h-4 w-4 text-primary" aria-hidden />Checks and evidence stay together</span>
@@ -42,23 +42,23 @@ export default function Home() {
           <Card className="overflow-hidden border-border/80 shadow-lg shadow-black/10">
             <CardHeader className="border-b bg-card/70 pb-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">Example order</p>
+                <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">Example change record</p>
                 <Badge variant="dashed">Scripted preview</Badge>
               </div>
-              <CardTitle className="pt-2 text-xl">Prepare a customer workspace</CardTitle>
-              <p className="text-sm text-muted-foreground">Revision 1 is ready for your decision.</p>
+              <CardTitle className="pt-2 text-xl">Limit customer result pages</CardTitle>
+              <p className="text-sm text-muted-foreground">A sample request shown in the guided walkthrough.</p>
             </CardHeader>
             <CardContent className="space-y-5 p-5">
               <div>
                 <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">The request</p>
-                <p className="mt-1 text-sm leading-6">Prepare a customer workspace for its first training session.</p>
+                <p className="mt-1 text-sm leading-6">Set a safe maximum for <code className="rounded bg-muted px-1 py-0.5 text-xs">GET /customers</code> while keeping current consumers working.</p>
               </div>
               <div className="rounded-lg border bg-background/60 p-4">
                 <div className="flex items-start gap-3">
                   <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-success/10 text-success"><Check className="h-4 w-4" aria-hidden /></span>
                   <div>
                     <p className="text-sm font-medium">How success is checked</p>
-                    <p className="mt-1 text-sm leading-5 text-muted-foreground">Access matches the approved roles, and training covers the agreed first-day tasks.</p>
+                    <p className="mt-1 text-sm leading-5 text-muted-foreground">The limit is enforced, and existing consumers continue to work.</p>
                   </div>
                 </div>
               </div>
@@ -72,7 +72,7 @@ export default function Home() {
                   <p className="mt-1 text-sm">See checks, evidence, and actual effort</p>
                 </div>
               </div>
-              <p className="flex items-start gap-2 border-t pt-4 text-xs leading-5 text-muted-foreground"><CircleHelp className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />The example uses simulated submissions and costs. The shared pilot uses separate role invitations and a signed receipt.</p>
+              <p className="flex items-start gap-2 border-t pt-4 text-xs leading-5 text-muted-foreground"><CircleHelp className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />This prototype uses example plans, agent activity, and checks—not a live repository or AI run.</p>
             </CardContent>
           </Card>
         </section>
@@ -81,7 +81,7 @@ export default function Home() {
           <span>Early prototype · local demo state only</span>
           <div className="flex flex-wrap gap-x-4 gap-y-2">
             <Link href="/sign-up" className="underline-offset-4 hover:underline">Create a local demo profile</Link>
-            <Link href="/portfolio" className="underline-offset-4 hover:underline">Explore the factory</Link>
+            <Link href="/factory/setup" className="underline-offset-4 hover:underline">Explore factory setup</Link>
           </div>
         </footer>
       </div>
