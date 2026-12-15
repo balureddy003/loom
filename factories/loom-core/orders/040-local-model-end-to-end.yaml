@@ -1,0 +1,27 @@
+# Planned sequence draft. Start only after dependencies, WIP and approvals are checked.
+kind: OutcomeOrder
+specVersion: 0.1.0
+id: ord_000040
+factory: loom-core
+catalogItem: implement-runtime-feature
+mode: make-to-order
+outcome: "A real, bounded Loom change is completed using the selected local model from order intake through human-approved plan, execution, independent gates, inspection, acceptance, and an offline-verifiable receipt, with measured quality and resource usage."
+acceptanceTest:
+  gates:
+    - "The task matches the benchmark's declared difficulty and is recorded in a new Outcome Order with a cost ceiling and acceptance test."
+    - "The model runs only on the approved local hardware/runtime and respects the approved memory, storage, and time limits."
+    - "The agent claim, proposed changes, human decisions, and independent gate results are distinct and linked in the run evidence."
+    - "A failed gate or blocked action is retained and causes stop or explicit bounded rework; no gate is bypassed."
+    - "The human accepts the change only after inspecting the diff and gate evidence; the receipt verifies offline."
+    - "Measured local resource use, cost source, completion time, and task outcome are reported next to the Claude Code baseline from order 037."
+  buyerSignoff: true
+price: { amount: 8, currency: XXX }
+costCeiling: { amount: 8, currency: XXX }
+sla: { maxCycleHours: 168 }
+warranty: { days: 30, remedy: rework }
+billOfContext:
+  - { pack: product-context, version: 0.1.0 }
+  - { pack: engineering-conventions, version: 0.1.0 }
+  - { pack: definition-of-done, version: 0.1.0 }
+  - { pack: glossary, version: 0.1.0 }
+status: quoted

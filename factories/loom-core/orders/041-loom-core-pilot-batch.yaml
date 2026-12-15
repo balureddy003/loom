@@ -1,0 +1,27 @@
+# Planned sequence draft. Start only after dependencies, WIP and approvals are checked.
+kind: OutcomeOrder
+specVersion: 0.1.0
+id: ord_000041
+factory: loom-core
+catalogItem: implement-runtime-feature
+mode: make-to-order
+outcome: "Loom completes a ten-order internal pilot batch across bounded Loom changes, with every order separately scoped, capped, independently gated, human-accepted, and receipted, producing measured first-pass yield, cycle time, cost, and rework evidence."
+acceptanceTest:
+  gates:
+    - "The batch contains ten distinct Outcome Order IDs; each has its own acceptance test, bill of context, cost ceiling, run record, gate evidence, and human acceptance."
+    - "The pilot uses only the commissioned local factory and explicitly approved executor(s); no paid customer work or external service is involved."
+    - "All failures, stops, returns, and rework remain in the records; the batch stops on a safety violation or exhausted order ceiling."
+    - "The report computes first-pass yield, cycle time, actual versus estimated cost, and rework from source records, and labels any incomplete/missing data."
+    - "The ten accepted receipts verify offline and reference the exact source revision and gate evidence."
+    - "A human reviews the aggregate evidence and records a go/no-go recommendation for the next lifecycle state; no automatic production or paid-order transition occurs."
+  buyerSignoff: true
+price: { amount: 20, currency: XXX }
+costCeiling: { amount: 20, currency: XXX }
+sla: { maxCycleHours: 720 }
+warranty: { days: 30, remedy: rework }
+billOfContext:
+  - { pack: product-context, version: 0.1.0 }
+  - { pack: engineering-conventions, version: 0.1.0 }
+  - { pack: definition-of-done, version: 0.1.0 }
+  - { pack: glossary, version: 0.1.0 }
+status: quoted

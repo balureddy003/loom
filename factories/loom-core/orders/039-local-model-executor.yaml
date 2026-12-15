@@ -1,0 +1,27 @@
+# Planned sequence draft. Start only after dependencies, WIP and approvals are checked.
+kind: OutcomeOrder
+specVersion: 0.1.0
+id: ord_000039
+factory: loom-core
+catalogItem: implement-runtime-feature
+mode: make-to-order
+outcome: "When the benchmark passes its agreed quality and resource budget, Loom can use the selected local model for a bounded coding phase through the existing runtime executor contract without weakening path, permission, cost, gate, or human-approval boundaries."
+acceptanceTest:
+  gates:
+    - "Implementation proceeds only after order 038 records a go decision and the selected model, runtime, hardware, licence, and resource limits."
+    - "The local model cannot directly run shell commands or write arbitrary files; proposed changes pass host-side path and capability checks before application."
+    - "No request, prompt, code, or result is sent to a remote inference service; the default network policy denies outbound model traffic."
+    - "Independent tests verify allowed-path writes, protected-path denial, malformed model output, model/runtime failure, cancellation, and resource-limit stop behavior."
+    - "The engine records model/runtime identity, context references, measured resource usage, cost source, gate evidence, and failures in the run record and receipt."
+    - "The existing executor remains selectable; no protected policy or spec change, new dependency, or sandbox claim is introduced without explicit approval and evidence."
+  buyerSignoff: true
+price: { amount: 10, currency: XXX }
+costCeiling: { amount: 10, currency: XXX }
+sla: { maxCycleHours: 240 }
+warranty: { days: 30, remedy: rework }
+billOfContext:
+  - { pack: product-context, version: 0.1.0 }
+  - { pack: engineering-conventions, version: 0.1.0 }
+  - { pack: definition-of-done, version: 0.1.0 }
+  - { pack: glossary, version: 0.1.0 }
+status: quoted

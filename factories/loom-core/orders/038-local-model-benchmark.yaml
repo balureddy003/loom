@@ -1,0 +1,26 @@
+# Planned sequence draft. Start only after dependencies, WIP and approvals are checked.
+kind: OutcomeOrder
+specVersion: 0.1.0
+id: ord_000038
+factory: loom-core
+catalogItem: implement-runtime-feature
+mode: make-to-order
+outcome: "A measured shortlist determines whether a very small open-weight coding model can complete Loom's bounded coding tasks on the founder-selected local hardware within an explicit memory, storage, latency and quality budget."
+acceptanceTest:
+  gates:
+    - "The current machine's model, OS, CPU/GPU, total and available memory, and allowed model storage are recorded before comparison."
+    - "Candidate models are open-weight and locally runnable; each candidate's source, licence, artifact size, quantization, runtime version, and download provenance are recorded."
+    - "For each candidate, the same fixed coding tasks and independent gates measure cold start, peak memory, throughput, task success, failure modes, and any network activity."
+    - "Results separate measured values from estimates and include at least one failed or unsuitable candidate; model-generated claims are not scored as correctness."
+    - "The report gives a go/no-go recommendation against the agreed hardware and quality budget; no model is installed or integrated without a local execution approval and no dependency is added."
+  buyerSignoff: true
+price: { amount: 4, currency: XXX }
+costCeiling: { amount: 4, currency: XXX }
+sla: { maxCycleHours: 96 }
+warranty: { days: 7, remedy: rework }
+billOfContext:
+  - { pack: product-context, version: 0.1.0 }
+  - { pack: engineering-conventions, version: 0.1.0 }
+  - { pack: definition-of-done, version: 0.1.0 }
+  - { pack: glossary, version: 0.1.0 }
+status: quoted

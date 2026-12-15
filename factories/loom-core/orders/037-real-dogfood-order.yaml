@@ -1,0 +1,27 @@
+# Planned sequence draft. Start only after dependencies, WIP and approvals are checked.
+kind: OutcomeOrder
+specVersion: 0.1.0
+id: ord_000037
+factory: loom-core
+catalogItem: implement-runtime-feature
+mode: make-to-order
+outcome: "Loom completes one bounded, multi-file change to itself through a real Outcome Order using its current supported executor, independent gates, human inspection and a verifiable signed receipt, with estimated and metered costs clearly distinguished."
+acceptanceTest:
+  gates:
+    - "The change is scoped in an Outcome Order with a testable acceptance test, bill of context, and cost ceiling before execution."
+    - "The run uses the supported executor and existing harness; no shell, network access, or permission is added to make the order pass."
+    - "The run record preserves agent claims separately from independently executed gates; at least one relevant gate result is reproducible from the recorded evidence."
+    - "A human inspects and accepts the result; the signed receipt verifies offline and binds the source revision, result, and gate evidence."
+    - "Metered usage is recorded when available; estimates remain labelled estimates. Total spend stays within the order ceiling or the run stops before additional work."
+    - "Failures and rework remain in the record, and the worktree contains no unrelated changes or secrets."
+  buyerSignoff: true
+price: { amount: 8, currency: XXX }
+costCeiling: { amount: 8, currency: XXX }
+sla: { maxCycleHours: 168 }
+warranty: { days: 30, remedy: rework }
+billOfContext:
+  - { pack: product-context, version: 0.1.0 }
+  - { pack: engineering-conventions, version: 0.1.0 }
+  - { pack: definition-of-done, version: 0.1.0 }
+  - { pack: glossary, version: 0.1.0 }
+status: quoted
