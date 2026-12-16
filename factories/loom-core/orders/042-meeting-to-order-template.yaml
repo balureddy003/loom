@@ -1,0 +1,27 @@
+# Planned sequence draft. Start only after dependencies, WIP and approvals are checked.
+kind: OutcomeOrder
+specVersion: 0.1.0
+id: ord_000042
+factory: loom-core
+catalogItem: implement-runtime-feature
+mode: make-to-order
+outcome: "A local Meeting Template can turn meeting notes or a transcript into source-linked decisions, action items, unknowns, and candidate Outcome Orders, while a human approves every order before it is saved or run."
+acceptanceTest:
+  gates:
+    - "An operator can select a versioned Meeting Template and provide a local notes or transcript file; no external meeting service is contacted."
+    - "Each extracted decision, action, unknown, and candidate order points to its source passage; uncertain or missing acceptance criteria remain questions for a human."
+    - "Candidate orders validate against the current Outcome Order contract and are saved only after an explicit human review and approval."
+    - "No candidate order is automatically started, and the template cannot bypass WIP, policy, cost, or independent gates."
+    - "Sensitive input is handled locally, secrets are not copied into generated orders, and source retention/deletion behavior is documented."
+    - "Tests use saved synthetic transcripts for clear, ambiguous, empty, and secret-shaped inputs; no new external connector or dependency without flagging it."
+  buyerSignoff: true
+price: { amount: 8, currency: XXX }
+costCeiling: { amount: 10, currency: XXX }
+sla: { maxCycleHours: 240 }
+warranty: { days: 30, remedy: rework }
+billOfContext:
+  - { pack: product-context, version: 0.1.0 }
+  - { pack: engineering-conventions, version: 0.1.0 }
+  - { pack: definition-of-done, version: 0.1.0 }
+  - { pack: glossary, version: 0.1.0 }
+status: quoted

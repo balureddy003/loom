@@ -83,23 +83,25 @@ export function SoftwareOps() {
             })()}
           </article>))}
       </Sect>
+      <div><Button variant="outline" onClick={() => act.setView("l-evolve")}>Review evolution findings</Button></div>
       <MockNote>Telemetry, the incident and its diagnosis are scripted. The approval boundary by impact, the rollback consequence and the feedback into requirements are real.</MockNote>
     </Wrap>
   );
 }
 
 export function Evolution() {
-  const { lc, act, can } = useWb(); const ed = can("req.edit").allow; const [note, setNote] = useState<Record<string, string>>({});
+  const { lc, act, can, journey } = useWb(); const ed = can("req.edit").allow; const [note, setNote] = useState<Record<string, string>>({});
   const score = (f: { value: number; effort: "S" | "M" | "L" }) => +(f.value / EFFORT_DAYS[f.effort]).toFixed(1);
   const list = [...lc.findings].sort((a, b) => score(b) - score(a));
   return (
     <Wrap>
       <Head eyebrow="Evolve · software evolution" title="What should change next, ranked by value for effort" need="req.edit">Findings come from scans and operations. Promoting one creates a requirement, so improvement goes through the same lifecycle.</Head>
       <LcNote />
+      {journey?.stage === "accepted" && <p className="rounded-md border p-3 text-sm">Accepted change #{journey.id} · {journey.title}. Promoted findings will be linked to this change.</p>}
       <ul className="divide-y rounded-md border" aria-label="Findings">{list.map((f) => (
         <li key={f.id} className="space-y-1.5 p-3 text-sm">
           <div className="flex flex-wrap items-center gap-2"><Badge variant="outline">{f.kind}</Badge><Badge variant={f.sev === "high" ? "destructive" : "secondary"}>{f.sev}</Badge><span className="font-mono text-xs text-muted-foreground">value {f.value} · effort {f.effort} · score {score(f)}</span>
-            {f.state === "promoted" && <Badge variant="success">Promoted as {f.req}</Badge>}{f.state === "dismissed" && <Badge variant="secondary">Dismissed</Badge>}</div>
+            {f.state === "promoted" && <><Badge variant="success">Promoted as {f.req}</Badge><Button size="sm" variant="outline" onClick={() => act.setView("l-req")}>Review promoted requirement</Button></>}{f.state === "dismissed" && <Badge variant="secondary">Dismissed</Badge>}</div>
           <p>{f.text}</p><p className="text-xs text-muted-foreground">{f.source}{f.needsPreserve ? " · Heritage: needs behavioural evidence first" : ""}{f.note ? ` · reason: ${f.note}` : ""}</p>
           {f.state === "open" && <div className="flex flex-wrap items-center gap-2"><Button size="sm" disabled={!ed} onClick={() => act.lc("evo.promote", { id: f.id })}>Promote to requirement</Button>
             <input aria-label={`Reason to dismiss ${f.id}`} placeholder="Reason" className="h-8 rounded-md border bg-background px-2 text-xs" value={note[f.id] ?? ""} onChange={(e) => setNote({ ...note, [f.id]: e.target.value })} /><Button size="sm" variant="outline" disabled={!ed} onClick={() => act.lc("evo.dismiss", { id: f.id, note: note[f.id] })}>Dismiss</Button></div>}</li>))}</ul>

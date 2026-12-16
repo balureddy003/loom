@@ -1,0 +1,27 @@
+# Planned sequence draft. Start only after dependencies, WIP and approvals are checked.
+kind: OutcomeOrder
+specVersion: 0.1.0
+id: ord_000036
+factory: loom-core
+catalogItem: implement-runtime-feature
+mode: make-to-order
+outcome: "An operator can create and manage real local Outcome Orders from the tower UI, using Loom's existing opt-in write API, while read-only mode stays the default and no browser action starts an agent run."
+acceptanceTest:
+  gates:
+    - "The default tower remains read-only; write actions appear only when the operator starts the existing explicit write mode."
+    - "From the same-origin tower UI, an operator can create a schema-valid order, record cost, and request an allowed order-state transition using only existing write endpoints."
+    - "The UI previews the requested action, names the target order, and shows the server result; rejected transitions and WIP/cost stops are visible and do not appear successful."
+    - "No browser control runs a command, starts an agent, or sends data to a remote host. The write token remains in-memory and is never saved to browser storage."
+    - "The read-only tower continues to work without a token; keyboard and narrow-screen browser review covers read-only, write-enabled, rejected, and unavailable states."
+    - "Tests cover the UI-to-API mapping and rejected writes; no change to spec/, policy/, .github/, CODEOWNERS, or settings files and no new dependency without approval."
+  buyerSignoff: true
+price: { amount: 8, currency: XXX }
+costCeiling: { amount: 8, currency: XXX }
+sla: { maxCycleHours: 120 }
+warranty: { days: 30, remedy: rework }
+billOfContext:
+  - { pack: product-context, version: 0.1.0 }
+  - { pack: engineering-conventions, version: 0.1.0 }
+  - { pack: definition-of-done, version: 0.1.0 }
+  - { pack: glossary, version: 0.1.0 }
+status: quoted

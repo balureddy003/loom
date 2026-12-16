@@ -6,13 +6,14 @@ import type { AuditEvent, CapId, CommissioningRecord, Evidence, Fact, Foundation
 import { makeOutcome, transition, totalUnits, type Outcome, type OutcomeAction, type OutcomeDraft, type OutcomeRole } from "./outcome";
 
 import { canReplaceHandoff } from "./outcome-transfer";
+import { alternatives, DEFAULT_DRIVERS } from "./wb/factory-data";
 
 const ME = "You";
 const DEMO_STATE_KEY = "loom.demo.factory-state.v1";
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export interface State {
-  factory: { name: string; purpose: string; criticality: string; owner: string; phase: Phase; stopped: boolean; configVersion: number; discoveredOnce: boolean };
+  factory: { name: string; purpose: string; criticality: string; owner: string; phase: Phase; stopped: boolean; configVersion: number; discoveredOnce: boolean; architecture?: { id: string; name: string; approvedBy: string }; knowledgeReviewed?: boolean };
   repos: Repo[]; facts: Fact[]; unknowns: Unknown[]; foundations: Foundation[]; scenarios: Scenario[];
   s6Remediated: boolean; grants: Grant[]; record?: CommissioningRecord; work: WorkItem[]; audit: AuditEvent[]; proposals: Fact[];
 }
@@ -28,6 +29,7 @@ export function requiredFoundations(s: State) {
   const profiles = new Set(s.repos.filter((r) => r.inScope).map((r) => r.profile));
   return s.foundations.filter((f) => profiles.has(f.profile));
 }
+export const setupAlternatives = (s: State) => alternatives({ ...DEFAULT_DRIVERS, heritage: s.repos.some(r => r.inScope && r.profile === "heritage") });
 export const profilesDone = (s: State) => s.repos.filter((r) => r.inScope).every((r) => r.profileConfirmed && r.owner.trim() !== "");
 export const hardOpen = (s: State) => requiredFoundations(s).filter((f) => f.hard && !f.ready);
 export const activeGrants = (s: State) => s.grants.filter((g) => !g.revoked);
@@ -112,22 +114,37 @@ export function useLoomStore() {
       upd((d) => ({
         ...d, facts: DISCOVERED.map((f) => ({ ...f })), unknowns: UNKNOWNS.map((u) => ({ ...u })),
         foundations: d.foundations.map((f) => (DISCOVERY_SATISFIES.includes(f.id) ? { ...f, ready: true } : f)),
-        factory: { ...d.factory, phase: "discovered", discoveredOnce: true },
+        factory: { ...d.factory, phase: "discovered", discoveredOnce: true, architecture: undefined, knowledgeReviewed: false },
       }));
       log("Engine", "engine", "Discovery completed: 12 facts, 3 unknowns, 3 risks. No files were changed");
     },
-    setProfile: (id: string, profile: Profile) => upd((d) => ({ ...d, repos: d.repos.map((r) => (r.id === id ? { ...r, profile, profileConfirmed: false } : r)) })),
+    setProfile: (id: string, profile: Profile) => upd((d) => ({ ...d, factory: { ...d.factory, architecture: undefined, knowledgeReviewed: false }, repos: d.repos.map((r) => (r.id === id ? { ...r, profile, profileConfirmed: false } : r)) })),
     confirmProfile: (id: string) => { upd((d) => ({ ...d, repos: d.repos.map((r) => (r.id === id ? { ...r, profileConfirmed: true } : r)) })); log(ME, "human", "Confirmed a repository profile"); },
-    setScope: (id: string, inScope: boolean) => { upd((d) => ({ ...d, repos: d.repos.map((r) => (r.id === id ? { ...r, inScope } : r)) })); log(ME, "human", `${inScope ? "Included" : "Excluded"} repository in factory scope`); },
+    setScope: (id: string, inScope: boolean) => { upd((d) => ({ ...d, factory: { ...d.factory, architecture: undefined, knowledgeReviewed: false }, repos: d.repos.map((r) => (r.id === id ? { ...r, inScope } : r)) })); log(ME, "human", `${inScope ? "Included" : "Excluded"} repository in factory scope`); },
     setOwner: (id: string, owner: string) => upd((d) => ({ ...d, repos: d.repos.map((r) => (r.id === id ? { ...r, owner } : r)) })),
     resolveUnknown: (id: string, resolution: string) => {
-      upd((d) => ({ ...d, unknowns: d.unknowns.map((u) => (u.id === id ? { ...u, resolution } : u)) }));
+      upd((d) => ({ ...d, factory: { ...d.factory, knowledgeReviewed: false }, unknowns: d.unknowns.map((u) => (u.id === id ? { ...u, resolution } : u)) }));
       log(ME, "human", "Declared an answer to an open unknown");
     },
     verifyFact: (id: string) => { upd((d) => ({ ...d, facts: d.facts.map((f) => (f.id === id ? { ...f, prov: "verified", verifiedBy: ME } : f)) })); log(ME, "human", "Verified a fact in the software map"); },
     establish: (id: string) => { upd((d) => ({ ...d, foundations: d.foundations.map((f) => (f.id === id ? { ...f, ready: true } : f)) })); log(ME, "human", "Established a foundation"); },
+    approveArchitecture(id: string) {
+      const current = sRef.current;
+      const choice = setupAlternatives(current).find(a => a.id === id);
+      if (current.factory.phase !== "discovered" || !profilesDone(current) || !choice) return;
+      upd(d => ({ ...d, factory: { ...d.factory, architecture: { id, name: choice.name, approvedBy: ME }, knowledgeReviewed: false } }));
+      log(ME, "human", `Approved example architecture ${choice.name}`);
+    },
+    reviewKnowledge() {
+      const current = sRef.current;
+      if (current.factory.phase !== "discovered" || !current.factory.architecture || !current.facts.length) return;
+      upd(d => ({ ...d, factory: { ...d.factory, knowledgeReviewed: true } }));
+      log(ME, "human", "Reviewed example knowledge sources and remaining unknowns");
+    },
 
     async provision() {
+      const current = sRef.current;
+      if (current.factory.phase !== "discovered" || !profilesDone(current) || hardOpen(current).length || !current.factory.architecture || !current.factory.knowledgeReviewed) return;
       upd((d) => ({ ...d, factory: { ...d.factory, phase: "provisioning" } }));
       log("Engine", "engine", "Provisioning runtime, sandboxes, policy pack and cost metering");
       await wait(1300);
