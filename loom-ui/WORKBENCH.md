@@ -26,13 +26,14 @@ Everything is **example data with a scripted scenario**: no repository is read, 
 - Desktop (xl and up): navigation, canvas and context panel, both side panels resizable (pointer or arrow keys, clamped).
 - Tablet (md to xl): icon rail; context panel is a drawer.
 - Phone: navigation and context are drawers; an attention chip in the top bar surfaces approvals and reviews first.
+- The active Workbench view is mirrored in the `wbView` URL parameter. Browser Back and Forward can restore view navigation, while the saved demo state restores the underlying journey after a reload.
 
 ## Remaining integration gaps
 
 - No real analysis, planning, agent or gate execution. Claude Code is the only real executor in the Loom runtime, and nothing here calls it.
 - Policy service, audit log, extension loading (sandboxing, signing), and the organisation-layer editor are not built.
 - The map is hand-built; impact analysis is precomputed, not a graph query.
-- State resets on reload (only theme, role, widths and your layout persist, in `localStorage`).
+- Demo progress (work item, factory setup, knowledge and lifecycle views) persists in this browser's `localStorage` so the prototype can resume after reload. Workbench progress and the outer factory/work-item state use separate stores; the workbench keeps only a selected work-item ID when linking to an accepted item. This is best-effort local demo persistence, not runtime storage, multi-user sync, or a backup.
 - No authentication, multi-user presence, notifications or real approvals routing.
 - Deployment evidence has no station; it stays “Not evaluated” by design.
 - Voice uses the browser's speech API only where available.

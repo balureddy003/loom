@@ -110,6 +110,22 @@ const Ctx = createContext<Wb | null>(null);
 export const useWb = () => { const c = useContext(Ctx); if (!c) throw new Error("useWb outside WbProvider"); return c; };
 const DEMO_WB_STATE_KEY = "loom.demo.workbench-state.v1";
 const DEEPLINK_VIEWS: ViewId[] = ["l-ops", "l-evolve", "l-req", "outcome-order"];
+const viewScope = (view: ViewId, current: WorkspaceState["scope"]): WorkspaceState["scope"] =>
+  view.startsWith("f-") ? "factory" : view.startsWith("k-") ? "knowledge" : view === "conversation" ? current : "work";
+
+function writeViewToUrl(view: ViewId, method: "pushState" | "replaceState") {
+  const url = new URL(window.location.href);
+  url.searchParams.set("wbView", view);
+  window.history[method](window.history.state, "", url);
+}
+
+function requestedViewFromUrl(): ViewId | null {
+  const params = new URLSearchParams(window.location.search);
+  const linkedView = params.get("wbView");
+  if (linkedView && /^[a-z][a-z0-9-]{0,63}$/.test(linkedView)) return linkedView;
+  const legacyView = params.get("view");
+  return legacyView && DEEPLINK_VIEWS.includes(legacyView) ? legacyView : null;
+}
 
 export function WbProvider({ children }: { children: React.ReactNode }) {
   const { s: loomState, A: loomActions, hydrated: loomHydrated } = useLoom();
@@ -134,8 +150,7 @@ export function WbProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!loomHydrated) return;
     try {
-      const requested = new URLSearchParams(window.location.search).get("view");
-      const requestedView = requested && DEEPLINK_VIEWS.includes(requested as ViewId) ? requested as ViewId : null;
+      const requestedView = requestedViewFromUrl();
       const changeId = new URLSearchParams(window.location.search).get("change");
       if (changeId) setJourneyId(changeId);
       const raw = localStorage.getItem(DEMO_WB_STATE_KEY);
@@ -143,7 +158,7 @@ export function WbProvider({ children }: { children: React.ReactNode }) {
         const saved = JSON.parse(raw);
         if (saved?.ws && saved?.dom && saved?.rt && saved?.fac && saved?.kn && saved?.lc) {
           restored.current = true;
-          setWs({ ...saved.ws, ...(requestedView ? { scope: "work", view: requestedView } : {}), input: "", attachments: [], navDrawer: false, ctxDrawer: false });
+          setWs({ ...saved.ws, ...(requestedView ? { scope: viewScope(requestedView, saved.ws.scope), view: requestedView } : {}), input: "", attachments: [], navDrawer: false, ctxDrawer: false });
           setDom(saved.dom);
           setRt(saved.rt);
           setFac(saved.fac);
@@ -154,13 +169,23 @@ export function WbProvider({ children }: { children: React.ReactNode }) {
           ids.current.ev = Math.max(1, ...(saved.rt.timeline ?? []).map((e: TimelineEvent) => e.id));
         }
       }
-      if (requestedView && !restored.current) setWs((w) => ({ ...w, scope: "work", view: requestedView, navDrawer: false, ctxDrawer: false }));
+      if (requestedView && !restored.current) setWs((w) => ({ ...w, scope: viewScope(requestedView, w.scope), view: requestedView, navDrawer: false, ctxDrawer: false }));
     } catch {
       try { localStorage.removeItem(DEMO_WB_STATE_KEY); } catch { /* storage unavailable */ }
     } finally {
       setStateLoaded(true);
     }
   }, [loomHydrated]);
+  useEffect(() => {
+    if (!stateLoaded || window.location.pathname !== "/workbench") return;
+    writeViewToUrl(ws.view, "replaceState");
+    const onPopState = () => {
+      const next = requestedViewFromUrl();
+      if (next) setWs((w) => ({ ...w, view: next, scope: viewScope(next, w.scope), navDrawer: false, ctxDrawer: false }));
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [stateLoaded]);
   const linkedItem = journeyId ? loomState.work.find((w) => w.id === journeyId) : undefined;
   const journey: JourneyContext | null = linkedItem ? { id: linkedItem.id, title: linkedItem.title, outcome: linkedItem.outcome, stage: linkedItem.stage, factoryName: loomState.factory.name, factoryPhase: loomState.factory.phase, receipt: linkedItem.receipt?.id, followups: linkedItem.followups ?? [] } : null;
   // A status message belongs to the screen that raised it. `keep` carries one across a deliberate redirect.
@@ -175,9 +200,8 @@ export function WbProvider({ children }: { children: React.ReactNode }) {
       setKn(pk);
       const alt = alternatives(DEFAULT_DRIVERS).find((a) => a.id === "hybrid")!;
       setFac((f) => ({ ...f, preset: true, assessedWith: DEFAULT_DRIVERS, altId: "hybrid", blueprints: [buildBlueprint(alt, 1, "Preset", clock())], ...pr }));
-      const requested = new URLSearchParams(window.location.search).get("view");
-      const requestedView = requested && DEEPLINK_VIEWS.includes(requested as ViewId) ? requested as ViewId : null;
-      setWs((w) => ({ ...w, scope: "work", view: requestedView ?? "conversation" }));
+      const requestedView = requestedViewFromUrl();
+      setWs((w) => ({ ...w, scope: viewScope(requestedView ?? "conversation", "work"), view: requestedView ?? "conversation" }));
       push({ from: "system", who: "Factory", text: "Preset: this factory, its knowledge and its commissioning are shown pre-filled. Setup was skipped, not performed. See the gates in Commissioning." });
     } catch { /* ignore */ }
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -225,7 +249,10 @@ export function WbProvider({ children }: { children: React.ReactNode }) {
   const ev = (e: Omit<TimelineEvent, "id" | "at">) => setRt((r) => ({ ...r, timeline: [...r.timeline, { ...e, id: ++ids.current.ev, at: clock() }] }));
   const setEvidence = (id: string, state: EvState, log?: string[]) =>
     setDom((d) => ({ ...d, evidence: d.evidence.map((e) => (e.id === id ? { ...e, state, log: log ?? e.log } : e)) }));
-  const view = (v: ViewId) => setWs((w) => ({ ...w, view: v, scope: v.startsWith("f-") ? "factory" : v.startsWith("k-") ? "knowledge" : v === "conversation" ? w.scope : "work", ctxDrawer: false, navDrawer: false }));
+  const view = (v: ViewId, scopeOverride?: WorkspaceState["scope"]) => {
+    if (all.current.ws.view !== v && stateLoaded && typeof window !== "undefined" && window.location.pathname === "/workbench") writeViewToUrl(v, "pushState");
+    setWs((w) => ({ ...w, view: v, scope: scopeOverride ?? viewScope(v, w.scope), ctxDrawer: false, navDrawer: false }));
+  };
 
   /* ---- repository understanding ---- */
   const understand = (repo: string) => {
@@ -245,7 +272,8 @@ export function WbProvider({ children }: { children: React.ReactNode }) {
       patchMsg(id, (m) => ({ ...m, text: `Analysed ${target}: 13 elements, 13 relationships. 9 facts observed, 2 inferred, 2 confirmed. 2 questions remain open.` }));
       setDom((d) => ({ ...d, analysis: "done", stage: d.stage === "empty" ? "analysed" : d.stage, cost: d.cost + 0.9 }));
       loom("I built the software map. Facts shown with a dashed edge are inferred, not observed. You can confirm them on the map.", [{ label: "Open software map", view: "map" }, { label: "Plan a small feature", send: "Plan a small feature" }]);
-      setWs((w) => ({ ...w, view: "map", rightTab: "context" }));
+      view("map");
+      setWs((w) => ({ ...w, rightTab: "context" }));
     }, 500 * (labels.length + 1));
   };
 
@@ -680,7 +708,8 @@ export function WbProvider({ children }: { children: React.ReactNode }) {
     if (/(understand|analy[sz]e|repository|\brepo\b)/.test(lower)) { understand(lower); return; }
     if (/(impact|what happens|break)/.test(lower)) {
       if (d.analysis !== "done") { loom("I need the map first.", [{ label: "Understand this repository", send: "Understand this repository" }], "blocked"); return; }
-      setWs((x) => ({ ...x, view: "map", node: "list", impact: "list", rightTab: "risks" }));
+      view("map");
+      setWs((x) => ({ ...x, node: "list", impact: "list", rightTab: "risks" }));
       loom("If GET /customers changes, 6 elements are affected. One is an inferred consumer with an unknown owner: that is the main unknown.", [{ label: "Open software map", view: "map" }]); return;
     }
     if (/approve.*plan/.test(lower)) { approvePlan(); return; }
@@ -753,7 +782,8 @@ export function WbProvider({ children }: { children: React.ReactNode }) {
     const nextFac = t ? t.fac : initialFactory(); const nextKn = t ? t.kn : initialKn(); const nextDom = t ? t.dom : initialDomain(); const nextRt = t ? t.rt : initialRuntime();
     all.current = { ...a, lc: nextLc, fac: nextFac, kn: nextKn, dom: nextDom, rt: nextRt };
     setLc(nextLc); setFac(nextFac); setKn(nextKn); setDom(nextDom); setRt(nextRt);
-    setWs((w) => ({ ...w, view: "c-plane", scope: "factory", node: null, impact: null, evidenceId: null }));
+    view("c-plane", "factory");
+    setWs((w) => ({ ...w, node: null, impact: null, evidenceId: null }));
     const text = `Switched to ${target.name}. ${t ? "Its own state was restored." : "It starts with no discovery, knowledge or commissioning of its own, and its setup uses the same example content."} ${snaps.current[a.lc.active].lc.factories.find((f) => f.id === a.lc.active)!.name} keeps its state.`;
     setLcNote({ text, tone: "ok", n: Date.now(), keep: true });
     setDom((d) => ({ ...d, messages: [...d.messages, { id: ++ids.current.msg, from: "system", who: "Factory", text }] }));

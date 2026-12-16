@@ -14,7 +14,7 @@ import { ProvBadge } from "@/components/loom/prov-badge";
 import { SetupStep, type StepState } from "@/components/loom/setup-step";
 import { TodayNote } from "@/components/loom/today-note";
 import { CAPS, MODE_LABEL } from "@/lib/seed";
-import { hardOpen, profilesDone, requiredFoundations, useLoom } from "@/lib/store";
+import { hardOpen, profilesDone, requiredFoundations, setupAlternatives, useLoom } from "@/lib/store";
 import type { CapId, Mode, Profile } from "@/lib/types";
 import { useDemoSession } from "@/lib/demo-session";
 
@@ -34,7 +34,7 @@ export default function SetupPage() {
   const profOk = profilesDone(s);
   const reqF = requiredFoundations(s);
   const hardLeft = hardOpen(s).length;
-  const canProvision = ph === "discovered" && profOk && hardLeft === 0;
+  const canProvision = ph === "discovered" && profOk && hardLeft === 0 && !!s.factory.architecture && !!s.factory.knowledgeReviewed;
   const st = (n: number): StepState => (n < rank + 1 ? "done" : n === rank + 1 ? "active" : "locked");
 
   const failed = s.scenarios.find((x) => x.result === "fail");
@@ -89,7 +89,27 @@ export default function SetupPage() {
         </div>
       </SetupStep>
 
-      <SetupStep n={4} title="Establish foundations" description="Required foundations depend on the profiles in scope. Hard gates block provisioning." state={rank >= 2 ? "done" : rank >= 1 ? "active" : "locked"}>
+      <SetupStep n={4} title="Choose an architecture" description="Compare the example options against the discovered estate and record the owner’s choice." state={rank >= 2 || s.factory.architecture ? "done" : ph === "discovered" && profOk ? "active" : "locked"}>
+        {rank >= 2 && !s.factory.architecture && <p className="text-sm text-muted-foreground">This earlier demo configuration has no recorded architecture choice.</p>}
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-3">{setupAlternatives(s).map(a => (
+          <li key={a.id} className="min-w-0 space-y-2 rounded-md border p-3 text-sm">
+            <p className="font-medium">{a.name}</p><p className="text-muted-foreground">{a.summary}</p>
+            <p className="text-xs text-muted-foreground">Example risks: {a.risks.join(" · ")}</p>
+            {s.factory.architecture?.id === a.id ? <Badge variant="success">Approved by {s.factory.architecture.approvedBy}</Badge> : <Button size="sm" variant="outline" className="h-auto max-w-full whitespace-normal py-1.5 text-left" disabled={ph !== "discovered"} onClick={() => A.approveArchitecture(a.id)}>Choose {a.name}</Button>}
+          </li>
+        ))}</ul>
+        <p className="text-xs text-muted-foreground">These are illustrative architecture options. No infrastructure is provisioned by this choice.</p>
+      </SetupStep>
+
+      <SetupStep n={5} title="Review knowledge" description="Check the example sources and open questions before provisioning." state={rank >= 2 || s.factory.knowledgeReviewed ? "done" : ph === "discovered" && s.factory.architecture ? "active" : "locked"}>
+        <details className="rounded-md border p-3 text-sm"><summary className="cursor-pointer font-medium">Discovery sources ({s.facts.length})</summary>
+          <ul className="mt-3 space-y-2">{s.facts.map(f => <li key={f.id}><b>{f.prov}</b> · {f.text}<span className="block text-xs text-muted-foreground">Source: {f.source}</span></li>)}</ul>
+        </details>
+        <p className="text-sm">Open questions: {s.unknowns.filter(u => !u.resolution).length}. Answers remain declarations until verified.</p>
+        {s.factory.knowledgeReviewed ? <Badge variant="success">Knowledge review recorded</Badge> : <div><Button disabled={ph !== "discovered" || !s.factory.architecture} onClick={() => A.reviewKnowledge()}>Acknowledge sources and unknowns</Button></div>}
+      </SetupStep>
+
+      <SetupStep n={6} title="Establish foundations" description="Required foundations depend on the profiles in scope. Hard gates block provisioning." state={rank >= 2 ? "done" : ph === "discovered" && s.factory.knowledgeReviewed ? "active" : "locked"}>
         <ul className="grid gap-2 md:grid-cols-2">
           {reqF.map((f) => (
             <li key={f.id} className="flex items-start justify-between gap-3 rounded-md border p-3 text-sm">
@@ -104,13 +124,13 @@ export default function SetupPage() {
         {ph === "discovered" && (hardLeft > 0 || !profOk) && <p className="text-sm text-warning">{!profOk ? "Confirm a profile and owner for each in-scope repository. " : ""}{hardLeft > 0 ? `${hardLeft} hard gates are open.` : ""}</p>}
       </SetupStep>
 
-      <SetupStep n={5} title="Provision" description="Declarative and versioned: runtime, sandboxes, policy pack, tool allowlist, cost metering. Not yet authorised for work." state={rank >= 2 ? "done" : rank >= 1 ? "active" : "locked"}>
+      <SetupStep n={7} title="Provision" description="Declarative and versioned: runtime, sandboxes, policy pack, tool allowlist, cost metering. Not yet authorised for work." state={rank >= 2 ? "done" : ph === "discovered" && s.factory.knowledgeReviewed ? "active" : "locked"}>
         {ph === "discovered" && <div><Button disabled={!canProvision} onClick={() => A.provision()}>Provision configuration</Button>{!canProvision && <p className="mt-2 text-sm text-muted-foreground">Locked until profiles are confirmed and hard gates are ready.</p>}</div>}
         {ph === "provisioning" && <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status"><Loader2 className="h-4 w-4 animate-spin" aria-hidden />Provisioning…</p>}
-        {rank >= 2 && <p className="text-sm">Configuration <span className="font-mono">v{s.factory.configVersion}</span> provisioned. No capability is approved yet.</p>}
+        {rank >= 2 && <div className="space-y-1 text-sm"><p>Configuration <span className="font-mono">v{s.factory.configVersion}</span> provisioned.</p><p>Architecture {s.factory.architecture?.name ?? "not recorded in this earlier demo"}</p><p className="text-muted-foreground">{s.factory.knowledgeReviewed ? "Example sources and unknowns reviewed." : "Knowledge review not recorded in this earlier demo."} Capability approval follows commissioning.</p></div>}
       </SetupStep>
 
-      <SetupStep n={6} title="Commission" description="Prove the configured factory can do bounded work safely here. Failures are recorded, and blocked actions are never bypassed." state={rank >= 3 ? "done" : rank >= 2 ? "active" : "locked"}>
+      <SetupStep n={8} title="Commission" description="Prove the configured factory can do bounded work safely here. Failures are recorded, and blocked actions are never bypassed." state={rank >= 3 ? "done" : rank >= 2 ? "active" : "locked"}>
         <ol className="flex flex-col gap-1.5">
           {s.scenarios.map((x) => (
             <li key={x.id} className="flex items-start gap-2 rounded-md border p-2.5 text-sm">

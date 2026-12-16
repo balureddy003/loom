@@ -1,0 +1,225 @@
+{
+  "base": "http://127.0.0.1:3104",
+  "capturedAt": "2026-12-16T10:42:01.813Z",
+  "mode": "local scripted prototype",
+  "note": "Automated demo clicks do not constitute human approval or buyer signoff.",
+  "captures": [
+    {
+      "file": "journey-01-home-mobile.png",
+      "route": "/",
+      "viewport": 390,
+      "document": 390,
+      "body": 390,
+      "focus": "Skip to contentLoomPrototypeFactory setupSign inA clearer way to deliver softwar",
+      "errors": []
+    },
+    {
+      "file": "journey-02-keyboard-focus.png",
+      "route": "/",
+      "viewport": 390,
+      "document": 390,
+      "body": 390,
+      "focus": "Walk through a sample change",
+      "errors": []
+    },
+    {
+      "file": "journey-03-home-desktop.png",
+      "route": "/",
+      "viewport": 1280,
+      "document": 1280,
+      "body": 1280,
+      "focus": "Walk through a sample change",
+      "errors": []
+    },
+    {
+      "file": "journey-03b-empty-conversation-mobile.png",
+      "route": "/workbench?wbView=conversation",
+      "viewport": 390,
+      "document": 390,
+      "body": 390,
+      "focus": "Skip to content(self.__next_f=self.__next_f||[]).push([0])self.__next_f.push([1,",
+      "errors": []
+    },
+    {
+      "file": "journey-04-signup-mobile.png",
+      "route": "/sign-up",
+      "viewport": 390,
+      "document": 390,
+      "body": 390,
+      "focus": "Skip to contentLoomLocal prototypeCreate a demo workspaceSet up a local profile,",
+      "errors": []
+    },
+    {
+      "file": "journey-05-workspace-mobile.png",
+      "route": "/onboarding",
+      "viewport": 390,
+      "document": 390,
+      "body": 390,
+      "focus": "Skip to content(self.__next_f=self.__next_f||[]).push([0])self.__next_f.push([1,",
+      "errors": []
+    },
+    {
+      "file": "journey-06-signin-mobile.png",
+      "route": "/sign-in",
+      "viewport": 390,
+      "document": 390,
+      "body": 390,
+      "focus": "Skip to content(self.__next_f=self.__next_f||[]).push([0])self.__next_f.push([1,",
+      "errors": []
+    },
+    {
+      "file": "journey-07-draft-mobile.png",
+      "route": "/work/new",
+      "viewport": 390,
+      "document": 390,
+      "body": 390,
+      "focus": "Check 1",
+      "errors": []
+    },
+    {
+      "file": "journey-08-discovery-loading-mobile.png",
+      "route": "/factory/setup?returnTo=%2Fwork%2F0046",
+      "viewport": 390,
+      "document": 390,
+      "body": 390,
+      "focus": "Skip to content(self.__next_f=self.__next_f||[]).push([0])self.__next_f.push([1,",
+      "errors": []
+    },
+    {
+      "file": "journey-09-architecture-mobile.png",
+      "route": "/factory/setup?returnTo=%2Fwork%2F0046",
+      "viewport": 390,
+      "document": 390,
+      "body": 390,
+      "focus": "Skip to content(self.__next_f=self.__next_f||[]).push([0])self.__next_f.push([1,",
+      "errors": []
+    },
+    {
+      "file": "journey-10-knowledge-mobile.png",
+      "route": "/factory/setup?returnTo=%2Fwork%2F0046",
+      "viewport": 390,
+      "document": 390,
+      "body": 390,
+      "focus": "Skip to content(self.__next_f=self.__next_f||[]).push([0])self.__next_f.push([1,",
+      "errors": []
+    },
+    {
+      "file": "journey-11-commission-blocked-mobile.png",
+      "route": "/factory/setup?returnTo=%2Fwork%2F0046",
+      "viewport": 390,
+      "document": 390,
+      "body": 390,
+      "focus": "Skip to content(self.__next_f=self.__next_f||[]).push([0])self.__next_f.push([1,",
+      "errors": []
+    },
+    {
+      "file": "journey-12-commission-blocked-desktop.png",
+      "route": "/factory/setup?returnTo=%2Fwork%2F0046",
+      "viewport": 1280,
+      "document": 1280,
+      "body": 1280,
+      "focus": "Skip to content(self.__next_f=self.__next_f||[]).push([0])self.__next_f.push([1,",
+      "errors": []
+    },
+    {
+      "file": "journey-13-commissioned-mobile.png",
+      "route": "/factory/setup?returnTo=%2Fwork%2F0046",
+      "viewport": 390,
+      "document": 390,
+      "body": 390,
+      "focus": "Skip to contentLoomExample dataSample changeMy changesFactory setupMoreAcme Engi",
+      "errors": []
+    },
+    {
+      "file": "journey-14-plan-approval-mobile.png",
+      "route": "/work/0046",
+      "viewport": 390,
+      "document": 390,
+      "body": 390,
+      "focus": "Skip to contentLoomExample dataSample changeMy changesFactory setupMoreAcme Engi",
+      "errors": []
+    },
+    {
+      "file": "journey-14b-plan-keyboard-mobile.png",
+      "route": "/work/0046",
+      "viewport": 390,
+      "document": 390,
+      "body": 390,
+      "focus": "Approve plan and 9 unit ceiling",
+      "errors": []
+    },
+    {
+      "file": "journey-15-execution-running-mobile.png",
+      "route": "/work/0046",
+      "viewport": 390,
+      "document": 390,
+      "body": 390,
+      "focus": "Skip to contentLoomExample dataSample changeMy changesFactory setupMoreAcme Engi",
+      "errors": []
+    },
+    {
+      "file": "journey-16-verification-failed-mobile.png",
+      "route": "/work/0046",
+      "viewport": 390,
+      "document": 390,
+      "body": 390,
+      "focus": "Evidence",
+      "errors": []
+    },
+    {
+      "file": "journey-17-independent-review-mobile.png",
+      "route": "/work/0046",
+      "viewport": 390,
+      "document": 390,
+      "body": 390,
+      "focus": "Evidence",
+      "errors": []
+    },
+    {
+      "file": "journey-18-receipt-mobile.png",
+      "route": "/work/0046",
+      "viewport": 390,
+      "document": 390,
+      "body": 390,
+      "focus": "Skip to contentLoomExample dataSample changeMy changesFactory setupMoreAcme Engi",
+      "errors": []
+    },
+    {
+      "file": "journey-19-operations-mobile.png",
+      "route": "/workbench?view=l-ops&change=0046&wbView=l-ops",
+      "viewport": 390,
+      "document": 390,
+      "body": 390,
+      "focus": "Skip to content(self.__next_f=self.__next_f||[]).push([0])self.__next_f.push([1,",
+      "errors": []
+    },
+    {
+      "file": "journey-20-promoted-mobile.png",
+      "route": "/workbench?view=l-ops&change=0046&wbView=l-evolve",
+      "viewport": 390,
+      "document": 390,
+      "body": 390,
+      "focus": "Skip to content(self.__next_f=self.__next_f||[]).push([0])self.__next_f.push([1,",
+      "errors": []
+    },
+    {
+      "file": "journey-21-requirement-mobile.png",
+      "route": "/workbench?view=l-ops&change=0046&wbView=l-req",
+      "viewport": 390,
+      "document": 390,
+      "body": 390,
+      "focus": "Skip to content(self.__next_f=self.__next_f||[]).push([0])self.__next_f.push([1,",
+      "errors": []
+    },
+    {
+      "file": "journey-22-requirement-desktop.png",
+      "route": "/workbench?view=l-ops&change=0046&wbView=l-req",
+      "viewport": 1280,
+      "document": 1280,
+      "body": 1280,
+      "focus": "Skip to content(self.__next_f=self.__next_f||[]).push([0])self.__next_f.push([1,",
+      "errors": []
+    }
+  ],
+  "errors": []
+}
